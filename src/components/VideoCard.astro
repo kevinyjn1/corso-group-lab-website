@@ -24,7 +24,7 @@ const thumb = thumbnail(youtubeId);
       <button class="thumb" type="button" aria-label={`Play video: ${title}`}>
         <Image src={thumb} alt="" widths={[480, 800, 1280]} sizes={sizes} quality={74} />
         <span class="play" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="28" height="28">
+          <svg viewBox="0 0 24 24" width="24" height="24">
             <path d="M7 4.5v15l12.5-7.5z" fill="currentColor" />
           </svg>
         </span>
@@ -32,15 +32,17 @@ const thumb = thumbnail(youtubeId);
     </div>
   )}
   <div class="meta">
-    <p class="label where">
-      <span>{outlet}</span>
-      {date && <span class="when">{formatDate(date)}</span>}
-    </p>
     <h3 class="h3">
-      <a href={url} rel="noopener">
-        {title}&nbsp;<span aria-hidden="true">&nearr;</span>
+      <a class="link" href={url} rel="noopener">
+        {title}
       </a>
     </h3>
+    <p class="where">
+      {[
+        <span>{outlet}</span>,
+        ...(date ? [', ', <span class="when">{formatDate(date)}</span>] : []),
+      ]}
+    </p>
     {summary && <p class="summary">{summary}</p>}
   </div>
 </article>
@@ -62,23 +64,16 @@ const thumb = thumbnail(youtubeId);
 
 <style>
   .video {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
+    display: grid;
+    align-content: start;
+    gap: 0.9rem;
   }
 
+  /* The ground behind a video before its picture loads and while its player starts. */
   .frame {
     position: relative;
     aspect-ratio: 16 / 9;
     background: var(--screen);
-    transition:
-      transform 0.25s var(--ease),
-      box-shadow 0.25s var(--ease);
-  }
-
-  .frame:not([data-playing]):hover {
-    transform: translate(-6px, -6px);
-    box-shadow: 6px 6px 0 var(--maize);
   }
 
   .thumb,
@@ -96,62 +91,42 @@ const thumb = thumbnail(youtubeId);
     object-fit: cover;
   }
 
-  /* A square maize play button, in the corner like a label. */
-  /* Bottom right: the corner that video covers leave clear for the player's own duration badge. */
+  /* The play button, in the bottom right: the corner that video covers leave clear for the
+     player's own duration badge. */
   .play {
     position: absolute;
     right: 0;
     bottom: 0;
     display: grid;
     place-items: center;
-    width: clamp(3rem, 6vw, 4.25rem);
-    aspect-ratio: 1;
+    width: 3rem;
+    height: 3rem;
     background: var(--maize);
     color: var(--blue);
-    transition: width 0.25s var(--ease-out);
   }
 
   .thumb:hover .play,
   .thumb:focus-visible .play {
-    width: clamp(3.75rem, 7.5vw, 5.25rem);
+    background: var(--blue);
+    color: var(--maize);
   }
 
-  /* Where it appeared and when, set as the rows of a list set them: no dot between the two, so
-     that a date that wraps never starts its line with one. */
+  /* Where it appeared and when, in one line under the title. */
   .where {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.15rem 0.75rem;
+    margin-top: 0.25rem;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    color: var(--text-2);
   }
 
   .when {
     white-space: nowrap;
-    opacity: 0.72;
-  }
-
-  .h3 {
-    margin-top: 0.5rem;
-  }
-
-  .h3 a {
-    background: linear-gradient(var(--maize), var(--maize)) left / 0 100% no-repeat;
-    transition:
-      background-size 0.3s var(--ease-out),
-      color 0.2s var(--ease);
-  }
-
-  .h3 a:hover {
-    background-size: 100% 100%;
-    color: var(--blue);
-  }
-
-  .h3 span {
-    font-size: 0.7em;
-    font-weight: 500;
   }
 
   .summary {
-    margin-top: 0.6rem;
+    margin-top: 0.5rem;
+    font-size: 0.95rem;
+    line-height: 1.5;
     color: var(--text-2);
     text-wrap: pretty;
   }

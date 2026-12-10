@@ -34,9 +34,6 @@ const kinds = (Object.keys(MEDIA_KINDS) as (keyof typeof MEDIA_KINDS)[]).map((ki
   description="Talks, podcasts, press coverage, and essays featuring or written by Professor Jason J. Corso and the Corso Group at the University of Michigan."
 >
   <PageHead label="Media">
-    <Fragment slot="title">
-      Talks, press, and <em>essays</em>.
-    </Fragment>
     <p class="lead">
       Lectures and interviews with Prof. Corso, coverage of the group's work, and his own writing.
       He also posts updates on{' '}
@@ -48,13 +45,10 @@ const kinds = (Object.keys(MEDIA_KINDS) as (keyof typeof MEDIA_KINDS)[]).map((ki
   </PageHead>
 
   {lead && (
-    <section class="section feature band--blue">
+    <section class="section feature">
       <div class="container">
-        <div class="section-head" data-reveal>
-          <div>
-            <p class="label">Start here</p>
-            <h2 class="h2">Featured</h2>
-          </div>
+        <div class="section-head">
+          <h2 class="h2">Featured</h2>
         </div>
         <MediaLead video={lead} items={alsoFeatured} />
       </div>
@@ -66,7 +60,9 @@ const kinds = (Object.keys(MEDIA_KINDS) as (keyof typeof MEDIA_KINDS)[]).map((ki
       <ul>
         {kinds.map(({ kind, title }) => (
           <li>
-            <a href={`#${kind}`}>{title}</a>
+            <a class="link" href={`#${kind}`}>
+              {title}
+            </a>
           </li>
         ))}
       </ul>
@@ -76,11 +72,11 @@ const kinds = (Object.keys(MEDIA_KINDS) as (keyof typeof MEDIA_KINDS)[]).map((ki
   {kinds.map(({ kind, title, cards, rows }) => (
     <section class="section" id={kind}>
       <div class="container">
-        <div class="section-head" data-reveal>
+        <div class="section-head">
           <h2 class="h2">{title}</h2>
         </div>
         {cards.length > 0 && (
-          <ul class="cards" data-reveal="stagger">
+          <ul class="cards">
             {cards.map((item) => (
               <li>
                 <VideoCard
@@ -92,7 +88,7 @@ const kinds = (Object.keys(MEDIA_KINDS) as (keyof typeof MEDIA_KINDS)[]).map((ki
           </ul>
         )}
         {rows.length > 0 && (
-          <ul class="rows" data-reveal="stagger">
+          <ul class="rows">
             {rows.map((item) => (
               <MediaRow item={item} />
             ))}
@@ -104,46 +100,19 @@ const kinds = (Object.keys(MEDIA_KINDS) as (keyof typeof MEDIA_KINDS)[]).map((ki
 </Base>
 
 <style>
-  .jump {
-    position: sticky;
-    top: calc(var(--header-h) + var(--rule));
-    z-index: 5;
-    background: var(--bg);
-    border-bottom: 1px solid var(--line-2);
-  }
-
+  /* The kinds of media on the page, as a list of links to each. */
   .jump ul {
     display: flex;
-    gap: 0.25rem clamp(1rem, 3vw, 2.5rem);
-    overflow-x: auto;
-    padding-block: 0.85rem;
-    scrollbar-width: none;
-  }
-
-  .jump a {
-    font-family: var(--font-display);
-    font-stretch: 88%;
-    font-size: 0.85rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    white-space: nowrap;
-  }
-
-  .jump a:hover {
-    text-decoration: underline;
-    text-decoration-thickness: 2px;
-    text-underline-offset: 0.25em;
-  }
-
-  .section {
-    scroll-margin-top: 3rem;
+    flex-wrap: wrap;
+    gap: 0.25rem 2rem;
+    padding-block: 0.9rem;
+    border-block: 1px solid var(--line);
   }
 
   .cards {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 2.75rem clamp(1.5rem, 3vw, 2.5rem);
+    gap: 2.5rem clamp(1.5rem, 3vw, 2.5rem);
   }
 
   .cards + .rows {
@@ -157,6 +126,10 @@ const kinds = (Object.keys(MEDIA_KINDS) as (keyof typeof MEDIA_KINDS)[]).map((ki
   }
 
   @media (max-width: 40rem) {
+    .jump ul {
+      flex-direction: column;
+    }
+
     .cards {
       grid-template-columns: minmax(0, 1fr);
     }

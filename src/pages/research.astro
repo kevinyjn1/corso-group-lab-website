@@ -41,52 +41,39 @@ const sections = areas.map((area) => {
   description="Research areas of the Corso Group: video and scene understanding, vision and language, robot perception, human-AI collaboration, AI for health, and machine learning."
 >
   <PageHead label="Research">
-    <Fragment slot="title">
-      The human, the physical, and the <em>computational</em>.
-    </Fragment>
     <p class="lead">
-      Softening the boundaries between the three is what{' '}
+      Softening the boundaries between the human, the physical, and the computational is what{' '}
       <a class="link" href="#thesis">
         physically grounded upskilling
       </a>{' '}
       asks of a machine: understand what a person is doing in the physical world well enough to help
       them do it. The work falls into six connected areas.
     </p>
-  </PageHead>
-
-  <nav class="toc" aria-label="On this page">
-    <div class="container">
+    <nav class="toc" aria-label="On this page">
       <ul>
         <li>
           <a href="#thesis">The thesis</a>
         </li>
-        {sections.map(({ area }, i) => (
+        {sections.map(({ area }) => (
           <li>
-            <a href={`#${area.id}`} data-topic={area.id}>
-              <span class="dot" />
-              <span class="toc-index">{String(i + 1).padStart(2, '0')}</span>
-              {area.data.short}
-            </a>
+            <a href={`#${area.id}`}>{area.data.short}</a>
           </li>
         ))}
       </ul>
-    </div>
-  </nav>
+    </nav>
+  </PageHead>
 
   <Thesis />
 
-  <VigilBand number="03" kicker="It is being proven in healthcare delivery" />
+  <VigilBand />
 
   <OperatingRoom />
 
-  {sections.map(({ area, visual, picks, releases }, i) => (
+  {sections.map(({ area, visual, picks, releases }) => (
     <section class="section area" id={area.id} data-topic={area.id}>
       <div class="container">
-        <div class="area-grid" data-reveal>
+        <div class="area-grid">
           <header class="area-head">
-            <p class="label area-index">
-              {String(i + 1).padStart(2, '0')} / {String(sections.length).padStart(2, '0')}
-            </p>
             <h2 class="h2">{area.data.title}</h2>
             <p class="lead">{area.data.summary}</p>
           </header>
@@ -108,119 +95,80 @@ const sections = areas.map((area) => {
             </div>
             <ul class="threads">
               {area.data.threads.map((thread) => (
-                <li class="chip">{thread}</li>
+                <li>{thread}</li>
               ))}
             </ul>
             {releases.length > 0 && (
               <p class="releases">
-                <span class="label">Code &amp; data</span>
-                {releases.map((release) => (
-                  <a class="link" href={href(`/resources/#${release.id}`)}>
-                    {release.data.name}
-                  </a>
+                Code and data:{' '}
+                {releases.map((release, n) => (
+                  <Fragment>
+                    {n > 0 && ', '}
+                    <a href={href(`/resources/#${release.id}`)}>{release.data.name}</a>
+                  </Fragment>
                 ))}
               </p>
             )}
           </div>
         </div>
 
-        <div class="papers" data-reveal>
-          <div class="papers-head">
-            <h3 class="label">Selected papers</h3>
-            <a class="more" href={href(`/publications/?topic=${area.id}`)}>
-              All papers in this area{' '}
-              <span class="arrow" aria-hidden="true">
-                &rarr;
-              </span>
-            </a>
-          </div>
+        <div class="papers">
+          <h3 class="h3">Selected papers</h3>
           <ul class="rows">
             {picks.map((pub) => (
               <PubItem pub={pub} level="h4" />
             ))}
           </ul>
+          <p class="papers-more">
+            <a class="more" href={href(`/publications/?topic=${area.id}`)}>
+              All papers in this area
+            </a>
+          </p>
         </div>
       </div>
     </section>
   ))}
 
-  <section class="section">
-    <div class="container support" data-reveal="stagger">
-      <div>
-        <p class="label support-label">Support</p>
-        <h2 class="h2">Made possible by</h2>
-      </div>
-      <div>
-        <p class="lead">
-          The group's research has been funded by federal agencies, foundations, and industry
-          partners, including:
-        </p>
-        <ul class="sponsors">
-          {sponsors.map((sponsor) => (
-            <li>{sponsor}</li>
-          ))}
-        </ul>
-      </div>
+  <section class="section support">
+    <div class="container">
+      <h2 class="h2">Support</h2>
+      <p>
+        The group's research has been funded by federal agencies, foundations, and industry
+        partners, including:
+      </p>
+      <ul class="sponsors">
+        {sponsors.map((sponsor) => (
+          <li>{sponsor}</li>
+        ))}
+      </ul>
     </div>
   </section>
 </Base>
 
 <style>
+  /* The parts of the page, as a line of links under its introduction. */
   .toc {
-    position: sticky;
-    top: var(--header-h);
-    z-index: 20;
-    background: color-mix(in srgb, var(--bg) 88%, transparent);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    border-bottom: 1px solid var(--line);
+    margin-top: 1.25rem;
   }
 
   .toc ul {
     display: flex;
-    gap: clamp(1.25rem, 2.5vw, 2.25rem);
-    overflow-x: auto;
-    scrollbar-width: none;
+    flex-wrap: wrap;
+    gap: 0.35rem 1.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
 
-  .toc ul::-webkit-scrollbar {
-    display: none;
-  }
-
-  .toc a {
-    display: flex;
-    align-items: center;
-    gap: 0.55rem;
-    padding-block: 0.95rem;
-    font-size: 0.85rem;
-    line-height: 1.2;
-    color: var(--text-2);
-    white-space: nowrap;
-    transition: color 0.2s var(--ease);
-  }
-
-  .toc a:hover {
-    color: var(--text);
-  }
-
-  .toc-index {
-    font-family: var(--font-mono);
-    font-size: 0.6875rem;
-    letter-spacing: 0.06em;
-    color: var(--text-3);
-  }
-
-  .area {
-    scroll-margin-top: calc(var(--header-h) + 3rem);
-  }
-
-  /* One grid for every area: its name and its text in the left column, and its two pictures in
-     the right one, both the full width of that column with their captions under them. */
+  /* One grid for every area, in two even columns: its name and its text in the left one, and its
+     two pictures in the right one, both the full width of that column with their captions under
+     them. Even columns keep the lines of text a readable length and the two sides near one
+     height. */
   .area-grid {
     display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: auto 1fr;
-    gap: clamp(1.5rem, 3vw, 2.25rem) clamp(2rem, 5vw, 5rem);
+    gap: 1.5rem clamp(2rem, 5vw, 5rem);
   }
 
   .area-head {
@@ -228,12 +176,8 @@ const sections = areas.map((area) => {
     grid-row: 1;
   }
 
-  .area-index {
-    margin-bottom: 0.75rem;
-  }
-
   .area-head .lead {
-    margin-top: 1.25rem;
+    margin-top: 0.75rem;
   }
 
   .area-body {
@@ -247,108 +191,67 @@ const sections = areas.map((area) => {
     display: grid;
     grid-column: 2;
     grid-row: 1 / span 2;
-    gap: clamp(2rem, 4vw, 2.75rem);
+    gap: 2rem;
     align-content: start;
   }
 
-  /* A clip stands on the page as a figure's sheet does. */
+  /* A clip gets the same thin line as a figure's sheet, so the two pictures of an area match. */
   .area-figures :global(.clip-frame) {
-    border: var(--rule) solid var(--text);
+    border: 1px solid var(--line);
   }
 
   .threads {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-top: 2rem;
+    margin: 1.25rem 0 0;
+    padding-left: 1.25rem;
+    list-style: disc;
+  }
+
+  .threads li + li {
+    margin-top: 0.2rem;
   }
 
   .releases {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.5rem 1.25rem;
-    margin-top: 1.75rem;
-    padding-top: 1.5rem;
-    border-top: 1px solid var(--line);
-    font-size: 0.95rem;
+    margin-top: 1.25rem;
   }
 
   .papers {
-    margin-top: clamp(2.5rem, 5vw, 4rem);
+    margin-top: clamp(2rem, 4vw, 3rem);
   }
 
-  .papers-head {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 1rem;
-    margin-bottom: 1.25rem;
+  .papers .rows {
+    margin-top: 0.75rem;
   }
 
-  .papers-head .label {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
+  .papers-more {
+    margin-top: 1rem;
   }
 
-  .papers-head .label::before {
-    content: '';
-    width: 0.5rem;
-    height: 0.5rem;
-    background: var(--topic);
-  }
-
-  .support {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-    gap: 2rem clamp(2rem, 6vw, 6rem);
-    align-items: start;
-  }
-
-  .support-label {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    margin-bottom: 1rem;
-  }
-
-  .support-label::before {
-    content: '';
-    width: 0.5rem;
-    height: 0.5rem;
-    background: var(--maize);
+  .support p {
+    max-width: 46rem;
+    margin-top: 0.75rem;
   }
 
   .sponsors {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0 2rem;
-    margin-top: 2rem;
-    border-top: 1px solid var(--line);
+    max-width: 46rem;
+    margin: 0.75rem 0 0;
+    padding-left: 1.25rem;
+    list-style: disc;
+    columns: 2;
+    column-gap: 2.5rem;
   }
 
   .sponsors li {
-    padding-block: 0.8rem;
-    border-bottom: 1px solid var(--line);
-    font-size: 0.95rem;
+    break-inside: avoid;
   }
 
-  /* On a small laptop the text column gets half the page, so its lines stay a readable length. */
-  @media (max-width: 78rem) {
-    .area-grid {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    }
+  .sponsors li + li {
+    margin-top: 0.2rem;
   }
 
   @media (max-width: 64rem) {
-    .area-grid,
-    .support {
-      grid-template-columns: minmax(0, 1fr);
-    }
-
-    /* In one column: the area's name, its pictures, then its text. */
     .area-grid {
+      grid-template-columns: minmax(0, 1fr);
+      /* In one column: the area's name, its pictures, then its text. */
       grid-template-rows: none;
     }
 
@@ -362,7 +265,7 @@ const sections = areas.map((area) => {
 
   @media (max-width: 30rem) {
     .sponsors {
-      grid-template-columns: minmax(0, 1fr);
+      columns: 1;
     }
   }
 </style>

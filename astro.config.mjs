@@ -42,17 +42,27 @@ export default defineConfig({
   },
   // Keep HTML whitespace semantics so prose with inline links renders as written.
   compressHTML: true,
+  // The site's one typeface: Open Sans, which Michigan Engineering's brand guidance names for the
+  // web. The two entries share a name and a variable, so Astro merges them into one family:
+  // upright in three weights, italic in the regular weight only.
   fonts: [
     {
       provider: fontProviders.fontsource(),
-      // Readouts and figure labels. Plex Mono is an instrument face: it suits a lab better than
-      // the monospace every generated page reaches for.
-      name: 'IBM Plex Mono',
-      cssVariable: '--font-plex-mono',
-      weights: [400, 500, 600],
+      name: 'Open Sans',
+      cssVariable: '--font-open-sans',
+      weights: [400, 600, 700],
       styles: ['normal'],
       subsets: ['latin'],
-      fallbacks: ['ui-monospace', 'monospace'],
+      fallbacks: ['system-ui', 'Segoe UI', 'Helvetica Neue', 'Arial', 'sans-serif'],
+    },
+    {
+      provider: fontProviders.fontsource(),
+      name: 'Open Sans',
+      cssVariable: '--font-open-sans',
+      weights: [400],
+      styles: ['italic'],
+      subsets: ['latin'],
+      fallbacks: ['system-ui', 'Segoe UI', 'Helvetica Neue', 'Arial', 'sans-serif'],
     },
   ],
 });

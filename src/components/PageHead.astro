@@ -1,6 +1,7 @@
 ---
-/** Header for inner pages: a label, a serif title, and an optional lead paragraph. */
+/** The top of an inner page: its title, and under it an optional lead paragraph (the slot). */
 interface Props {
+  /** The page's title: the menu's name for the page. */
   label: string;
 }
 const { label } = Astro.props;
@@ -8,10 +9,7 @@ const { label } = Astro.props;
 
 <header class="page-head">
   <div class="container">
-    <p class="label">{label}</p>
-    <h1 class="page-title">
-      <slot name="title" />
-    </h1>
+    <h1 class="page-title">{label}</h1>
     <slot />
   </div>
 </header>

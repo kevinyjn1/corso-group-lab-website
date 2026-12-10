@@ -1,12 +1,12 @@
 ---
-/** One line of the media list: where and when, the title, and a sentence about it. */
+/** One line of the media list: the title, where and when, and a sentence about it. */
 import { MEDIA_KINDS, formatDate, type MediaItem } from '../lib/content';
 
 interface Props {
   item: MediaItem;
-  /** Show what kind of item this is, for lists that mix kinds. */
+  /** Say what kind of item this is, for lists that mix kinds. */
   showKind?: boolean;
-  /** For a list in a narrow column, beside a video: the place and the kind share the first line. */
+  /** For a list in a narrow column, beside a video: the place and the date go under the title. */
   stacked?: boolean;
 }
 const { item, showKind = false, stacked = false } = Astro.props;
@@ -14,136 +14,119 @@ const { title, outlet, date, url, summary, kind } = item.data;
 ---
 
 <li class:list={['row', { 'row--stacked': stacked }]}>
+  <h3>
+    <a class="link" href={url} rel="noopener">
+      {title}
+    </a>
+  </h3>
   <p class="where">
-    <span class="outlet">{outlet}</span>
-    {date && <span class="when">{formatDate(date)}</span>}
+    {[
+      ...(showKind ? [<span class="kind">{MEDIA_KINDS[kind].one}:</span>, ' '] : []),
+      <span class="outlet">{outlet}</span>,
+      ...(date ? [<span class="sep">, </span>, <span class="when">{formatDate(date)}</span>] : []),
+    ]}
   </p>
-  <div>
-    <h3>
-      <a href={url} rel="noopener">
-        {title}&nbsp;<span aria-hidden="true">&nearr;</span>
-      </a>
-    </h3>
-    {summary && <p class="summary">{summary}</p>}
-  </div>
-  {showKind && <span class="chip">{MEDIA_KINDS[kind].one}</span>}
+  {summary && <p class="summary">{summary}</p>}
 </li>
 
 <style>
+  /* Where and when on the left, the title and its sentence beside them. */
   .row {
     display: grid;
-    grid-template-columns: 13rem minmax(0, 1fr) auto;
-    gap: 0.5rem 2rem;
-    align-items: start;
-    padding-block: 1.35rem;
-  }
-
-  .where {
-    display: flex;
-    flex-direction: column;
-    gap: 0.3rem;
-    padding-top: 0.2rem;
-    font-family: var(--font-display);
-    font-stretch: 92%;
-    font-size: 0.78rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    line-height: 1.3;
-    text-transform: uppercase;
-  }
-
-  .when {
-    font-weight: 500;
-    color: var(--text-3);
+    grid-template-columns: 13rem minmax(0, 1fr);
+    /* The title's line is only as tall as the title, whatever stands on the left. */
+    grid-template-rows: auto 1fr;
+    column-gap: 2rem;
+    align-items: baseline;
+    padding-block: 1.1rem;
   }
 
   h3 {
-    font-family: var(--font-display);
-    font-stretch: 84%;
-    font-size: 1.3rem;
+    grid-column: 2;
+    font-size: 1.125rem;
     font-weight: 700;
-    line-height: 1.18;
-  }
-
-  h3 a {
-    background: linear-gradient(var(--maize), var(--maize)) left / 0 100% no-repeat;
-    transition:
-      background-size 0.3s var(--ease-out),
-      color 0.2s var(--ease);
-  }
-
-  h3 a:hover {
-    background-size: 100% 100%;
-    color: var(--blue);
-  }
-
-  h3 span {
-    font-size: 0.75em;
-    font-weight: 500;
-    color: var(--text-3);
-  }
-
-  h3 a:hover span {
-    color: inherit;
-  }
-
-  .summary {
-    max-width: 44rem;
-    margin-top: 0.4rem;
-    font-size: 0.975rem;
-    color: var(--text-2);
+    line-height: 1.35;
+    color: var(--heading);
     text-wrap: pretty;
   }
 
-  /* In a narrow column the row stacks: where, when, and the kind of item on one line, then the
-     title and its sentence. On a phone every row is laid out this way. */
+  .where,
+  .summary {
+    font-size: 0.95rem;
+    line-height: 1.5;
+    color: var(--text-2);
+  }
+
+  /* On the left the place stands over the date. A long name runs on beside the sentence,
+     without pushing it down. */
+  .where {
+    display: flex;
+    flex-direction: column;
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+
+  .sep {
+    display: none;
+  }
+
+  .outlet {
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .when {
+    white-space: nowrap;
+  }
+
+  .summary {
+    grid-column: 2;
+    max-width: 44rem;
+    margin-top: 0.3rem;
+    text-wrap: pretty;
+  }
+
+  /* In a narrow column the row is one column: the title, where and when, then the sentence. On a
+     phone every row is laid out this way. */
   .row--stacked {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
     align-content: start;
   }
 
+  .row--stacked > * {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
   .row--stacked .where {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-self: center;
-    gap: 0.25rem 0.75rem;
-    padding-top: 0;
+    display: block;
+    margin-top: 0.2rem;
   }
 
-  .row--stacked > div {
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
-
-  .row--stacked .chip {
-    grid-column: 2;
-    grid-row: 1;
-    align-self: center;
+  .row--stacked .sep {
+    display: inline;
   }
 
   @media (max-width: 48rem) {
     .row {
-      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: none;
       align-content: start;
     }
 
+    .row > * {
+      grid-column: 1;
+      grid-row: auto;
+    }
+
     .where {
-      flex-direction: row;
-      flex-wrap: wrap;
-      align-self: center;
-      gap: 0.25rem 0.75rem;
-      padding-top: 0;
+      display: block;
+      margin-top: 0.2rem;
     }
 
-    .row > div {
-      grid-column: 1 / -1;
-      grid-row: 2;
-    }
-
-    .chip {
-      grid-column: 2;
-      grid-row: 1;
-      align-self: center;
+    .sep {
+      display: inline;
     }
   }
 </style>

@@ -58,18 +58,13 @@ const full = await getImage({ src: figure.image, width: figure.image.width, qual
     margin: 0;
   }
 
-  /* Paper figures are drawn on white, so they sit on a white sheet in both themes. */
+  /* Paper figures are drawn on white, so a thin line shows where the sheet ends. */
   .sheet {
     display: block;
     padding: clamp(0.6rem, 1.4vw, 1rem);
     cursor: zoom-in;
-    background: #fff;
-    border: var(--rule) solid var(--text);
-  }
-
-  .sheet:focus-visible {
-    outline: 3px solid var(--maize);
-    outline-offset: 2px;
+    background: #ffffff;
+    border: 1px solid var(--line);
   }
 
   /* The figure fills the sheet's width, unless a page caps its height (--figure-max-h): then a
@@ -84,34 +79,22 @@ const full = await getImage({ src: figure.image, width: figure.image.width, qual
 
   /* Under the sheet: where the figure is from on one line, then what to notice in it. */
   figcaption {
-    margin-top: 0.75rem;
-    font-size: 0.92rem;
-    line-height: 1.45;
-    color: var(--text-2);
+    margin-top: 0.6rem;
   }
 
   .meta {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    gap: 0.35rem 0.7rem;
+    align-items: baseline;
+    gap: 0 0.5rem;
   }
 
   .tag {
-    padding: 0.25rem 0.45rem;
-    background: var(--maize);
-    font-family: var(--font-mono);
-    font-size: 0.64rem;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    line-height: 1;
-    text-transform: uppercase;
     white-space: nowrap;
-    color: var(--blue);
   }
 
   .text {
-    margin-top: 0.4rem;
+    margin-top: 0.25rem;
     text-wrap: pretty;
   }
 
@@ -121,14 +104,7 @@ const full = await getImage({ src: figure.image, width: figure.image.width, qual
   }
 
   a.source {
-    text-decoration: underline;
-    text-decoration-color: var(--line-2);
-    text-decoration-thickness: 2px;
-    text-underline-offset: 0.2em;
-  }
-
-  a.source:hover {
-    text-decoration-color: var(--maize);
+    color: var(--link);
   }
 
   /* On a phone the tag always sits on its own line, so every caption starts the same way. */
@@ -141,8 +117,7 @@ const full = await getImage({ src: figure.image, width: figure.image.width, qual
 
   .credit {
     display: block;
-    margin-top: 0.3rem;
-    font-size: 0.8rem;
+    margin-top: 0.25rem;
     color: var(--text-3);
   }
 </style>

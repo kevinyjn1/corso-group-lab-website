@@ -23,7 +23,7 @@ const MANY_AUTHORS = 12;
 const named = data.authors.length > MANY_AUTHORS ? data.authors.slice(0, 3) : data.authors;
 const others = data.authors.length - named.length;
 const piAmongOthers = others > 0 && !named.includes(piName) && data.authors.includes(piName);
-/** A preprint's tag and its link already say where it is, so its venue line is left out. */
+/** A preprint's venue name and its link already say where it is, so its venue line is left out. */
 const showVenue = data.type !== 'preprint' || Boolean(data.note);
 const search = [
   data.title,
@@ -65,17 +65,16 @@ const search = [
     </p>
     {showVenue && (
       <p class="where">
-        <span>{data.venue}</span>
-        {data.note && <span class="note">{data.note}</span>}
+        {[data.venue, ...(data.note ? [', ', <span class="note">{data.note}</span>] : [])]}
       </p>
     )}
   </div>
   <div class="side">
     <ul class="topics" aria-label="Research areas">
       {data.topics.map((t) => (
-        <li data-topic={t} title={areaNames.get(t)}>
+        <li data-topic={t}>
           <span class="dot" />
-          <span class="sr-only">{areaNames.get(t) ?? t}</span>
+          {areaNames.get(t) ?? t}
         </li>
       ))}
     </ul>
@@ -83,7 +82,7 @@ const search = [
       <ul class="links">
         {links.map(([kind, url]) => (
           <li>
-            <a href={url} rel="noopener">
+            <a class="link" href={url} rel="noopener">
               {LINK_LABELS[kind]}
             </a>
           </li>
@@ -94,51 +93,50 @@ const search = [
 </li>
 
 <style>
+  /* Where and when, the paper, and its areas and links: three columns on one baseline. */
   .pub {
     display: grid;
-    grid-template-columns: 9.5rem minmax(0, 1fr) minmax(8rem, auto);
+    grid-template-columns: 8.5rem minmax(0, 1fr) 13rem;
     gap: 0.5rem 2rem;
-    align-items: start;
-    padding-block: 1.4rem;
+    align-items: baseline;
+    padding-block: 1.25rem;
     border-bottom: 1px solid var(--line);
+  }
+
+  .meta,
+  .authors,
+  .where,
+  .side {
+    font-size: 0.95rem;
+    line-height: 1.5;
   }
 
   .meta {
     display: flex;
     flex-direction: column;
-    gap: 0.35rem;
-    padding-top: 0.2rem;
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    line-height: 1.3;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
   }
 
   .venue {
-    color: var(--accent);
     font-weight: 600;
     overflow-wrap: anywhere;
   }
 
-  .year {
-    color: var(--text-3);
+  .year,
+  .authors,
+  .where {
+    color: var(--text-2);
   }
 
   .title {
-    font-family: var(--font-sans);
-    font-size: 1.075rem;
-    font-weight: 500;
-    line-height: 1.35;
-    letter-spacing: -0.005em;
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--heading);
     text-wrap: pretty;
   }
 
   .authors {
-    margin-top: 0.4rem;
-    font-size: 0.9rem;
-    line-height: 1.5;
-    color: var(--text-2);
+    margin-top: 0.3rem;
   }
 
   /* A name stays whole: initials never end one line with the surname on the next. */
@@ -146,105 +144,54 @@ const search = [
     white-space: nowrap;
   }
 
-  .pi {
-    color: var(--text);
-    font-weight: 500;
-  }
-
-  /* A badge that does not fit after the venue starts the next line at the left edge. */
-  .where {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.25rem 0.6rem;
-    margin-top: 0.2rem;
-    font-size: 0.85rem;
-    line-height: 1.5;
-    color: var(--text-3);
-  }
-
+  .pi,
   .note {
-    display: inline-block;
-    padding: 0.1rem 0.4rem;
-    border: 1px solid var(--accent);
-    border-radius: 2px;
-    font-family: var(--font-mono);
-    font-size: 0.6875rem;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: var(--accent);
-    vertical-align: 0.05em;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .where {
+    margin-top: 0.15rem;
   }
 
   .side {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 0.75rem;
-    padding-top: 0.35rem;
+    display: grid;
+    gap: 0.35rem;
   }
 
-  .topics {
+  .topics li {
     display: flex;
-    gap: 0.3rem;
+    align-items: center;
+    gap: 0.5rem;
+    white-space: nowrap;
   }
 
   .links {
     display: flex;
     flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 0.4rem;
-    max-width: 18.5rem;
-  }
-
-  .links a {
-    display: inline-flex;
-    align-items: center;
-    height: 1.6rem;
-    padding-inline: 0.5rem;
-    border: 1px solid var(--line-2);
-    border-radius: 2px;
-    font-family: var(--font-mono);
-    font-size: 0.6875rem;
-    font-weight: 500;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--text-2);
-    transition:
-      color 0.2s var(--ease),
-      border-color 0.2s var(--ease),
-      background-color 0.2s var(--ease);
-  }
-
-  .links a:hover {
-    background: var(--maize);
-    border-color: var(--maize);
-    color: var(--on-maize);
+    gap: 0 1rem;
   }
 
   @media (max-width: 52rem) {
     .pub {
       grid-template-columns: minmax(0, 1fr);
-      gap: 0.6rem;
+      gap: 0.35rem;
     }
 
     .meta {
       flex-direction: row;
-      gap: 0.75rem;
-      padding-top: 0;
+      gap: 0.5rem;
     }
 
     .side {
-      flex-direction: row-reverse;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 0.9rem;
-      padding-top: 0.2rem;
+      gap: 0.2rem;
+      margin-top: 0.25rem;
     }
 
-    .links {
-      justify-content: flex-start;
-      max-width: none;
+    .topics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 1.25rem;
     }
   }
 </style>

@@ -3,8 +3,6 @@ import { Font } from 'astro:assets';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import { site, href } from '../lib/site';
-import '@fontsource-variable/archivo/wdth.css';
-import archivo from '@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2?url';
 import '../styles/global.css';
 
 interface Props {
@@ -37,23 +35,15 @@ const noindex = process.env.SITE_NOINDEX === 'true';
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta name="twitter:card" content="summary" />
-    <link rel="preload" as="font" type="font/woff2" href={archivo} crossorigin />
-    <Font cssVariable="--font-plex-mono" />
-    <script is:inline>
-      // Resolve the theme before first paint. The page is light unless the visitor chose dark.
-      // The `js` class lets CSS hide scroll-reveal content only when scripts can show it again.
-      (function () {
-        var theme = null;
-        try {
-          theme = localStorage.getItem('theme');
-        } catch (error) {
-          theme = null;
-        }
-        if (theme !== 'dark') theme = 'light';
-        document.documentElement.dataset.theme = theme;
-        document.documentElement.classList.add('js');
-      })();
-    </script>
+    {/* The upright weights are on every page's first screen: text, menu, and title. */}
+    <Font
+      cssVariable="--font-open-sans"
+      preload={[
+        { weight: 400, style: 'normal', subset: 'latin' },
+        { weight: 600, style: 'normal', subset: 'latin' },
+        { weight: 700, style: 'normal', subset: 'latin' },
+      ]}
+    />
   </head>
   <body>
     <a class="skip-link" href="#main">
@@ -64,9 +54,5 @@ const noindex = process.env.SITE_NOINDEX === 'true';
       <slot />
     </main>
     <Footer />
-    <script>
-      import '../scripts/motion';
-      import '../scripts/logo';
-    </script>
   </body>
 </html>

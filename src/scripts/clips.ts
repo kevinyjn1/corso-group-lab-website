@@ -23,7 +23,6 @@ export function mountClips() {
 
     const show = () => {
       const playing = !video.paused;
-      button.setAttribute('aria-pressed', String(!playing));
       button.setAttribute('aria-label', playing ? 'Pause the clip' : 'Play the clip');
       clip.dataset.playing = String(playing);
     };

@@ -173,6 +173,9 @@ const plate = [
   { name: 'Principal investigator', value: award.pi },
   { name: 'Led from', value: award.prime },
 ];
+
+/** A label written to stand alone, set inside a sentence after its number. */
+const inSentence = (label: string) => label.charAt(0).toLowerCase() + label.slice(1);
 ---
 
 <Base
@@ -181,26 +184,24 @@ const plate = [
 >
   <header class="page-head">
     <div class="container">
-      <p class="label head-label">
-        <Image src={vigilMark} alt="The VIGIL logo" width={56} height={56} />
-        {award.funder} {award.program}
-      </p>
-      <h1 class="page-title wordmark">
-        {vigil.name}
-        <span class="sr-only">: {vigil.fullName}</span>
-      </h1>
+      <div class="head-title">
+        <Image src={vigilMark} alt="The VIGIL logo" width={64} height={64} />
+        <div>
+          <h1 class="page-title">
+            {vigil.name}
+            <span class="sr-only">({vigil.fullName})</span>
+          </h1>
+          <VigilName decorative />
+        </div>
+      </div>
       <div class="head-foot">
         <div>
-          <VigilName decorative />
           <p class="lead">
             <strong>{vigil.tagline}</strong> {vigil.summary}
           </p>
           <div class="cta">
             <a class="btn btn--primary" href="#how">
-              See it work{' '}
-              <span class="arrow" aria-hidden="true">
-                &darr;
-              </span>
+              How it works
             </a>
             <a class="btn" href="#watch">
               Watch the walkthrough
@@ -211,7 +212,7 @@ const plate = [
           <dl class="plate">
             {plate.map((row) => (
               <div>
-                <dt class="label">{row.name}</dt>
+                <dt>{row.name}</dt>
                 <dd>{row.value}</dd>
               </div>
             ))}
@@ -229,19 +230,16 @@ const plate = [
 
   <section class="section room-photos" id="in-the-room">
     <div class="container">
-      <div class="section-head" data-reveal>
+      <div class="section-head">
         <div>
-          <p class="label">In the room</p>
-          <h2 class="h2">
-            A working system in under a <em>year</em>.
-          </h2>
+          <h2 class="h2">In the room</h2>
           <p>
             In November 2025, nine months after the award, the team demonstrated VIGIL live at
             ARPA-H's PARADIGM meeting in Washington, guiding people through ultrasound exams.
           </p>
         </div>
       </div>
-      <figure class="photo photo--lead" data-reveal>
+      <figure class="photo photo--lead">
         <Image
           src={mockClinicExam}
           alt="A team member holds an ultrasound probe to the abdomen of a volunteer lying on an exam table. Behind them, a large screen shows the same exam from above, as the room's camera sees it."
@@ -255,7 +253,7 @@ const plate = [
           VIGIL works from.
         </figcaption>
       </figure>
-      <div class="photos" data-reveal="stagger">
+      <div class="photos">
         <figure class="photo photo--tall">
           <Image
             src={legScan}
@@ -296,7 +294,7 @@ const plate = [
           </figcaption>
         </figure>
       </div>
-      <p class="photo-credit" data-reveal>
+      <p class="photo-credit">
         Photos of the demonstration: Jason J. Corso. Photo of the mock clinic: the Corso Group.
       </p>
     </div>
@@ -304,12 +302,9 @@ const plate = [
 
   <section class="section visit" id="site-visit">
     <div class="container">
-      <div class="section-head" data-reveal>
+      <div class="section-head">
         <div>
-          <p class="label">ARPA-H site visit, 2026</p>
-          <h2 class="h2">
-            The site visit, in <em>photographs</em>.
-          </h2>
+          <h2 class="h2">ARPA-H site visit, 2026</h2>
           <p>
             Researchers, reporters, and partners gathered on Michigan's North Campus for{' '}
             {award.funder}'s site visit. The photographs show VIGIL guiding a heart ultrasound, a
@@ -317,7 +312,7 @@ const plate = [
           </p>
         </div>
       </div>
-      <div class="visit-photos" data-reveal="stagger">
+      <div class="visit-photos">
         {visit.map((item) => (
           <figure class="photo">
             <Image
@@ -333,40 +328,36 @@ const plate = [
           </figure>
         ))}
       </div>
-      <p class="photo-credit" data-reveal>
-        Photos: Gabi Iriarte, Michigan Engineering.
-      </p>
+      <p class="photo-credit">Photos: Gabi Iriarte, Michigan Engineering.</p>
     </div>
   </section>
 
-  <section class="section band--blue how" id="how">
+  <section class="section how" id="how">
     <div class="container">
-      <div class="section-head" data-reveal>
+      <div class="section-head">
         <div>
-          <p class="label">How it works</p>
-          <h2 class="h2">
-            An agent that sees the room, and <em>guides</em> in it.
-          </h2>
+          <h2 class="h2">How it works</h2>
         </div>
       </div>
 
       <ol class="parts">
         {vigil.steps.map((step, i) => (
-          <li class="part" data-reveal>
-            <div class="part-head">
-              <p class="step-name">
-                <span class="step-index">{String(i + 1).padStart(2, '0')}</span>
-                {step.name}
-              </p>
-              <h3 class="h3">{step.title}</h3>
+          <li class="part">
+            <div class="part-text">
+              <div class="part-head">
+                <h3 class="h3">
+                  {i + 1}. {step.name}
+                </h3>
+                <p class="step-title">{step.title}</p>
+              </div>
+              <p class="step-body">{step.body}</p>
             </div>
-            <p class="step-body">{step.body}</p>
             {footage[i].map((item) =>
               'clip' in item ? (
                 <Clip
                   src={item.clip}
                   poster={item.poster}
-                  tag="Footage · VIGIL"
+                  tag="Footage, VIGIL"
                   alt={item.alt}
                   toggle={'toggle' in item ? item.toggle : undefined}
                 >
@@ -390,16 +381,14 @@ const plate = [
           </li>
         ))}
       </ol>
-      <p class="note note--all" data-reveal>
+      <p class="note note--all">
         Four of these clips are cut from the two videos of the November 2025 demonstrations, shown
         in full below, and the captions inside them are the team's. The "Reading the view" clip is
         the group's own recording.
       </p>
 
-      <h3 class="h3 demos-head" data-reveal>
-        The demonstrations, in full
-      </h3>
-      <div class="demos" data-reveal="stagger">
+      <h3 class="h3 demos-head">The demonstrations, in full</h3>
+      <div class="demos">
         {demos.map((item) => (
           <VideoCard item={item} sizes="(min-width: 62rem) 45vw, 92vw" />
         ))}
@@ -409,16 +398,13 @@ const plate = [
 
   <section class="section">
     <div class="container">
-      <div class="section-head" data-reveal>
+      <div class="section-head">
         <div>
-          <p class="label">Why it matters</p>
-          <h2 class="h2">
-            The hospital keeps getting <em>farther</em> away.
-          </h2>
+          <h2 class="h2">Why it matters</h2>
         </div>
       </div>
 
-      <div class="why" data-reveal="stagger">
+      <div class="why">
         <div class="prose">
           <p>
             One in five people in the United States lives in a rural area, where early death from
@@ -430,28 +416,30 @@ const plate = [
             at least 600 more, about 30% of all rural hospitals, are at risk of closing. When one
             closes, the people it served travel farther for the same care, or go without.
           </p>
+          <dl class="figures">
+            <div>
+              <dt>Rural hospitals closed in ten years</dt>
+              <dd>100+</dd>
+            </div>
+            <div>
+              <dt>More at risk: about 30% of all rural hospitals</dt>
+              <dd>600+</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="why-side">
           <p>
             {award.funder}'s {award.program} program is building a different model: a vehicle that
             carries hospital-level care to where people live. The program has five parts, from a
             miniaturized, ruggedized CT scanner to the software that brings a clinic's medical
             devices into one system.{' '}
-            <strong>VIGIL is one of two teams building the fifth: intelligent task guidance</strong>
-            , the part that lets the clinician on board do work that would otherwise wait for a
+            <strong>
+              VIGIL is one of two teams building the fifth: intelligent task guidance,
+            </strong>{' '}
+            the part that lets the clinician on board do work that would otherwise wait for a
             specialist.
           </p>
-        </div>
-
-        <div class="why-side">
-          <dl class="figures">
-            <div>
-              <dd>100+</dd>
-              <dt>Rural hospitals closed in ten years</dt>
-            </div>
-            <div>
-              <dd>600+</dd>
-              <dt>More at risk: about 30% of all rural hospitals</dt>
-            </div>
-          </dl>
           <figure class="quote">
             <blockquote>
               <p>We want to bring the hospital to the house, or to the church parking lot.</p>
@@ -470,16 +458,13 @@ const plate = [
 
   <section class="section teammate" id="who">
     <div class="container">
-      <div class="section-head" data-reveal>
+      <div class="section-head">
         <div>
-          <p class="label">Who it is for</p>
-          <h2 class="h2">
-            Not a replacement. A <em>teammate</em>.
-          </h2>
+          <h2 class="h2">Who it is for</h2>
         </div>
       </div>
 
-      <div class="who" data-reveal="stagger">
+      <div class="who">
         <div class="who-text">
           <p>
             The person VIGIL works beside is a generalist: a family doctor, a nurse practitioner, a
@@ -505,17 +490,16 @@ const plate = [
     </div>
   </section>
 
-  <section class="section band--maize room">
+  <section class="section room">
     <div class="container">
-      <div class="room-head" data-reveal>
-        <p class="label">The interface</p>
-        <h2 class="h2">
-          No goggles. The interface is the <em>room</em>.
-        </h2>
-      </div>
-      <div class="room-grid" data-reveal="stagger">
+      <div class="section-head">
         <div>
-          <p class="lead">
+          <h2 class="h2">The interface</h2>
+        </div>
+      </div>
+      <div class="room-grid">
+        <div class="room-text">
+          <p>
             The team planned to deliver its guidance on a headset, the HoloLens 2, then dropped the
             plan. In the clinic, VIGIL projects its guidance onto the patient and the room and
             speaks through an earpiece, so nothing sits between the clinician and the person they
@@ -528,16 +512,20 @@ const plate = [
         </div>
         <ul class="reasons">
           <li>
-            <h3 class="h3">No headset</h3>
-            <p>Nothing heavy to wear, and none of the motion sickness a headset brings.</p>
+            <span class="service-name">No headset</span>
+            <span class="benefit-gain">
+              Nothing heavy to wear, and none of the motion sickness a headset brings.
+            </span>
           </li>
           <li>
-            <h3 class="h3">Eye contact stays</h3>
-            <p>The clinician looks at the patient, not at a screen in front of their eyes.</p>
+            <span class="service-name">Eye contact stays</span>
+            <span class="benefit-gain">
+              The clinician looks at the patient, not at a screen in front of their eyes.
+            </span>
           </li>
           <li>
-            <h3 class="h3">It fits the room</h3>
-            <p>The interface blends into the physical environment.</p>
+            <span class="service-name">It fits the room</span>
+            <span class="benefit-gain">The interface blends into the physical environment.</span>
           </li>
         </ul>
       </div>
@@ -546,9 +534,8 @@ const plate = [
 
   <section class="section">
     <div class="container">
-      <div class="section-head" data-reveal>
+      <div class="section-head">
         <div>
-          <p class="label">Scope</p>
           <h2 class="h2">What it guides</h2>
           <p>
             As of August 2026, eighteen months into the project, VIGIL supports four clinical
@@ -558,7 +545,7 @@ const plate = [
         </div>
       </div>
 
-      <div class="scope" data-reveal="stagger">
+      <div class="scope">
         <div class="scope-now">
           <h3 class="label">Shown or named so far</h3>
           <ul class="services">
@@ -592,16 +579,16 @@ const plate = [
 
   <section class="section progress">
     <div class="container">
-      <div class="section-head" data-reveal>
+      <div class="section-head">
         <div>
-          <p class="label">Progress</p>
-          <h2 class="h2">
-            From award to <em>four</em> services in eighteen months.
-          </h2>
-          <p>{vigil.eighteenMonths}</p>
+          <h2 class="h2">Progress</h2>
+          <p>
+            Eighteen months after the award, VIGIL supports four clinical services.{' '}
+            {vigil.eighteenMonths}
+          </p>
         </div>
       </div>
-      <ol class="timeline" data-reveal="stagger">
+      <ol class="timeline">
         {vigil.timeline.map((moment) => (
           <li>
             <p class="when">{moment.when}</p>
@@ -609,24 +596,20 @@ const plate = [
           </li>
         ))}
       </ol>
-      <p class="ahead" data-reveal>
+      <p class="ahead">
         <strong>Still ahead.</strong> {vigil.ahead}
       </p>
     </div>
   </section>
 
-  <section class="section band--blue" id="watch">
+  <section class="section" id="watch">
     <div class="container">
-      <div class="section-head" data-reveal>
+      <div class="section-head">
         <div>
-          <p class="label">Watch and read</p>
-          <h2 class="h2">VIGIL on the record</h2>
+          <h2 class="h2">Watch and read</h2>
         </div>
         <a class="more" href={href('/media/')}>
-          All talks, press, and essays{' '}
-          <span class="arrow" aria-hidden="true">
-            &rarr;
-          </span>
+          All talks, press, and essays
         </a>
       </div>
       {talk && <MediaLead video={talk} items={coverage} rest />}
@@ -635,12 +618,9 @@ const plate = [
 
   <section class="section demo" id="demo-day">
     <div class="container">
-      <div class="section-head" data-reveal>
+      <div class="section-head">
         <div>
-          <p class="label">Demo day, summer 2026</p>
-          <h2 class="h2">
-            What each team <em>showed</em>.
-          </h2>
+          <h2 class="h2">Demo day, summer 2026</h2>
           <p>
             VIGIL is built in parts, by different teams, that meet in one room. These are the parts
             as the teams presented them on posters at the demo day.
@@ -648,24 +628,23 @@ const plate = [
         </div>
       </div>
 
-      <ul class="posters fill-rows" data-reveal="stagger">
+      <ul class="posters fill-rows">
         {SYSTEM_POSTERS.map((poster) => (
           <li class="poster">
-            <p class="label poster-team">{poster.team}</p>
             <h3 class="h3">
               {poster.href ? (
                 <a href={poster.href} rel="noopener">
-                  {poster.title}&nbsp;<span aria-hidden="true">&nearr;</span>
+                  {poster.title}
                 </a>
               ) : (
                 poster.title
               )}
             </h3>
+            <p class="poster-team">{poster.team}</p>
             <p class="poster-what">{poster.what}</p>
             {poster.result && (
               <p class="poster-result">
-                <strong>{poster.result.value}</strong>
-                <span>{poster.result.label}</span>
+                {poster.result.value} {inSentence(poster.result.label)}.
               </p>
             )}
             <p class="poster-people">
@@ -676,10 +655,8 @@ const plate = [
         ))}
       </ul>
 
-      <h3 class="label related-head" data-reveal>
-        Shown alongside: research from the same groups
-      </h3>
-      <ul class="rows related" data-reveal="stagger">
+      <h3 class="label related-head">Shown alongside: research from the same groups</h3>
+      <ul class="rows related">
         {RELATED_POSTERS.map((poster) => (
           <li>
             <p class="related-team">
@@ -689,7 +666,7 @@ const plate = [
             <div>
               <h4>
                 <a href={poster.href} rel="noopener">
-                  {poster.title}&nbsp;<span aria-hidden="true">&nearr;</span>
+                  {poster.title}
                 </a>
               </h4>
               <p class="related-what">
@@ -697,7 +674,7 @@ const plate = [
                 {poster.result && (
                   <span class="related-result">
                     {' '}
-                    {poster.result.value} {poster.result.label.toLowerCase()}.
+                    {poster.result.value} {inSentence(poster.result.label)}.
                   </span>
                 )}
               </p>
@@ -711,25 +688,20 @@ const plate = [
 
   <section class="section team-section">
     <div class="container">
-      <div class="section-head" data-reveal>
+      <div class="section-head">
         <div>
-          <p class="label">Team</p>
-          <h2 class="h2">
-            Nine universities and RTX BBN, <em>one</em> team.
-          </h2>
+          <h2 class="h2">Team</h2>
           <p>
-            The program manager at {award.funder} is {award.manager}.
+            The team is nine universities and RTX BBN. The program manager at {award.funder} is{' '}
+            {award.manager}.
           </p>
         </div>
         <a class="more" href={href('/people/')}>
-          Meet the Corso Group{' '}
-          <span class="arrow" aria-hidden="true">
-            &rarr;
-          </span>
+          People of the Corso Group
         </a>
       </div>
 
-      <figure class="team-wall" data-reveal>
+      <figure class="team-wall">
         <a href={teamWallFull.src} aria-label="Open the picture of the VIGIL team at full size">
           <Image
             src={teamWall}
@@ -750,10 +722,10 @@ const plate = [
         </figcaption>
       </figure>
 
-      <p class="team-note" data-reveal>
+      <p class="team-note">
         The people named when the team was announced in February 2025, in its three sub-teams.
       </p>
-      <div class="team" data-reveal="stagger">
+      <div class="team">
         {vigil.team.map((part) => (
           <div class="subteam" data-places={part.groups.length}>
             <h3 class="h3">{part.name}</h3>
@@ -777,10 +749,9 @@ const plate = [
   {papers.length > 0 && (
     <section class="section papers">
       <div class="container">
-        <div class="section-head" data-reveal>
+        <div class="section-head">
           <div>
-            <p class="label">From the group</p>
-            <h2 class="h2">Papers on the same problems</h2>
+            <h2 class="h2">The group's papers on the same problems</h2>
             <p>
               EchoVQA, 74,819 questions and answers on 14,299 heart ultrasound images; a network
               that scores, from the image alone, how close the probe is to the standard heart view;
@@ -788,13 +759,10 @@ const plate = [
             </p>
           </div>
           <a class="more" href={href('/publications/')}>
-            All publications{' '}
-            <span class="arrow" aria-hidden="true">
-              &rarr;
-            </span>
+            All publications
           </a>
         </div>
-        <ul class="rows" data-reveal="stagger">
+        <ul class="rows">
           {papers.map((pub) => (
             <PubItem pub={pub} />
           ))}
@@ -807,94 +775,86 @@ const plate = [
 <style>
   /* --- Header --------------------------------------------------------------- */
 
-  .head-label {
+  /* The project's own logo stands beside its name, and the full name under it. */
+  .head-title {
     display: flex;
     align-items: center;
-    gap: 0.9rem;
+    gap: 1.25rem;
   }
 
-  .head-label :global(img) {
-    width: 3.5rem;
-    height: 3.5rem;
+  .head-title :global(img) {
+    flex: none;
+    width: 4rem;
+    height: 4rem;
   }
 
-  /* The name is a wordmark, so it is set a step larger than other page titles, and no more. */
-  .wordmark {
-    font-stretch: 66%;
-    font-weight: 900;
-    font-size: clamp(3rem, 6.4vw, 5rem);
-    line-height: 0.86;
-    letter-spacing: -0.01em;
+  .head-title :global(.vigil-name) {
+    margin-top: 0.25rem;
   }
 
+  /* What the project is on the left, and the award on the right, starting on one line. */
   .head-foot {
     display: grid;
     grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-    gap: 2.5rem clamp(2rem, 6vw, 6rem);
-    align-items: end;
-    margin-top: clamp(1.5rem, 3vw, 2.5rem);
+    gap: 2rem clamp(2rem, 5vw, 4.5rem);
+    align-items: start;
+    margin-top: 1.75rem;
   }
 
   .page-head .lead {
-    margin-top: 1.5rem;
+    margin-top: 0;
   }
 
   /* The team's own line for the project, ahead of the summary. */
   .page-head .lead strong {
-    font-weight: 600;
+    font-weight: 700;
   }
 
   .cta {
     display: flex;
     flex-wrap: wrap;
     gap: 0.75rem;
-    margin-top: 2rem;
+    margin-top: 1.5rem;
   }
 
-  /* The award, set like the data plate riveted to a machine. */
+  /* The award, as a short table of its fields. */
   .plate {
     margin: 0;
-    border-top: var(--rule) solid var(--text);
+    border-top: 1px solid var(--line);
+    font-size: 1rem;
+    line-height: 1.45;
   }
 
   .plate div {
     display: grid;
-    grid-template-columns: 9.5rem minmax(0, 1fr);
+    grid-template-columns: 10.5rem minmax(0, 1fr);
     gap: 1rem;
-    align-items: baseline;
-    padding-block: 0.7rem;
-    border-bottom: 1px solid var(--line-2);
+    padding-block: 0.6rem;
+    border-bottom: 1px solid var(--line);
   }
 
   .plate dt {
-    margin: 0;
     color: var(--text-2);
   }
 
   .plate dd {
     margin: 0;
-    font-weight: 600;
-    line-height: 1.3;
   }
 
   .plate-note {
-    margin-top: 0.7rem;
-    font-size: 0.85rem;
+    margin-top: 0.6rem;
+    font-size: 0.9rem;
     color: var(--text-2);
   }
 
-  /* --- In the room ---------------------------------------------------------- */
-
-  .room-photos {
-    scroll-margin-top: var(--header-h);
-  }
+  /* --- Photographs ---------------------------------------------------------- */
 
   /* Two photographs stacked beside a tall one, as the team's own collage has them. */
   .photos {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-rows: auto auto;
-    gap: 1.5rem clamp(1.25rem, 2.5vw, 2rem);
+    gap: 1.5rem 2rem;
     align-items: start;
   }
 
@@ -914,19 +874,15 @@ const plate = [
   }
 
   /* The site visit: six photographs of one shape, three across. */
-  .visit {
-    padding-top: 0;
-  }
-
   .visit-photos {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 2rem clamp(1.25rem, 2.5vw, 2rem);
+    gap: 2rem;
     align-items: start;
   }
 
   .photo--lead {
-    margin-bottom: clamp(1.5rem, 3vw, 2.5rem);
+    margin-bottom: 1.5rem;
   }
 
   /* The lead photograph is wide, so it is cropped to a band that keeps both people and the screen. */
@@ -940,58 +896,44 @@ const plate = [
     display: block;
     width: 100%;
     height: auto;
-    border: 1px solid var(--line-2);
   }
 
-  .photo figcaption {
-    max-width: 34rem;
-    margin-top: 0.7rem;
-    font-size: 0.92rem;
-    line-height: 1.4;
+  .photo figcaption,
+  .team-wall figcaption {
+    margin-top: 0.6rem;
+    font-size: 0.9rem;
+    line-height: 1.45;
     color: var(--text-2);
   }
 
-  .photo figcaption strong {
+  .photo figcaption strong,
+  .team-wall figcaption strong {
     color: var(--text);
   }
 
   .photo-credit {
-    margin-top: 1.5rem;
-    font-size: 0.85rem;
-    color: var(--text-3);
+    margin-top: 1.25rem;
+    font-size: 0.9rem;
+    color: var(--text-2);
   }
 
   /* --- How it works --------------------------------------------------------- */
 
-  .how,
-  #watch {
-    scroll-margin-top: var(--header-h);
-  }
-
   .note {
     max-width: 52rem;
-    margin-top: 0.8rem;
+    margin-top: 1.5rem;
     font-size: 0.9rem;
-    line-height: 1.4;
+    line-height: 1.45;
     color: var(--text-2);
   }
 
-  .note strong {
-    color: var(--text);
-  }
-
-  .note--all {
-    margin-top: 1.5rem;
-    color: var(--text-3);
-  }
-
-  /* Each part of the system on one grid of two columns, the same grid as the two full videos
-     under them: its name and what it does across the top, then the team's footage of it, two
-     pictures of one size. Nothing sits beside a taller neighbor, so no part leaves a hole. */
+  /* Each part of the system: its name on the left and what it does beside it, as the rows of
+     the lists further down are set, then the team's footage of it, two pictures of one size on
+     the same two columns as the full videos under them. */
   .parts {
     display: grid;
-    gap: clamp(2.5rem, 5vw, 4rem);
-    margin: clamp(1.5rem, 3vw, 2.5rem) 0 0;
+    gap: 2.5rem;
+    margin: 0;
     padding: 0;
     list-style: none;
   }
@@ -999,10 +941,10 @@ const plate = [
   .part {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.5rem clamp(1.25rem, 2.5vw, 2rem);
+    gap: 1.25rem 2rem;
     align-items: start;
-    padding-top: 1.25rem;
-    border-top: var(--rule) solid var(--maize);
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--line);
   }
 
   /* Both pictures of a part are one shape. The photograph is cut to it, and a clip that is a
@@ -1021,59 +963,44 @@ const plate = [
     object-fit: contain;
   }
 
-  .demos {
+  .part-text {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 2rem clamp(1.25rem, 2.5vw, 2rem);
+    grid-column: 1 / -1;
+    grid-template-columns: 13rem minmax(0, 46rem);
+    gap: 0.5rem 2rem;
     align-items: start;
   }
 
-  .demos-head {
-    margin: clamp(3rem, 6vw, 4.5rem) 0 1.25rem;
-    padding-top: 1.25rem;
-    border-top: var(--rule) solid var(--maize);
-  }
-
-  .step-name {
-    display: flex;
-    align-items: baseline;
-    gap: 0.6rem;
-    font-family: var(--font-display);
-    font-stretch: 92%;
-    font-size: 0.78rem;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--maize);
-  }
-
-  .step-index {
-    font-family: var(--font-mono);
-    font-weight: 500;
-    letter-spacing: 0.04em;
-    color: var(--text-3);
-  }
-
-  .part .h3 {
-    margin-top: 0.7rem;
+  .step-title {
+    margin-top: 0.3rem;
   }
 
   .step-body {
-    max-width: 38rem;
-    font-size: 1.05rem;
-    line-height: 1.5;
     color: var(--text-2);
-    text-wrap: pretty;
   }
 
-  /* --- Why ------------------------------------------------------------------ */
+  .demos-head {
+    margin: 3rem 0 1.25rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--line);
+  }
 
-  /* Text on the left, and on the right a column that ends where the text ends: the box of the
-     quotation takes whatever height is left. */
+  .demos {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2rem;
+    align-items: start;
+  }
+
+  /* --- Why it matters ------------------------------------------------------- */
+
+  /* Two columns of text that each end on a block: the counts under the paragraph they come
+     from, and the quotation, whose box takes whatever height is left, so the columns end
+     together. */
   .why {
     display: grid;
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-    gap: 3rem clamp(2rem, 6vw, 6rem);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2rem clamp(2rem, 5vw, 4.5rem);
     align-items: stretch;
   }
 
@@ -1082,54 +1009,30 @@ const plate = [
     flex-direction: column;
   }
 
-  .why .prose {
-    font-size: 1.08rem;
-    line-height: 1.6;
-  }
-
-  /* Who it is for: the account in two columns, and under it the three groups, one to a column. */
-  .who-text {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.1rem clamp(2rem, 5vw, 5rem);
-    font-size: clamp(1.08rem, 1.45vw, 1.25rem);
-    line-height: 1.5;
-    color: var(--text-2);
-    text-wrap: pretty;
-  }
-
-  .who-text strong {
-    color: var(--text);
-    font-weight: 700;
-  }
-
+  /* The two counts from the text, as a table of two rows. */
   .figures {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    margin: 0;
+    margin-top: 1.5rem;
+    border-top: 1px solid var(--line);
   }
 
   .figures div {
-    padding: 0 clamp(1rem, 2vw, 1.75rem);
-    border-left: var(--rule) solid var(--text);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 1.5rem;
+    align-items: baseline;
+    padding-block: 0.6rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .figures dt {
+    color: var(--text-2);
   }
 
   .figures dd {
     margin: 0;
-    font-family: var(--font-display);
-    font-stretch: 66%;
-    font-size: clamp(2.4rem, 4.6vw, 3.75rem);
-    font-weight: 800;
-    line-height: 0.9;
-    letter-spacing: -0.01em;
-  }
-
-  .figures dt {
-    max-width: 13rem;
-    margin-top: 0.8rem;
-    font-size: 0.95rem;
+    font-size: 1.3125rem;
+    font-weight: 700;
     line-height: 1.3;
-    color: var(--text-2);
   }
 
   .quote {
@@ -1137,85 +1040,87 @@ const plate = [
     flex: 1 0 auto;
     flex-direction: column;
     justify-content: center;
-    margin: clamp(2rem, 4vw, 3rem) 0 0;
-    padding: 1.5rem clamp(1.25rem, 2.5vw, 2rem);
-    background: var(--blue);
-    color: #f6f3ea;
+    margin: 1.5rem 0 0;
+    padding: 1.5rem;
+    background: var(--bg-2);
   }
 
   .quote blockquote {
     margin: 0;
-    font-family: var(--font-display);
-    font-stretch: 80%;
-    font-size: clamp(1.5rem, 2.6vw, 2.1rem);
-    font-weight: 700;
-    line-height: 1.12;
-    text-wrap: balance;
+    font-size: 1.3125rem;
+    line-height: 1.45;
   }
 
   .quote blockquote p::before {
     content: '\201C';
-    color: var(--maize);
   }
 
   .quote blockquote p::after {
     content: '\201D';
-    color: var(--maize);
   }
 
-  /* The link to the article is set in the box's light text, not the page's dark text. */
   .quote figcaption {
-    --line-2: rgb(255 255 255 / 0.42);
-    --text: #f6f3ea;
-    margin-top: 1rem;
+    margin-top: 0.75rem;
     font-size: 0.9rem;
-    color: #bccadb;
+    color: var(--text-2);
   }
 
-  /* --- The room ------------------------------------------------------------- */
+  /* --- Who it is for -------------------------------------------------------- */
 
-  /* The heading runs across the band. Under it, the account on the left and the three reasons on
-     the right, whose rules run the full height of the account, so the two sides end together. */
+  /* The account in two columns, and under it the three groups, one to a column. */
+  .who-text {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem clamp(2rem, 5vw, 4.5rem);
+  }
+
+  .benefits {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 2rem;
+    margin: 2rem 0 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--line);
+  }
+
+  .benefit-gain {
+    color: var(--text-2);
+  }
+
+  /* --- The interface -------------------------------------------------------- */
+
+  /* The account on the left and the three reasons on the right, in rows that share out the
+     height of the account, so the two sides end together. */
   .room-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-    gap: 2.5rem clamp(2rem, 6vw, 6rem);
+    grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
+    gap: 2rem clamp(2rem, 5vw, 4.5rem);
     align-items: stretch;
-    margin-top: clamp(1.5rem, 3vw, 2.25rem);
-  }
-
-  .room .label {
-    margin-bottom: 0.9rem;
-    color: var(--text);
   }
 
   .reasons {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
     margin: 0;
     padding: 0;
     list-style: none;
+    border-top: 1px solid var(--line);
   }
 
-  .reasons li {
-    padding: 0 1.1rem 0.25rem;
-    border-left: var(--rule) solid var(--text);
-  }
-
-  .reasons p {
-    margin-top: 0.6rem;
-    font-size: 0.98rem;
-    line-height: 1.45;
-    color: var(--text-2);
+  /* The credit stands at the foot of the account, on the list's last line. */
+  .room-text {
+    display: flex;
+    flex-direction: column;
   }
 
   .credit {
-    margin-top: 1.5rem;
-    font-size: 0.95rem;
+    margin-top: auto;
+    padding-top: 1rem;
+    font-size: 1rem;
     color: var(--text-2);
   }
 
-  /* --- Scope ---------------------------------------------------------------- */
+  /* --- What it guides ------------------------------------------------------- */
 
   /* The services run across the page, one to a column. The two shorter lists sit under them on
      the same three columns: the longer of the two takes two columns and flows through both, so
@@ -1223,7 +1128,7 @@ const plate = [
   .scope {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 2.5rem clamp(1.5rem, 4vw, 4rem);
+    gap: 2rem;
     align-items: start;
   }
 
@@ -1234,30 +1139,30 @@ const plate = [
   .scope-now .services {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    column-gap: clamp(1.5rem, 3vw, 3rem);
+    column-gap: 2rem;
   }
 
   .scope-next {
     grid-column: span 2;
   }
 
+  /* Two to a row, and an odd one at the end takes the whole row, so no cell is left empty. */
   .scope-next .plain {
-    column-count: 2;
-    column-gap: clamp(1.5rem, 4vw, 4rem);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 2rem;
   }
 
-  .scope-next .plain li {
-    break-inside: avoid;
+  .scope-next .plain li:nth-child(odd):last-child {
+    grid-column: 1 / -1;
   }
 
   .scope .label {
-    padding-bottom: 0.8rem;
-    border-bottom: 2px solid var(--text);
-    color: var(--text);
+    padding-bottom: 0.6rem;
+    border-bottom: 1px solid var(--line);
   }
 
   .services,
-  .benefits,
   .plain {
     margin: 0;
     padding: 0;
@@ -1265,299 +1170,185 @@ const plate = [
   }
 
   .services li,
-  .benefits li {
+  .benefits li,
+  .reasons li {
     display: grid;
     align-content: start;
-    gap: 0.3rem;
-    padding-block: 0.85rem;
+    gap: 0.2rem;
+    padding-block: 0.75rem;
     border-bottom: 1px solid var(--line);
   }
 
   .service-name {
-    font-family: var(--font-display);
-    font-stretch: 80%;
-    font-size: clamp(1.3rem, 2vw, 1.6rem);
     font-weight: 700;
-    line-height: 1.1;
   }
 
   .service-note {
-    font-size: 0.85rem;
-    color: var(--text-3);
-  }
-
-  /* The same cells as the services, with a sentence where those have a date. */
-  .benefits {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    column-gap: clamp(1.5rem, 3vw, 3rem);
-    margin-top: clamp(1.75rem, 3.5vw, 2.5rem);
-    border-top: 2px solid var(--text);
-  }
-
-  .benefits li {
-    gap: 0.45rem;
-    padding-block: 1rem;
-  }
-
-  .benefit-gain {
-    max-width: 34rem;
-    line-height: 1.5;
+    font-size: 0.9rem;
     color: var(--text-2);
-    text-wrap: pretty;
-  }
-
-  .teammate {
-    padding-top: 0;
   }
 
   .plain li {
-    padding-block: 0.7rem;
+    padding-block: 0.6rem;
     border-bottom: 1px solid var(--line);
-    line-height: 1.35;
-    color: var(--text-2);
   }
 
-  /* --- Timeline ------------------------------------------------------------- */
-
-  .progress {
-    padding-top: 0;
-  }
+  /* --- Progress ------------------------------------------------------------- */
 
   .timeline {
     margin: 0;
     padding: 0;
     list-style: none;
-    border-top: 2px solid var(--text);
+    border-top: 1px solid var(--line);
   }
 
   .timeline li {
     display: grid;
     grid-template-columns: 13rem minmax(0, 1fr);
-    gap: 0.4rem 2rem;
+    gap: 0.25rem 2rem;
     align-items: baseline;
-    padding-block: 1.2rem;
+    padding-block: 0.9rem;
     border-bottom: 1px solid var(--line);
   }
 
   .when {
-    font-family: var(--font-display);
-    font-stretch: 80%;
-    font-size: clamp(1.25rem, 1.9vw, 1.5rem);
     font-weight: 700;
-    line-height: 1.1;
+  }
+
+  .what {
+    max-width: 46rem;
+    color: var(--text-2);
   }
 
   .ahead {
-    max-width: 44rem;
-    margin-top: 1.2rem;
-    font-size: 1.05rem;
-    line-height: 1.5;
+    max-width: 46rem;
+    margin-top: 1rem;
     color: var(--text-2);
   }
 
   .ahead strong {
-    font-weight: 700;
     color: var(--text);
   }
 
-  .what {
-    max-width: 44rem;
-    font-size: 1.05rem;
-    line-height: 1.5;
-    color: var(--text-2);
-    text-wrap: pretty;
-  }
-
-  /* --- Watch and read ------------------------------------------------------- */
-
   /* --- Demo day ------------------------------------------------------------- */
-
-  .demo {
-    scroll-margin-top: var(--header-h);
-  }
-
-  /* The team follows a plain section, so one gap between them is enough. */
-  .team-section {
-    padding-top: 0;
-  }
-
-  .team-note {
-    max-width: 44rem;
-    margin-bottom: 1.5rem;
-    color: var(--text-2);
-  }
 
   /* Three posters to a row, with a last row that is always full (.fill-rows). */
   .posters {
     margin: 0;
     padding: 0;
     list-style: none;
-    border-top: 2px solid var(--text);
+    border-top: 1px solid var(--line);
     border-left: 1px solid var(--line);
   }
 
   .poster {
     display: flex;
     flex-direction: column;
-    padding: 1.4rem clamp(1rem, 1.8vw, 1.6rem) 1.5rem;
+    padding: 1.25rem;
     border-right: 1px solid var(--line);
     border-bottom: 1px solid var(--line);
   }
 
+  .poster .h3,
+  .related h4 {
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.35;
+  }
+
+  .poster a,
+  .related a {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
   .poster-team {
-    margin-bottom: 0.7rem;
+    margin-top: 0.3rem;
+    font-size: 0.9rem;
     color: var(--text-2);
   }
 
-  .poster .h3 {
-    font-size: clamp(1.25rem, 1.75vw, 1.5rem);
-  }
-
-  .poster a:hover,
-  .related a:hover {
-    background: color-mix(in srgb, var(--maize) 45%, transparent);
+  .poster-what,
+  .poster-result {
+    margin-top: 0.75rem;
+    font-size: 1rem;
+    line-height: 1.5;
   }
 
   .poster-what {
-    margin-top: 0.7rem;
-    font-size: 0.98rem;
-    line-height: 1.5;
     color: var(--text-2);
-    text-wrap: pretty;
   }
 
-  /* A result the poster states, set like a figure in a table. */
-  .poster-result {
-    display: grid;
-    gap: 0.25rem;
-    margin-top: 1rem;
-    padding-left: 0.9rem;
-    border-left: var(--rule) solid var(--maize);
-  }
-
-  .poster-result strong {
-    font-family: var(--font-display);
-    font-stretch: 70%;
-    font-size: clamp(1.9rem, 3vw, 2.6rem);
-    font-weight: 800;
-    line-height: 0.95;
-  }
-
-  .poster-result span {
-    font-size: 0.85rem;
-    line-height: 1.3;
-    color: var(--text-2);
+  /* A result the poster states. */
+  .poster-result,
+  .related-result {
+    font-weight: 600;
+    color: var(--text);
   }
 
   .poster-people {
     margin-top: auto;
-    padding-top: 1.1rem;
-    font-size: 0.82rem;
-    line-height: 1.4;
-    color: var(--text-3);
+    padding-top: 1rem;
+    font-size: 0.9rem;
+    line-height: 1.45;
+    color: var(--text-2);
   }
 
   .poster-venue {
     display: block;
-    margin-top: 0.35rem;
-    font-family: var(--font-display);
-    font-stretch: 92%;
-    font-size: 0.7rem;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--text-2);
+    margin-top: 0.3rem;
   }
 
   .related-head {
-    margin-top: clamp(2.5rem, 5vw, 4rem);
-    margin-bottom: 0.9rem;
-    color: var(--text);
+    margin-top: 2.5rem;
+    margin-bottom: 0.75rem;
   }
 
   .related > li {
     display: grid;
     grid-template-columns: 13rem minmax(0, 1fr);
-    gap: 0.5rem 2rem;
+    gap: 0.4rem 2rem;
     align-items: start;
-    padding-block: 1.25rem;
+    padding-block: 1rem;
   }
 
   .related-team {
     display: grid;
-    gap: 0.35rem;
-    padding-top: 0.2rem;
-    font-family: var(--font-display);
-    font-stretch: 92%;
-    font-size: 0.78rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    line-height: 1.3;
-    text-transform: uppercase;
+    gap: 0.2rem;
+    font-size: 0.9rem;
+    line-height: 1.45;
   }
 
   .related-venue {
-    color: var(--text-3);
-  }
-
-  .related h4 {
-    font-family: var(--font-display);
-    font-stretch: 84%;
-    font-size: 1.15rem;
-    font-weight: 700;
-    line-height: 1.2;
+    color: var(--text-2);
   }
 
   .related-what {
     max-width: 46rem;
-    margin-top: 0.4rem;
+    margin-top: 0.3rem;
+    font-size: 1rem;
+    line-height: 1.5;
     color: var(--text-2);
-    text-wrap: pretty;
-  }
-
-  .related-result {
-    color: var(--text);
-    font-weight: 600;
   }
 
   .related-people {
-    margin-top: 0.4rem;
-    font-size: 0.85rem;
-    color: var(--text-3);
+    margin-top: 0.3rem;
+    font-size: 0.9rem;
+    line-height: 1.45;
+    color: var(--text-2);
   }
 
   /* --- Team ----------------------------------------------------------------- */
 
-  /* Two halves of about one height: the technical sub-team, the largest, on the left, and the
-     medical and systems sub-teams one above the other on the right. */
-  .team {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 2.5rem clamp(2rem, 5vw, 5rem);
-    align-items: start;
-  }
-
-  .subteam:first-child {
-    grid-row: span 2;
-  }
-
-  /* The team's own picture is made on white, so it keeps a white sheet in both themes. */
+  /* The team's own picture is made on white, so it keeps a thin line around it. */
   .team-wall {
-    margin: 0 0 clamp(2rem, 4vw, 3rem);
+    margin: 0 0 2rem;
   }
 
   .team-wall > a {
     display: block;
-    padding: clamp(0.4rem, 1vw, 0.75rem);
-    background: #fff;
-    border: var(--rule) solid var(--text);
+    border: 1px solid var(--line);
     cursor: zoom-in;
-  }
-
-  .team-wall > a:focus-visible {
-    outline: 3px solid var(--maize);
-    outline-offset: 2px;
   }
 
   .team-wall :global(img) {
@@ -1568,47 +1359,30 @@ const plate = [
 
   .team-wall figcaption {
     max-width: 52rem;
-    margin-top: 0.8rem;
-    font-size: 0.92rem;
-    line-height: 1.45;
+  }
+
+  .team-note {
+    margin-bottom: 1.5rem;
     color: var(--text-2);
   }
 
-  .team-wall figcaption strong {
-    color: var(--text);
+  /* Two halves of about one height: the technical sub-team, the largest, on the left, and the
+     medical and systems sub-teams one above the other on the right. */
+  .team {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2rem clamp(2rem, 5vw, 4.5rem);
+    align-items: start;
   }
 
-  .subteam {
-    padding-top: 0.9rem;
-    border-top: var(--rule) solid var(--text);
-  }
-
-  .subteam-note {
-    margin-top: 0.4rem;
-    font-size: 0.95rem;
-    line-height: 1.35;
-    color: var(--text-2);
-  }
-
-  /* Padding, not a margin, so that a group at the top of a column keeps its space. */
-  .place {
-    padding-top: 1.4rem;
-  }
-
-  .place ul {
-    margin: 0.4rem 0 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .place li {
-    padding-block: 0.3rem;
-    line-height: 1.35;
-    color: var(--text-2);
+  .subteam:first-child {
+    grid-row: span 2;
   }
 
   /* A sub-team's institutions sit in two columns under its name. */
   .subteam {
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
     column-count: 2;
     column-gap: 2rem;
   }
@@ -1627,8 +1401,28 @@ const plate = [
     column-count: 1;
   }
 
-  .papers {
-    padding-top: 0;
+  .subteam-note {
+    margin-top: 0.2rem;
+    font-size: 1rem;
+    color: var(--text-2);
+  }
+
+  /* Padding, not a margin, so that a group at the top of a column keeps its space. */
+  .place {
+    padding-top: 1.25rem;
+  }
+
+  .place ul {
+    margin: 0.3rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .place li {
+    padding-block: 0.15rem;
+    font-size: 1rem;
+    line-height: 1.45;
+    color: var(--text-2);
   }
 
   /* --- Narrow screens ------------------------------------------------------- */
@@ -1678,29 +1472,25 @@ const plate = [
       grid-template-columns: minmax(0, 1fr);
     }
 
-    .reasons {
-      grid-template-columns: minmax(0, 1fr);
-      row-gap: 1.75rem;
-    }
-
     .part,
     .demos {
       grid-template-columns: minmax(0, 1fr);
     }
 
     .plate div,
+    .part-text,
     .timeline li,
     .related > li {
       grid-template-columns: minmax(0, 1fr);
       gap: 0.2rem;
     }
 
-    .subteam,
-    .scope-next .plain {
+    .subteam {
       column-count: 1;
     }
 
-    .scope-now .services {
+    .scope-now .services,
+    .scope-next .plain {
       grid-template-columns: minmax(0, 1fr);
     }
 

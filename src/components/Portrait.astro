@@ -3,7 +3,7 @@ import { Image } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 
 /**
- * A framed portrait. If src/assets/people/ holds an image named after the person's id
+ * A portrait. If src/assets/people/ holds an image named after the person's id
  * (for example jason-corso.jpg), it is used; otherwise the person's initials are shown.
  */
 interface Props {
@@ -40,7 +40,7 @@ const initials = name
   .slice(0, 2);
 ---
 
-<div class:list={['portrait', `portrait--${size}`, 'ticks', { 'portrait--muted': muted }]}>
+<div class:list={['portrait', `portrait--${size}`, { 'portrait--muted': muted }]}>
   {photo ? (
     <Image
       src={photo}
@@ -57,25 +57,9 @@ const initials = name
 </div>
 
 <style>
-  /* The corner ticks frame the picture like a detection box, with a little air around it. */
-  .portrait {
-    --tick-color: var(--accent);
-  }
-
-  .portrait--large {
-    --tick: 1rem;
-    padding: 0.625rem;
-  }
-
   .portrait--small {
-    --tick: 0.5rem;
     width: 4.5rem;
     height: 4.5rem;
-    padding: 0.3rem;
-  }
-
-  .portrait--muted {
-    --tick-color: var(--line-2);
   }
 
   .portrait :global(img),
@@ -99,39 +83,23 @@ const initials = name
   }
 
   .initials {
-    position: relative;
     display: grid;
     place-items: center;
     background: var(--bg-2);
-    font-family: var(--font-display);
-    font-stretch: 70%;
-    font-weight: 800;
-    font-size: 1.9rem;
+    font-size: 1.5rem;
+    font-weight: 600;
     line-height: 1;
-    color: var(--text);
+    color: var(--text-2);
   }
 
   .portrait--large .initials {
-    font-size: clamp(3.5rem, 10vw, 7.5rem);
-    letter-spacing: -0.03em;
+    font-size: 3rem;
   }
 
-  /* Dot matrix behind large initials, echoing the home page scene. */
-  .portrait--large .initials::before {
-    content: '';
-    position: absolute;
-    inset: 1rem;
-    background: radial-gradient(circle, var(--line-2) 1px, transparent 1.5px) center / 0.75rem
-      0.75rem;
-    mask-image: radial-gradient(circle at center, transparent 30%, #000 75%);
-  }
-
-  .initials span {
-    position: relative;
-  }
-
+  /* A place that is still open: a thin outline instead of the gray. */
   .portrait--muted .initials {
-    background: transparent;
+    border: 1px solid var(--line);
+    background: none;
     color: var(--text-3);
   }
 </style>

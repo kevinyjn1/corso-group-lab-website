@@ -208,5 +208,8 @@ test('with motion reduced, no page scrolls sideways', async ({ page }) => {
 test('unknown pages show the 404 page', async ({ page }) => {
   const response = await page.goto(at('/no-such-page/'));
   expect(response?.status()).toBe(404);
-  await expect(page.locator('h1')).toContainText('Nothing in');
+  // It says so in plain words, and offers the way back to the home page.
+  await expect(page.locator('h1')).toHaveText('Page not found');
+  await expect(page.locator('main a')).toHaveText('Home page');
+  await expect(page.locator('main a')).toHaveAttribute('href', at('/'));
 });

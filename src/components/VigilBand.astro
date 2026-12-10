@@ -1,7 +1,11 @@
 ---
 /**
  * The group's VIGIL project, introduced on the home page and the Research page: its name, what
- * it is, the team's own footage of it at work, and four numbers. The project's page has the rest.
+ * it is, who funds it, and one real picture of it at work. The project's page has the rest.
+ *
+ * The picture is the team's footage of guidance projected into the room, except on the home
+ * page, where that clip already plays in the wall at the top: there it is a photograph of a
+ * guided heart exam in the group's mock clinic.
  */
 import { Image } from 'astro:assets';
 import Clip from './Clip.astro';
@@ -10,66 +14,80 @@ import { href } from '../lib/site';
 import { vigil } from '../lib/vigil';
 import projection from '../assets/clips/vigil-projection.mp4';
 import projectionPoster from '../assets/clips/posters/vigil-projection.jpg';
+import heartExam from '../assets/vigil/heart-exam-mock-clinic.jpg';
 import vigilMark from '../assets/vigil/vigil-mark.png';
 
 interface Props {
   /** Heading level of the project's name. */
   level?: 'h2' | 'h3';
-  /** The line above the name. By default it only says what kind of thing this is. */
-  kicker?: string;
-  /** A number set before that line, when the band is one of a numbered series of claims. */
-  number?: string;
+  /** The picture beside the words: the clip of projected guidance, or the photograph. */
+  picture?: 'clip' | 'photo';
 }
-const { level: Heading = 'h2', kicker = 'Project', number } = Astro.props;
+const { level: Heading = 'h2', picture = 'clip' } = Astro.props;
 const { award } = vigil;
+/** The amount as ARPA-H lists it, set inside a sentence. */
+const amount = award.amount.charAt(0).toLowerCase() + award.amount.slice(1);
 ---
 
 <section class="vigil band--blue" aria-labelledby="vigil-band-title">
   <div class="container">
-    <div class="vigil-head" data-reveal>
-      <p class="label label--accent kicker">
-        <Image src={vigilMark} alt="" width={36} height={36} />
-        {number && <span class="kicker-n">{number}</span>}
-        {kicker}
-      </p>
-      <p class="label">
-        {award.funder} &middot; {award.program} &middot; {award.amount}
-      </p>
-    </div>
-
-    <div class="vigil-grid" data-reveal="stagger">
+    <div class:list={['vigil-grid', { 'vigil-grid--clip': picture === 'clip' }]}>
       <div class="vigil-text">
-        <Heading class="wordmark" id="vigil-band-title">
-          {vigil.name}
-        </Heading>
-        <VigilName />
-        <p class="lead">{vigil.summary}</p>
-        <div class="cta">
-          <a class="btn btn--primary" href={href(vigil.path)}>
-            Inside VIGIL{' '}
-            <span class="arrow" aria-hidden="true">
-              &rarr;
-            </span>
-          </a>
-          <a class="btn" href={href(`${vigil.path}#watch`)}>
-            Watch the walkthrough
-          </a>
+        <div class="vigil-title">
+          <Image src={vigilMark} alt="" width={48} height={48} />
+          <div>
+            <Heading class={Heading} id="vigil-band-title">
+              {vigil.name}
+            </Heading>
+            <VigilName />
+          </div>
         </div>
+        <p class="summary">{vigil.summary}</p>
+        <p class="award">
+          Funded by {award.funder} under its {award.program} program, {amount}.
+        </p>
+        <ul class="vigil-links">
+          <li>
+            <a class="more" href={href(vigil.path)}>
+              The VIGIL project page
+            </a>
+          </li>
+          <li>
+            <a class="more" href={href(`${vigil.path}#watch`)}>
+              Watch the walkthrough
+            </a>
+          </li>
+        </ul>
       </div>
-      <div class="vigil-figure">
-        <Clip
-          src={projection}
-          poster={projectionPoster}
-          tag="Footage · VIGIL"
-          alt="Seen from above, a patient in a gown lies on a bed while a clinician stands at the head. Lines of light projected onto the bed show where the patient should lie. A caption reads: VIGIL upskills the medical practitioner by dynamically projecting guidance content in the scene. A close-up then shows a score projected onto the bed beside the patient."
-        >
-          <strong>Guidance, projected into the room.</strong> VIGIL lines the patient up with light
-          on the bed, then projects its reading beside them. From the team's own demonstration
-          video.{' '}
-          <a class="more" href={href(`${vigil.path}#how`)}>
-            See each part at work <span aria-hidden="true">&rarr;</span>
-          </a>
-        </Clip>
+      <div class:list={['vigil-figure', { 'vigil-figure--photo': picture === 'photo' }]}>
+        {picture === 'photo' ? (
+          <figure class="vigil-photo">
+            <div class="vigil-photo-frame">
+              <Image
+                src={heartExam}
+                alt="A person lies on an exam table in a curtained bay framed in aluminum. A team member beside the table points at two wall monitors. Each monitor shows a heart ultrasound twice: once plain, and once with the heart's outline traced and a green frame around it."
+                widths={[480, 720, 960, 1280, 1600]}
+                sizes="(min-width: 62rem) 40rem, 92vw"
+              />
+            </div>
+            <figcaption>
+              <strong>A guided heart exam.</strong> A team member demonstrates VIGIL in the group's
+              mock clinic at Michigan. Each monitor shows the live ultrasound beside the system's
+              reading of it. <a href={href(`${vigil.path}#how`)}>See each part at work</a>
+            </figcaption>
+          </figure>
+        ) : (
+          <Clip
+            src={projection}
+            poster={projectionPoster}
+            tag="Footage, VIGIL"
+            alt="Seen from above, a patient in a gown lies on a bed while a clinician stands at the head. Lines of light projected onto the bed show where the patient should lie. A caption reads: VIGIL upskills the medical practitioner by dynamically projecting guidance content in the scene. A close-up then shows a score projected onto the bed beside the patient."
+          >
+            <strong>Guidance, projected into the room.</strong> VIGIL lines the patient up with
+            light on the bed, then projects its reading beside them. From the team's own
+            demonstration video. <a href={href(`${vigil.path}#how`)}>See each part at work</a>
+          </Clip>
+        )}
       </div>
     </div>
   </div>
@@ -77,121 +95,116 @@ const { award } = vigil;
 
 <style>
   .vigil {
-    padding-block: clamp(3rem, 7vw, 6rem);
+    padding-block: clamp(2.5rem, 5vw, 4rem);
   }
 
-  /* The band opens on a maize rule, with the project's standing on the left and its funder on
-     the right. */
-  .vigil-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem 2rem;
-    padding-top: 1rem;
-    border-top: var(--rule) solid var(--maize);
-  }
-
-  /* The number of a claim, set as the claims before it are, in the band's own colors. */
-  .kicker-n {
-    padding: 0.15rem 0.4rem;
-    background: var(--maize);
-    font-family: var(--font-mono);
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    color: var(--blue);
-  }
-
-  /* The project's own mark sits beside the line that introduces it. */
-  .kicker {
-    display: flex;
-    align-items: center;
-    gap: 0.7rem;
-  }
-
-  .kicker :global(img) {
-    width: 2.25rem;
-    height: 2.25rem;
-  }
-
+  /* The words on the left and the clip on the right, starting on one line. */
   .vigil-grid {
     display: grid;
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    gap: clamp(2rem, 4vw, 4rem);
+    gap: 2rem clamp(2rem, 4vw, 4rem);
     align-items: start;
-    margin-top: clamp(1.5rem, 3vw, 2.5rem);
   }
 
-  /* The name is a wordmark: a step larger than the section headings around it. */
-  .wordmark {
-    font-family: var(--font-display);
-    font-stretch: 66%;
-    font-weight: 900;
-    font-size: clamp(3rem, 6.4vw, 5rem);
-    line-height: 0.86;
-    letter-spacing: -0.01em;
-    text-transform: uppercase;
-    color: var(--maize);
+  /* The project's own mark stands beside its name. */
+  .vigil-title {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .vigil-title :global(img) {
+    flex: none;
+    width: 3rem;
+    height: 3rem;
   }
 
   .vigil-text :global(.vigil-name) {
-    margin-top: 1.4rem;
+    margin-top: 0.2rem;
   }
 
-  .lead {
-    max-width: 34rem;
-    margin-top: 1.5rem;
+  .summary {
+    margin-top: 1.25rem;
   }
 
-  .cta {
+  .award {
+    margin-top: 1rem;
+    color: var(--text-2);
+    text-wrap: pretty;
+  }
+
+  .vigil-links {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.75rem;
-    margin-top: 2rem;
+    gap: 0.5rem 2rem;
+    margin: 1.25rem 0 0;
+    padding: 0;
+    list-style: none;
   }
 
-  /* The clip is footage, so it gets a frame of its own, and its caption reads on the dark band. */
-  .vigil-figure :global(.clip-frame) {
-    border: var(--rule) solid var(--maize);
+  .vigil-photo {
+    margin: 0;
   }
 
-  .vigil-figure :global(figcaption) {
-    color: var(--text-2);
+  /* The photograph is cut to the shape of the clip it stands in for, around the monitors, the
+     team member and the person on the table. Where the words beside it run longer, its frame
+     grows to meet them, so the two columns end together at every width. */
+  .vigil-figure--photo {
+    display: flex;
+    align-self: stretch;
   }
 
-  .more {
-    color: var(--maize);
-    font-weight: 600;
-    white-space: nowrap;
+  .vigil-photo {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
   }
 
-  .more:hover {
-    text-decoration: underline;
+  .vigil-photo-frame {
+    position: relative;
+    flex: 1 1 auto;
+    aspect-ratio: 16 / 9;
   }
 
-  /* On a small laptop the two sides are even, which keeps the two buttons on one line and the
-     text about as tall as the clip. */
-  @media (max-width: 78rem) {
+  .vigil-photo-frame :global(img) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 68%;
+  }
+
+  .vigil-photo figcaption {
+    margin-top: 0.6rem;
+    text-wrap: pretty;
+  }
+
+  .vigil-figure :global(figcaption strong) {
+    color: var(--text);
+  }
+
+  /* On a small laptop the words take the wider side. The photograph's frame grows to end with
+     them. A clip cannot change its shape, and beside the words it would end well above them, so
+     there the clip goes under the words at its full width. */
+  @media (max-width: 70rem) {
     .vigil-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: minmax(0, 6.5fr) minmax(0, 5.5fr);
     }
 
-    .cta .btn {
-      padding-inline: 1.1rem;
+    .vigil-grid--clip {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .vigil-grid--clip .vigil-text {
+      max-width: 44rem;
     }
   }
 
   @media (max-width: 62rem) {
     .vigil-grid {
       grid-template-columns: minmax(0, 1fr);
-      align-items: start;
-    }
-  }
-
-  @media (max-width: 38rem) {
-    .cta .btn {
-      flex: 1 1 100%;
-      justify-content: center;
     }
   }
 </style>

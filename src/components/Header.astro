@@ -7,16 +7,25 @@ const current = Astro.url.pathname;
 
 <header class="site-header" data-header>
   <div class="container bar">
-    <a class="brand" href={href('/')} aria-label={`${site.name} home`}>
+    <a class="brand" href={href('/')}>
       <Logo size={44} tile />
-      <span class="brand-mark">{site.mark}</span>
-      <span class="brand-name">
-        {site.name}
-        <span>{site.university}</span>
+      <span class="brand-text">
+        <span class="brand-name">{site.name}</span>
+        <span class="brand-place">{site.university}</span>
       </span>
     </a>
 
-    <nav class="nav" aria-label="Primary">
+    <button
+      class="menu-btn"
+      type="button"
+      data-menu-toggle
+      aria-expanded="false"
+      aria-controls="site-nav"
+    >
+      Menu
+    </button>
+
+    <nav class="nav" id="site-nav" aria-label="Primary">
       <ul>
         {nav.map((item) => (
           <li>
@@ -30,340 +39,185 @@ const current = Astro.url.pathname;
         ))}
       </ul>
     </nav>
-
-    <div class="actions">
-      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch color theme">
-        <svg class="sun" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
-          <circle
-            cx="10"
-            cy="10"
-            r="3.5"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.5"
-          ></circle>
-          <path
-            d="M10 1.5v2.5M10 16v2.5M1.5 10H4M16 10h2.5M4 4l1.75 1.75M14.25 14.25 16 16M16 4l-1.75 1.75M5.75 14.25 4 16"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.5"
-            stroke-linecap="square"
-          ></path>
-        </svg>
-        <svg class="moon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
-          <path
-            d="M16.5 12.2A7 7 0 0 1 7.8 3.5a7 7 0 1 0 8.7 8.7Z"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.5"
-            stroke-linejoin="round"
-          ></path>
-        </svg>
-      </button>
-      <button
-        class="icon-btn menu-btn"
-        type="button"
-        data-menu-toggle
-        aria-label="Open menu"
-        aria-expanded="false"
-        aria-controls="mobile-menu"
-      >
-        <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
-          <path class="line-a" d="M2 6.5h16" stroke="currentColor" stroke-width="1.5"></path>
-          <path class="line-b" d="M2 13.5h16" stroke="currentColor" stroke-width="1.5"></path>
-        </svg>
-      </button>
-    </div>
-  </div>
-  <div class="progress" aria-hidden="true"></div>
-
-  <div class="mobile-menu band--maize" id="mobile-menu" hidden>
-    <nav class="container" aria-label="Mobile">
-      <ul>
-        {nav.map((item, i) => (
-          <li>
-            <a
-              href={href(item.path)}
-              aria-current={isActive(current, item.path) ? 'page' : undefined}
-            >
-              {item.label}
-              <span class="index">{String(i + 1).padStart(2, '0')}</span>
-            </a>
-          </li>
-        ))}
-      </ul>
-    </nav>
   </div>
 </header>
 
 <script>
-  const root = document.documentElement;
+  // On a phone the menu is a list that the Menu button opens and closes.
+  const header = document.querySelector<HTMLElement>('[data-header]');
+  const toggle = header?.querySelector<HTMLButtonElement>('[data-menu-toggle]');
 
-  document
-    .querySelector<HTMLButtonElement>('[data-theme-toggle]')
-    ?.addEventListener('click', () => {
-      const next = root.dataset.theme === 'light' ? 'dark' : 'light';
-      root.dataset.theme = next;
-      try {
-        localStorage.setItem('theme', next);
-      } catch {
-        // Storage can be unavailable (private mode); the choice then lasts for this page only.
+  if (header && toggle) {
+    const isOpen = () => toggle.getAttribute('aria-expanded') === 'true';
+    const setMenu = (open: boolean) => {
+      header.toggleAttribute('data-open', open);
+      toggle.setAttribute('aria-expanded', String(open));
+    };
+
+    toggle.addEventListener('click', () => setMenu(!isOpen()));
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && isOpen()) {
+        setMenu(false);
+        toggle.focus();
       }
     });
-
-  const header = document.querySelector<HTMLElement>('[data-header]');
-  const toggle = document.querySelector<HTMLButtonElement>('[data-menu-toggle]');
-  const menu = document.getElementById('mobile-menu');
-
-  function setMenu(open: boolean) {
-    if (!header || !toggle || !menu) return;
-    header.toggleAttribute('data-open', open);
-    menu.hidden = !open;
-    toggle.setAttribute('aria-expanded', String(open));
-    toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
-    root.style.overflow = open ? 'hidden' : '';
+    // Where the menu sits in the bar the button is gone, so its state is reset.
+    window.matchMedia('(min-width: 66.01rem)').addEventListener('change', (event) => {
+      if (event.matches) setMenu(false);
+    });
   }
-
-  toggle?.addEventListener('click', () => setMenu(toggle.getAttribute('aria-expanded') !== 'true'));
-  menu?.addEventListener('click', (event) => {
-    if ((event.target as HTMLElement).closest('a')) setMenu(false);
-  });
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && toggle?.getAttribute('aria-expanded') === 'true') {
-      setMenu(false);
-      toggle.focus();
-    }
-  });
-  // A maize bar along the bottom of the header shows how far down the page the visitor is.
-  const progress = () => {
-    const range = root.scrollHeight - window.innerHeight;
-    root.style.setProperty('--read', range > 0 ? (window.scrollY / range).toFixed(4) : '0');
-  };
-  window.addEventListener('scroll', progress, { passive: true });
-  window.addEventListener('resize', progress, { passive: true });
-  progress();
-
-  // Leaving the mobile layout closes the menu so the page is never left scroll-locked.
-  window.matchMedia('(min-width: 66.01rem)').addEventListener('change', (event) => {
-    if (event.matches) setMenu(false);
-  });
 </script>
 
 <style>
   .site-header {
-    view-transition-name: site-header;
-    position: sticky;
-    top: 0;
-    z-index: 50;
     background: var(--bg);
-    border-bottom: var(--rule) solid var(--text);
+    border-bottom: 1px solid var(--line);
   }
 
+  /* The name on the left, and on the right the menu or, on a phone, the button that opens it. */
   .bar {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    justify-content: space-between;
-    gap: 1.5rem;
-    height: var(--header-h);
-  }
-
-  /* Reading progress, drawn over the header's own rule. */
-  .progress {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: calc(var(--rule) * -1);
-    height: var(--rule);
-    background: var(--maize);
-    transform: scaleX(var(--read, 0));
-    transform-origin: left;
+    column-gap: 1.5rem;
   }
 
   .brand {
     display: flex;
     align-items: center;
-    gap: 0.7rem;
-    flex: none;
+    justify-self: start;
+    gap: 0.75rem;
+    padding-block: 0.875rem;
     color: var(--text);
+    text-decoration: none;
   }
 
-  .brand-mark {
-    font-family: var(--font-display);
-    font-stretch: 66%;
-    font-size: 2.1rem;
-    font-weight: 800;
-    letter-spacing: 0.01em;
-    line-height: 1;
+  .brand-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.25;
   }
 
   .brand-name {
-    display: flex;
-    flex-direction: column;
-    gap: 0.15rem;
-    padding-left: 0.75rem;
-    border-left: 2px solid var(--text);
-    font-family: var(--font-display);
-    font-stretch: 88%;
-    font-size: 0.8rem;
+    font-size: 1.25rem;
     font-weight: 700;
-    letter-spacing: 0.06em;
-    line-height: 1.1;
-    text-transform: uppercase;
-    white-space: nowrap;
+    color: var(--blue);
   }
 
-  .brand-name span {
-    font-weight: 500;
-    color: var(--text-3);
+  .brand-place {
+    font-size: 0.9rem;
+    color: var(--text-2);
+  }
+
+  .brand:hover .brand-name {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.18em;
   }
 
   .nav ul {
     display: flex;
     align-items: center;
-    gap: clamp(0.15rem, 0.8vw, 0.6rem);
+    gap: clamp(1rem, 1.7vw, 1.5rem);
   }
 
+  /* The current page has a maize line under its name; the others have room for one. */
   .nav a {
     display: block;
-    padding: 0.5rem 0.6rem;
-    font-family: var(--font-display);
-    font-stretch: 88%;
-    font-size: 0.9rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    line-height: 1.1;
-    text-transform: uppercase;
+    padding-block: 0.4rem 0.25rem;
+    border-bottom: 3px solid transparent;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    line-height: 1.3;
     white-space: nowrap;
-    /* The highlight wipes in from the left on hover. */
-    background: linear-gradient(var(--maize), var(--maize)) left / 0 100% no-repeat;
-    transition:
-      background-size 0.25s var(--ease-out),
-      color 0.2s var(--ease);
-  }
-
-  .nav a:hover,
-  .nav a[aria-current='page'] {
-    background-size: 100% 100%;
     color: var(--blue);
+    text-decoration: none;
   }
 
-  .actions {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    flex: none;
+  .nav a:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.25em;
   }
 
-  .icon-btn {
-    display: grid;
-    place-items: center;
-    width: 2.6rem;
-    height: 2.6rem;
-    border: 2px solid var(--text);
-    color: var(--text);
-    transition:
-      color 0.2s var(--ease),
-      background-color 0.2s var(--ease);
-  }
-
-  .icon-btn:hover {
-    background: var(--text);
-    color: var(--bg);
-  }
-
-  .moon,
-  :global([data-theme='light']) .sun {
-    display: none;
-  }
-
-  :global([data-theme='light']) .moon {
-    display: block;
+  .nav a[aria-current='page'] {
+    border-bottom-color: var(--maize);
   }
 
   .menu-btn {
     display: none;
+    min-height: 2.75rem;
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--blue);
+    border-radius: var(--radius);
+    background: #ffffff;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--blue);
   }
 
-  .menu-btn path {
-    transform-origin: 10px 10px;
-    transition: transform 0.25s var(--ease);
+  .menu-btn:hover,
+  .menu-btn[aria-expanded='true'] {
+    background: #e6eaee;
   }
 
-  [data-open] .menu-btn .line-a {
-    transform: translateY(3.5px) rotate(45deg);
-  }
-
-  [data-open] .menu-btn .line-b {
-    transform: translateY(-3.5px) rotate(-45deg);
-  }
-
-  /* On small screens the menu is a full field of maize with poster-sized links. */
-  .mobile-menu {
-    height: calc(100dvh - var(--header-h) - var(--rule));
-    overflow-y: auto;
-  }
-
-  .mobile-menu ul {
-    padding-block: 0.5rem 3rem;
-  }
-
-  .mobile-menu li {
-    border-bottom: 2px solid var(--blue);
-  }
-
-  .mobile-menu a {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 1.25rem;
-    padding-block: 0.7rem 0.5rem;
-    font-family: var(--font-display);
-    font-stretch: 66%;
-    font-size: clamp(1.9rem, 8vw, 2.5rem);
-    font-weight: 800;
-    line-height: 1.05;
-    text-transform: uppercase;
-  }
-
-  .mobile-menu a[aria-current='page'] {
-    text-decoration: underline;
-    text-decoration-thickness: 0.08em;
-    text-underline-offset: 0.08em;
-  }
-
-  .mobile-menu .index {
-    font-stretch: 92%;
-    font-size: 0.8rem;
-    letter-spacing: 0.1em;
-    opacity: 0.6;
-  }
-
+  /* On small screens the menu is a plain list under the bar, closed until asked for. */
   @media (max-width: 66rem) {
+    .menu-btn {
+      display: block;
+    }
+
     .nav {
       display: none;
+      grid-column: 1 / -1;
+      padding-block: 0.5rem 1rem;
+      border-top: 1px solid var(--line);
+    }
+
+    [data-open] .nav {
+      display: block;
+    }
+
+    .nav ul {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.25rem;
+    }
+
+    .nav a {
+      padding-block: 0.6rem 0.4rem;
+    }
+  }
+
+  /* Without JavaScript the button could not open the menu, so there the list is simply shown. */
+  @media (max-width: 66rem) and (scripting: none) {
+    .menu-btn {
+      display: none;
+    }
+
+    .nav {
+      display: block;
+    }
+  }
+
+  /* On the narrowest phones everything draws in a little, so the university stays on one line. */
+  @media (max-width: 22.5rem) {
+    .bar {
+      column-gap: 0.75rem;
+    }
+
+    .brand {
+      gap: 0.5rem;
+    }
+
+    .brand :global(.logo) {
+      width: 2.25rem;
+      height: 2.25rem;
     }
 
     .menu-btn {
-      display: grid;
-    }
-  }
-
-  @media (min-width: 66.01rem) {
-    .mobile-menu {
-      display: none;
-    }
-  }
-
-  /* Where the full navigation only just fits, the mark stands in for the group's name. */
-  @media (min-width: 66.01rem) and (max-width: 77rem) {
-    .brand-name {
-      display: none;
-    }
-  }
-
-  @media (max-width: 30rem) {
-    .brand-name {
-      display: none;
+      padding-inline: 0.75rem;
     }
   }
 </style>

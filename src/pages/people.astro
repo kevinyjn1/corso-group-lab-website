@@ -44,6 +44,9 @@ const profileLinks = [
 /** A program's catalog code, as a name a visitor from outside Michigan can read. */
 const PROGRAMS: Record<string, string> = { ROB: 'Robotics' };
 const programName = (code: string) => PROGRAMS[code] ?? code;
+/** Where a degree was earned: the school, and the program where the list names one. */
+const degreeFrom = (p: Person) =>
+  `${school(p)}${p.data.program ? ` ${programName(p.data.program)}` : ''}`;
 ---
 
 <Base
@@ -51,9 +54,6 @@ const programName = (code: string) => PROGRAMS[code] ?? code;
   description="Members and alumni of the Corso Group at the University of Michigan, led by Professor Jason J. Corso."
 >
   <PageHead label="People">
-    <Fragment slot="title">
-      The <em>group</em>.
-    </Fragment>
     <p class="lead">
       Prof. Corso, the group's Ph.D. students, undergraduate researchers, staff, and collaborators,
       and the alumni who have gone on to industry research labs and university faculties.
@@ -61,22 +61,22 @@ const programName = (code: string) => PROGRAMS[code] ?? code;
   </PageHead>
 
   <section class="section">
-    <div class="container pi" data-reveal="stagger">
+    <div class="container pi">
       <div class="pi-card">
         <Portrait id="jason-corso" name={pi.name} size="large" />
         <ul class="pi-links">
           {profileLinks.map((link) => (
             <li>
-              <a href={link.href} rel="noopener">
-                {link.label}&nbsp;<span aria-hidden="true">&nearr;</span>
+              <a class="link" href={link.href} rel="noopener">
+                {link.label}
               </a>
             </li>
           ))}
         </ul>
       </div>
       <div>
-        <p class="label mark">Principal investigator</p>
         <h2 class="h2">{pi.name}</h2>
+        <p class="pi-role">Principal investigator</p>
         <ul class="titles">
           {pi.titles.map((title) => (
             <li>{title}</li>
@@ -94,11 +94,11 @@ const programName = (code: string) => PROGRAMS[code] ?? code;
         </div>
       </div>
       <div class="pi-honors">
-        <h3 class="label honors-label">Selected honors</h3>
+        <h3 class="h3">Selected honors</h3>
         <ul class="honors">
           {pi.honors.map((honor) => (
             <li>
-              <span class="label">{honor.year}</span>
+              <span class="when">{honor.year}</span>
               {'href' in honor ? (
                 <a class="link" href={honor.href} rel="noopener">
                   {honor.name}
@@ -115,19 +115,17 @@ const programName = (code: string) => PROGRAMS[code] ?? code;
 
   <section class="section">
     <div class="container">
-      <div class="section-head" data-reveal>
-        <div>
-          <p class="label">Current members</p>
-          <h2 class="h2">Ph.D. students</h2>
-        </div>
+      <div class="section-head">
+        <h2 class="h2">Current members</h2>
       </div>
-      <ul class="members fill-rows" data-reveal="stagger">
+      <h3 class="h3">Ph.D. students</h3>
+      <ul class="members fill-rows">
         {students.map((person) => (
           <li class="member">
             <Portrait id={person.id} name={person.data.name} />
             <div>
-              <h3 class="h3">{person.data.name}</h3>
-              <p class="label">
+              <h4 class="name">{person.data.name}</h4>
+              <p class="role">
                 Ph.D. student{person.data.year && `, degree expected ${person.data.year}`}
               </p>
               {person.data.focus && <p class="focus">{person.data.focus}</p>}
@@ -137,8 +135,7 @@ const programName = (code: string) => PROGRAMS[code] ?? code;
         <li class="member member--open">
           <Portrait name="Prospective student" mark="+" muted />
           <div>
-            <h3 class="h3">This could be you</h3>
-            <p class="label">Prospective students</p>
+            <h4 class="name">Prospective students</h4>
             <p class="focus">
               Students join through the University of Michigan graduate programs.
               <a class="link" href={href('/join/')}>
@@ -149,15 +146,15 @@ const programName = (code: string) => PROGRAMS[code] ?? code;
         </li>
       </ul>
 
-      <div class="groups" data-reveal="stagger">
+      <div class="groups">
         {groups.map(({ title, list, note }) => (
           <div>
-            <h2 class="h3">{title}</h2>
+            <h3 class="h3">{title}</h3>
             <ul class="names rows">
               {list.map((person) => (
                 <li>
                   <span>{person.data.name}</span>
-                  {note(person) && <span class="label">{note(person)}</span>}
+                  {note(person) && <span class="note">{note(person)}</span>}
                 </li>
               ))}
             </ul>
@@ -170,26 +167,20 @@ const programName = (code: string) => PROGRAMS[code] ?? code;
 
   <section class="section">
     <div class="container">
-      <div class="section-head" data-reveal>
-        <div>
-          <p class="label">Alumni</p>
-          <h2 class="h2">Ph.D. graduates</h2>
-          <p>Dissertations advised by Prof. Corso at Michigan and at SUNY at Buffalo.</p>
-        </div>
+      <div class="section-head">
+        <h2 class="h2">Alumni</h2>
       </div>
-
-      <ul class="theses rows" data-reveal="stagger">
+      <h3 class="h3">Ph.D. graduates</h3>
+      <p class="intro">Dissertations advised by Prof. Corso at Michigan and at SUNY at Buffalo.</p>
+      <ul class="theses rows">
         {phd.map((person) => (
           <li class="thesis">
-            <div class="thesis-when">
+            <p class="thesis-when">
               <span class="thesis-year">{person.data.year}</span>
-              <span class="label">
-                {school(person)}
-                {person.data.program && ` ${programName(person.data.program)}`}
-              </span>
-            </div>
+              <span>{degreeFrom(person)}</span>
+            </p>
             <div>
-              <h3 class="thesis-name">{person.data.name}</h3>
+              <h4 class="name">{person.data.name}</h4>
               <p class="thesis-title">{person.data.thesis}</p>
               {person.data.note && <p class="thesis-note">{person.data.note}</p>}
             </div>
@@ -197,13 +188,13 @@ const programName = (code: string) => PROGRAMS[code] ?? code;
               <dl class="thesis-where">
                 {person.data.firstPosition && (
                   <div>
-                    <dt class="label">After the Ph.D.</dt>
+                    <dt>After the Ph.D.</dt>
                     <dd>{person.data.firstPosition}</dd>
                   </div>
                 )}
                 {person.data.currentPosition && (
                   <div>
-                    <dt class="label">Later</dt>
+                    <dt>Later</dt>
                     <dd>{person.data.currentPosition}</dd>
                   </div>
                 )}
@@ -216,48 +207,63 @@ const programName = (code: string) => PROGRAMS[code] ?? code;
         Positions are from Prof. Corso's curriculum vitae of {site.cv.asOf}, corrected against each
         person's own page where one could be read in November 2026.
       </p>
-    </div>
-  </section>
 
-  <section class="section">
-    <div class="container more-alumni" data-reveal="stagger">
-      {[
-        { title: "Master's graduates", list: ms },
-        { title: 'Former undergraduate researchers', list: undergrad },
-      ].map(({ title, list }) => (
-        <div>
-          <h2 class="h3">{title}</h2>
-          <ul class="names rows">
-            {list.map((person) => (
-              <li>
-                <span>{person.data.name}</span>
-                <span class="label">
-                  {school(person)}
-                  {person.data.program && ` ${programName(person.data.program)}`} &middot;{' '}
-                  {person.data.year}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
+      <div class="more-alumni">
+        {[
+          { title: "Master's graduates", list: ms },
+          { title: 'Former undergraduate researchers', list: undergrad },
+        ].map(({ title, list }) => (
+          <div>
+            <h3 class="h3">{title}</h3>
+            <ul class="names rows">
+              {list.map((person) => (
+                <li>
+                  <span>{person.data.name}</span>
+                  <span class="note">
+                    {degreeFrom(person)}, {person.data.year}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
     </div>
   </section>
 </Base>
 
 <style>
-  .mark {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    margin-bottom: 1rem;
+  /* Small type for the second line of an entry: a date, a place, a note. */
+  .when,
+  .role,
+  .focus,
+  .note,
+  .thesis-when,
+  .thesis-title,
+  .thesis-note,
+  .thesis-where,
+  .footnote {
+    font-size: 0.95rem;
+    line-height: 1.5;
   }
 
-  .mark::before {
-    content: '';
-    width: 0.5rem;
-    height: 0.5rem;
-    background: var(--maize);
+  .when,
+  .focus,
+  .note,
+  .thesis-when,
+  .thesis-title,
+  .thesis-note,
+  .thesis-where dt,
+  .footnote {
+    color: var(--text-2);
+  }
+
+  /* A person's name, as the heading of their entry. */
+  .name {
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--heading);
   }
 
   /* --- Principal investigator ----------------------------------------------- */
@@ -285,39 +291,19 @@ const programName = (code: string) => PROGRAMS[code] ?? code;
   }
 
   .pi-links li {
-    display: grid;
-  }
-
-  .pi-links a {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    padding-block: 0.8rem;
+    padding-block: 0.5rem;
     border-bottom: 1px solid var(--line);
-    font-size: 0.95rem;
-    color: var(--text-2);
-    transition: color 0.2s var(--ease);
   }
 
-  .pi-links a:hover {
-    color: var(--text);
-  }
-
-  .pi-links a span {
-    color: var(--text-3);
-    transition:
-      color 0.2s var(--ease),
-      transform 0.2s var(--ease);
-  }
-
-  .pi-links a:hover span {
-    color: var(--accent);
-    transform: translate(2px, -2px);
+  .pi-role {
+    margin-top: 0.5rem;
+    font-weight: 600;
   }
 
   .titles {
-    margin-block: 1.25rem 2rem;
-    font-size: 1.05rem;
+    margin-bottom: 1.5rem;
     color: var(--text-2);
   }
 
@@ -327,25 +313,19 @@ const programName = (code: string) => PROGRAMS[code] ?? code;
     grid-column: 1 / -1;
   }
 
-  .honors-label {
-    padding-bottom: 0.8rem;
-    border-bottom: 2px solid var(--text);
-    color: var(--text);
-  }
-
   .honors {
     column-count: 2;
     column-gap: clamp(2rem, 6vw, 6rem);
+    margin-top: 1rem;
   }
 
   .honors li {
     display: grid;
-    grid-template-columns: 4rem minmax(0, 1fr);
+    grid-template-columns: 3.5rem minmax(0, 1fr);
     gap: 1rem;
     align-items: baseline;
-    padding-block: 0.8rem;
+    padding-block: 0.6rem;
     border-bottom: 1px solid var(--line);
-    font-size: 0.95rem;
     break-inside: avoid;
   }
 
@@ -353,7 +333,8 @@ const programName = (code: string) => PROGRAMS[code] ?? code;
 
   /* Three to a row, with a last row that is always full (.fill-rows). */
   .members {
-    gap: 2.5rem clamp(1.5rem, 3vw, 3rem);
+    gap: 2rem clamp(1.5rem, 3vw, 3rem);
+    margin-top: 1rem;
   }
 
   .member {
@@ -361,18 +342,12 @@ const programName = (code: string) => PROGRAMS[code] ?? code;
     grid-template-columns: 4.5rem minmax(0, 1fr);
     gap: 1.25rem;
     align-items: start;
-    padding-top: 1.5rem;
-    border-top: 1px solid var(--line-2);
-  }
-
-  .member .label {
-    margin-top: 0.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--line);
   }
 
   .focus {
-    margin-top: 0.85rem;
-    font-size: 0.95rem;
-    color: var(--text-2);
+    margin-top: 0.5rem;
     text-wrap: pretty;
   }
 
@@ -382,98 +357,84 @@ const programName = (code: string) => PROGRAMS[code] ?? code;
   .groups {
     display: grid;
     gap: clamp(2.5rem, 5vw, 3.5rem);
-    margin-top: clamp(3.5rem, 7vw, 6rem);
+    margin-top: clamp(3rem, 6vw, 4.5rem);
   }
 
   .groups .names {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    column-gap: clamp(2rem, 4vw, 4rem);
-  }
-
-  /* --- Ph.D. alumni --------------------------------------------------------- */
-
-  .thesis {
-    display: grid;
-    grid-template-columns: 7.5rem minmax(0, 1.25fr) minmax(0, 1fr);
-    gap: 0.75rem 2rem;
-    align-items: start;
-    padding-block: 1.5rem;
-  }
-
-  .thesis-when {
-    display: flex;
-    flex-direction: column;
-    gap: 0.4rem;
-  }
-
-  .thesis-year {
-    font-family: var(--font-display);
-    font-stretch: 70%;
-    font-weight: 800;
-    font-size: 2.4rem;
-    line-height: 1;
-  }
-
-  .thesis-name {
-    font-family: var(--font-sans);
-    font-size: 1.075rem;
-    font-weight: 500;
-    line-height: 1.35;
-  }
-
-  .thesis-title {
-    margin-top: 0.3rem;
-    font-size: 0.925rem;
-    font-style: italic;
-    color: var(--text-2);
-    text-wrap: pretty;
-  }
-
-  .thesis-note {
-    margin-top: 0.3rem;
-    font-size: 0.85rem;
-    color: var(--text-3);
-  }
-
-  .thesis-where {
-    display: grid;
-    gap: 0.9rem;
-    margin: 0;
-    font-size: 0.925rem;
-  }
-
-  .thesis-where dt {
-    margin-bottom: 0.25rem;
-  }
-
-  .footnote {
-    margin-top: 1.5rem;
-    font-size: 0.85rem;
-    color: var(--text-3);
-  }
-
-  /* --- Other alumni --------------------------------------------------------- */
-
-  .more-alumni {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 3rem clamp(2rem, 6vw, 6rem);
-  }
-
-  .names {
-    margin-top: 1.5rem;
+    column-gap: clamp(1.5rem, 3vw, 3rem);
   }
 
   /* A name and where the person is. On a narrow screen the place drops under the name. */
+  .names {
+    margin-top: 1rem;
+  }
+
   .names li {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
-    gap: 0.15rem 1rem;
-    padding-block: 0.75rem;
-    font-size: 0.95rem;
+    gap: 0 1rem;
+    padding-block: 0.6rem;
+  }
+
+  .footnote {
+    margin-top: 1.5rem;
+  }
+
+  /* --- Alumni --------------------------------------------------------------- */
+
+  .intro {
+    margin-top: 0.5rem;
+    color: var(--text-2);
+  }
+
+  .theses {
+    margin-top: 1rem;
+  }
+
+  /* When and where, who and what, and the positions since: three columns on one baseline. */
+  .thesis {
+    display: grid;
+    grid-template-columns: 8.5rem minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 0.5rem 2rem;
+    align-items: baseline;
+    padding-block: 1.25rem;
+  }
+
+  .thesis-when {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .thesis-year {
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .thesis-title {
+    margin-top: 0.2rem;
+    font-style: italic;
+    text-wrap: pretty;
+  }
+
+  .thesis-note {
+    margin-top: 0.2rem;
+  }
+
+  .thesis-where {
+    display: grid;
+    gap: 0.6rem;
+    margin: 0;
+  }
+
+  .more-alumni {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3rem clamp(2rem, 6vw, 6rem);
+    margin-top: clamp(3rem, 6vw, 4.5rem);
   }
 
   /* --- Responsive ----------------------------------------------------------- */
@@ -484,7 +445,7 @@ const programName = (code: string) => PROGRAMS[code] ?? code;
     }
 
     .thesis {
-      grid-template-columns: 6rem minmax(0, 1fr);
+      grid-template-columns: 7rem minmax(0, 1fr);
     }
 
     .thesis-where {
@@ -529,8 +490,7 @@ const programName = (code: string) => PROGRAMS[code] ?? code;
 
     .thesis-when {
       flex-direction: row;
-      align-items: baseline;
-      gap: 0.9rem;
+      gap: 0.6rem;
     }
 
     .thesis-where {

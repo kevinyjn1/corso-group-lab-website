@@ -1,8 +1,5 @@
 ---
-/**
- * The group's mark. The eye follows the pointer, blinks now and then, and the gear turns as the
- * page scrolls; see src/scripts/logo.ts. Colors are the brand's own and do not change with theme.
- */
+/** The group's mark, as drawn. Its colors are the brand's own. */
 import { LOGO } from '../lib/logo';
 
 interface Props {
@@ -13,8 +10,6 @@ interface Props {
   label?: string;
 }
 const { size = 40, tile = false, label } = Astro.props;
-// Each mark needs its own clip path id, since several can share a page.
-const clip = `eye-${crypto.randomUUID().slice(0, 8)}`;
 ---
 
 <svg
@@ -22,84 +17,28 @@ const clip = `eye-${crypto.randomUUID().slice(0, 8)}`;
   viewBox={LOGO.viewBox}
   width={size}
   height={size}
-  data-logo
   role={label ? 'img' : undefined}
   aria-label={label}
   aria-hidden={label ? undefined : 'true'}
   focusable="false"
 >
-  <defs>
-    <clipPath id={clip}>
-      <path d={LOGO.sclera}></path>
-    </clipPath>
-  </defs>
   {tile && <rect x="-163" y="-163" width="326" height="326" fill={LOGO.blue} />}
-  <g class="gear">
-    <path
-      d={LOGO.gear}
-      fill={LOGO.maize}
-      stroke={LOGO.maize}
-      stroke-width="3"
-      stroke-linejoin="round"
-    ></path>
-  </g>
+  <path
+    d={LOGO.gear}
+    fill={LOGO.maize}
+    stroke={LOGO.maize}
+    stroke-width="3"
+    stroke-linejoin="round"
+  ></path>
   <circle r="81.25" fill="none" stroke={LOGO.blue} stroke-width="5.5"></circle>
   <path d={LOGO.lids} fill={LOGO.blue} fill-rule="evenodd"></path>
-  <g clip-path={`url(#${clip})`}>
-    <path class="marks" d={LOGO.marks} fill={LOGO.blue}></path>
-    <g class="iris">
-      <path d={LOGO.iris} fill={LOGO.blue}></path>
-      <circle r="18.25" fill="none" stroke={LOGO.maize} stroke-width="8.5"></circle>
-    </g>
-    <path class="lid" d={LOGO.sclera} fill={LOGO.blue}></path>
-  </g>
+  <path d={LOGO.marks} fill={LOGO.blue}></path>
+  <path d={LOGO.iris} fill={LOGO.blue}></path>
+  <circle r="18.25" fill="none" stroke={LOGO.maize} stroke-width="8.5"></circle>
 </svg>
 
 <style>
   .logo {
     flex: none;
-    overflow: visible;
-  }
-
-  /* The gear turns with the page; the eye looks toward the pointer. Both are set by script. */
-  .gear {
-    transform: rotate(var(--cog-turn, 0turn));
-  }
-
-  .iris {
-    transform: translate(calc(var(--look-x, 0) * 1px), calc(var(--look-y, 0) * 1px));
-    transition: transform 0.18s ease-out;
-  }
-
-  .marks {
-    transform: translate(calc(var(--look-x, 0) * 0.4px), calc(var(--look-y, 0) * 0.4px));
-    transition: transform 0.18s ease-out;
-  }
-
-  .lid {
-    transform: scaleY(0);
-    animation: blink 6.5s ease-in-out infinite;
-  }
-
-  @keyframes blink {
-    0%,
-    95.5%,
-    100% {
-      transform: scaleY(0);
-    }
-    97.5% {
-      transform: scaleY(1);
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .lid {
-      animation: none;
-    }
-
-    .iris,
-    .marks {
-      transition: none;
-    }
   }
 </style>

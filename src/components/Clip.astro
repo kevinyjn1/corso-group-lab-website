@@ -46,13 +46,7 @@ const still = await getImage({ src: poster, width: poster.width, format: 'webp',
       <source src={src} type="video/mp4" />
     </video>
     <p class="clip-tag">{tag}</p>
-    <button
-      type="button"
-      class="clip-toggle"
-      data-clip-toggle
-      aria-pressed="true"
-      aria-label="Play the clip"
-    >
+    <button type="button" class="clip-toggle" data-clip-toggle aria-label="Play the clip">
       <svg class="icon-pause" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
         <path d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z" fill="currentColor"></path>
       </svg>
@@ -90,42 +84,36 @@ const still = await getImage({ src: poster, width: poster.width, format: 'webp',
     object-fit: cover;
   }
 
-  /* The tag says what kind of picture this is, as a figure's label does. */
+  /* The tag says where the footage is from, in small type on a backing dark enough to read
+     over any frame. */
   .clip-tag {
     position: absolute;
     top: 0;
     left: 0;
-    padding: 0.4rem 0.6rem;
-    background: var(--maize);
-    font-family: var(--font-mono);
-    font-size: 0.66rem;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    line-height: 1;
-    text-transform: uppercase;
-    color: var(--blue);
+    padding: 0.2rem 0.5rem;
+    background: rgb(0 22 44 / 0.72);
+    font-size: 0.8rem;
+    line-height: 1.4;
+    color: #ffffff;
   }
 
   .clip-toggle {
     position: absolute;
-    right: 0.6rem;
-    bottom: 0.6rem;
+    right: 0.5rem;
+    bottom: 0.5rem;
     display: grid;
     place-items: center;
-    width: 2.5rem;
-    height: 2.5rem;
-    border: 1.5px solid rgb(255 255 255 / 0.55);
-    background: rgb(0 20 43 / 0.72);
-    color: #fff;
-    cursor: pointer;
-    transition:
-      border-color 0.2s var(--ease),
-      background-color 0.2s var(--ease);
+    width: 2.25rem;
+    height: 2.25rem;
+    border: 1px solid #ffffff;
+    border-radius: var(--radius);
+    background: var(--blue);
+    color: #ffffff;
   }
 
   .clip-frame[data-toggle='left'] .clip-toggle {
     right: auto;
-    left: 0.6rem;
+    left: 0.5rem;
   }
 
   .clip-frame[data-toggle='top'] .clip-toggle {
@@ -134,31 +122,28 @@ const still = await getImage({ src: poster, width: poster.width, format: 'webp',
   }
 
   .clip-toggle:hover {
-    border-color: var(--maize);
-    background: rgb(0 20 43 / 0.92);
+    background: #001a33;
   }
 
+  /* A maize ring on a blue one, so that it shows over light footage and dark. */
   .clip-toggle:focus-visible {
-    outline: 2px solid var(--maize);
+    outline: 3px solid var(--maize);
     outline-offset: 2px;
+    box-shadow: 0 0 0 2px var(--blue);
   }
 
-  /* Pressed means held still: the button then offers to play. */
-  .clip-toggle .icon-pause,
-  .clip-toggle[aria-pressed='true'] .icon-play {
-    display: block;
-  }
-
-  .clip-toggle .icon-play,
-  .clip-toggle[aria-pressed='true'] .icon-pause {
+  /* The button shows what pressing it does: pause while the clip plays, play while it is still. */
+  .icon-pause,
+  .clip[data-playing='true'] .icon-play {
     display: none;
   }
 
+  .clip[data-playing='true'] .icon-pause {
+    display: block;
+  }
+
   figcaption {
-    margin-top: 0.8rem;
-    font-size: 0.92rem;
-    line-height: 1.45;
-    color: var(--text-2);
+    margin-top: 0.6rem;
     text-wrap: pretty;
   }
 

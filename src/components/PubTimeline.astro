@@ -23,23 +23,24 @@ const columns = Array.from({ length: last - first + 1 }, (_, i) => {
   };
 });
 const peak = Math.max(...columns.map((column) => column.total));
+const counted = (total: number) => `${total} ${total === 1 ? 'publication' : 'publications'}`;
 ---
 
-<figure class="timeline" data-reveal>
-  <figcaption class="label">Papers per year, by primary research area</figcaption>
+<figure class="timeline">
+  <figcaption>Papers per year, by primary research area</figcaption>
   <ol class="bars" style={`--columns: ${columns.length}`}>
-    {columns.map((column, i) => (
-      <li style={`--n: ${i}`}>
+    {columns.map((column) => (
+      <li>
         {column.total > 0 ? (
           <a
             class="bar"
             href={`#year-${column.year}`}
             data-year-link
-            aria-label={`${column.year}: ${column.total} publications`}
+            aria-label={`${column.year}: ${counted(column.total)}`}
             style={`--h: ${column.total / peak}`}
           >
             <span class="tip" aria-hidden="true">
-              {column.year} &middot; {column.total}
+              {column.year}: {column.total}
             </span>
             <span class="stack">
               {column.segments.map((segment) => (
@@ -71,17 +72,23 @@ const peak = Math.max(...columns.map((column) => column.total));
     padding-block: clamp(2rem, 4vw, 3rem);
   }
 
+  figcaption {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+
   .bars {
     display: grid;
     grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
     gap: clamp(2px, 0.45vw, 6px);
-    margin-top: 1.5rem;
+    margin-top: 1.25rem;
   }
 
   .bars li {
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: 0.4rem;
   }
 
   .bar {
@@ -89,7 +96,7 @@ const peak = Math.max(...columns.map((column) => column.total));
     display: flex;
     align-items: flex-end;
     height: clamp(6rem, 13vw, 10rem);
-    border-bottom: 1px solid var(--line-2);
+    border-bottom: 1px solid var(--line);
   }
 
   .stack {
@@ -98,10 +105,6 @@ const peak = Math.max(...columns.map((column) => column.total));
     gap: 1px;
     width: 100%;
     height: calc(var(--h) * 100%);
-    transform-origin: bottom;
-    transition:
-      transform 0.9s var(--ease) calc(var(--n) * 28ms + 0.15s),
-      opacity 0.2s var(--ease);
   }
 
   .stack span {
@@ -109,57 +112,44 @@ const peak = Math.max(...columns.map((column) => column.total));
     background: var(--topic);
   }
 
-  /* Bars grow from the baseline once the chart scrolls into view. */
-  :global(.js) .timeline:not(.is-visible) .stack {
-    transform: scaleY(0);
-  }
-
+  /* The bar under the pointer, or the one in focus, stands out from the others. */
   .bars:hover .bar:not(:hover) .stack,
   .bars:focus-within .bar:not(:focus-visible) .stack {
     opacity: 0.35;
   }
 
+  /* The year and its count, just above the bar. */
   .tip {
     position: absolute;
     left: 50%;
-    bottom: calc(var(--h, 1) * 100% + 0.5rem);
-    padding: 0.3rem 0.45rem;
-    background: var(--text);
-    color: var(--bg);
-    font-family: var(--font-mono);
-    font-size: 0.6875rem;
-    font-weight: 500;
-    line-height: 1;
-    white-space: nowrap;
-    opacity: 0;
-    transform: translate(-50%, 0.25rem);
-    transition:
-      opacity 0.15s var(--ease),
-      transform 0.15s var(--ease);
-    pointer-events: none;
+    bottom: calc(var(--h, 1) * 100% + 0.4rem);
     z-index: 1;
+    padding: 0.2rem 0.45rem;
+    border-radius: 2px;
+    background: var(--blue);
+    color: #fff;
+    font-size: 0.8125rem;
+    line-height: 1.3;
+    white-space: nowrap;
+    transform: translateX(-50%);
+    visibility: hidden;
+    pointer-events: none;
   }
 
   .bar:hover .tip,
   .bar:focus-visible .tip {
-    opacity: 1;
-    transform: translate(-50%, 0);
+    visibility: visible;
   }
 
-  /* Tooltips on the outermost bars hug the chart edge instead of spilling past it. */
+  /* The count of an outermost bar hugs the chart's edge instead of spilling past it. */
   li:nth-child(-n + 2) .tip {
     left: 0;
-    transform: translate(0, 0.25rem);
+    transform: none;
   }
 
   li:nth-last-child(-n + 2) .tip {
     left: auto;
     right: 0;
-    transform: translate(0, 0.25rem);
-  }
-
-  li:nth-child(-n + 2) .bar:is(:hover, :focus-visible) .tip,
-  li:nth-last-child(-n + 2) .bar:is(:hover, :focus-visible) .tip {
     transform: none;
   }
 
@@ -167,13 +157,11 @@ const peak = Math.max(...columns.map((column) => column.total));
   .tick {
     display: flex;
     justify-content: center;
+    height: 1rem;
+    font-size: 0.75rem;
+    line-height: 1rem;
     white-space: nowrap;
-    height: 0.75rem;
-    font-family: var(--font-mono);
-    font-size: 0.625rem;
-    line-height: 0.75rem;
-    letter-spacing: 0.04em;
-    color: var(--text-3);
+    color: var(--text-2);
   }
 
   li:first-child .tick {
@@ -187,22 +175,14 @@ const peak = Math.max(...columns.map((column) => column.total));
   .legend {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem 1.5rem;
-    margin-top: 1.25rem;
-    font-size: 0.8125rem;
-    color: var(--text-2);
+    gap: 0.25rem 1.5rem;
+    margin-top: 1rem;
+    font-size: 0.95rem;
   }
 
   .legend li {
     display: flex;
     align-items: center;
     gap: 0.5rem;
-  }
-
-  @media (max-width: 40rem) {
-    .tick {
-      font-size: 0.5625rem;
-      letter-spacing: 0;
-    }
   }
 </style>

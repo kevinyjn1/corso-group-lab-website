@@ -24,7 +24,6 @@
     "publish": "gh workflow run publish.yml --repo kevinyjn1/corso-group-lab-website-content"
   },
   "dependencies": {
-    "@fontsource-variable/archivo": "^5.3.0",
     "astro": "^7.4.12"
   },
   "devDependencies": {

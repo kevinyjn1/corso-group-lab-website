@@ -1,21 +1,44 @@
 import { expect, test } from '@playwright/test';
 import { at } from './base-path';
-import { pages } from './helpers';
+import { colors, pageNames, pages } from './helpers';
 
 /**
  * The site as designed, tested against the sample content (sample-content/): what each page
- * says and shows, how it is laid out, and the house rules of its wording. These run when the
- * code changes. The checks that every publish of new content must pass are in publish.spec.ts.
+ * says and shows, how it is laid out, and the house rules of its wording and its look. These run
+ * when the code changes. The checks that every publish of new content must pass are in
+ * publish.spec.ts.
+ *
+ * The look is the plain one of a university site: a white page, one typeface, headings in
+ * sentence case that name what follows, underlined links, square pictures with their captions
+ * under them, one theme, and nothing that moves but real footage. The rules are written out in
+ * vault/Website/Website - design rules.md, under "The plain look".
  */
 
 for (const path of pages) {
-  test(`${path} has one title that fits, and keeps the house style`, async ({ page }) => {
+  test(`${path} has one title, the page's plain name, that fits, and keeps the house style`, async ({
+    page,
+  }) => {
     await page.goto(at(path));
     await page.evaluate(() => document.fonts.ready);
 
     await expect(page.locator('h1')).toHaveCount(1);
     await expect(page.locator('h1')).toBeVisible();
     await expect(page).toHaveTitle(/Corso Group/);
+
+    // The title is the page's plain name, the one the menu gives it. The home page is not in the
+    // menu: its title is the group's aim.
+    const names = await page.evaluate(() => {
+      const plain = (el: Element | null) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
+      const title = document.querySelector('h1')!.cloneNode(true) as HTMLElement;
+      // Words written for screen readers alone are not part of what is shown.
+      for (const unseen of title.querySelectorAll('.sr-only')) unseen.remove();
+      return {
+        title: plain(title),
+        inMenu: plain(document.querySelector('nav[aria-label="Primary"] a[aria-current="page"]')),
+      };
+    });
+    expect(names.title).toBe(pageNames[path]);
+    expect(names.inMenu).toBe(path === '/' ? '' : pageNames[path]);
 
     // The title fits: no word of it runs past the edge of its own box.
     const spill = await page
@@ -25,6 +48,335 @@ for (const path of pages) {
 
     // House style: plain dashes only.
     expect(await page.locator('body').innerText()).not.toContain('—');
+  });
+}
+
+/** An address the site has no page for. The page shown there keeps the look of the rest. */
+const wrongAddress = '/no-such-page/';
+
+for (const path of [...pages, wrongAddress]) {
+  test(`${path} keeps the plain look: one typeface, a white page, plain headings, underlined links, and no ornament`, async ({
+    page,
+    isMobile,
+  }) => {
+    await page.goto(at(path));
+    await page.evaluate(() => document.fonts.ready);
+
+    const look = await page.evaluate(() => {
+      const name = (el: Element, part = '') => {
+        const text = (el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 40);
+        const classes = el.getAttribute('class')?.trim().replace(/\s+/g, '.');
+        return `<${el.localName}${classes ? `.${classes}` : ''}>${part} "${text}"`;
+      };
+      const plain = (el: Element) => (el.textContent ?? '').replace(/\s+/g, ' ').trim();
+      const drawn = (el: Element) => el.checkVisibility({ visibilityProperty: true });
+      const hasOwnText = (el: Element) =>
+        [...el.childNodes].some((node) => node.nodeType === 3 && node.textContent!.trim());
+      const everything = [...document.querySelectorAll('body *')].filter(
+        (el) => !['script', 'style', 'source', 'template'].includes(el.localName),
+      );
+      /** An element, and the two pseudo-elements it may draw. */
+      const parts = (el: Element) =>
+        [
+          { part: '', style: getComputedStyle(el) },
+          ...['::before', '::after']
+            .map((part) => ({ part, style: getComputedStyle(el, part) }))
+            .filter(({ style }) => style.content !== 'none' && style.content !== 'normal'),
+        ] as const;
+
+      // --- Headings ---------------------------------------------------------------------------
+      const headings: string[] = [];
+      const labels: string[] = [];
+      for (const heading of document.querySelectorAll('h1, h2, h3, h4')) {
+        const text = plain(heading);
+        const flaws: string[] = [];
+        if (!text) flaws.push('is empty');
+        if (text.endsWith('.')) flaws.push('ends with a period');
+        // A name that is an acronym (VIGIL, LIBSVX) is one word. Two words or more, all in
+        // capitals, is a heading set in capitals.
+        const words = text.split(' ').filter((word) => /\p{L}/u.test(word));
+        if (words.length > 1 && text === text.toUpperCase()) flaws.push('is all capitals');
+        for (const el of [heading, ...heading.querySelectorAll('*')]) {
+          const style = getComputedStyle(el);
+          if (style.textTransform !== 'none') flaws.push(`text-transform ${style.textTransform}`);
+          if (parseFloat(style.letterSpacing) > 0) flaws.push(`spacing ${style.letterSpacing}`);
+          if (style.fontVariantCaps !== 'normal') flaws.push(`caps ${style.fontVariantCaps}`);
+          if (style.fontStyle !== 'normal') flaws.push(`style ${style.fontStyle}`);
+          // No word of a heading stands in a box of color.
+          if (style.backgroundColor !== 'rgba(0, 0, 0, 0)' || style.backgroundImage !== 'none') {
+            flaws.push(`highlighted <${el.localName}>`);
+          }
+        }
+        if (flaws.length) headings.push(`${name(heading)}: ${flaws.join(', ')}`);
+
+        // No small label stands over a title or a section's heading.
+        const before = heading.previousElementSibling;
+        if (
+          /^h[12]$/.test(heading.localName) &&
+          before &&
+          ['p', 'span', 'small', 'div'].includes(before.localName) &&
+          !before.children.length &&
+          plain(before).length > 0 &&
+          plain(before).length <= 60 &&
+          !/[.?!:]$/.test(plain(before)) &&
+          parseFloat(getComputedStyle(before).fontSize) <
+            parseFloat(getComputedStyle(heading).fontSize)
+        ) {
+          labels.push(`${name(before)} over ${name(heading)}`);
+        }
+      }
+
+      // --- Type -------------------------------------------------------------------------------
+      const family = getComputedStyle(document.body).fontFamily;
+      const otherFaces: string[] = [];
+      const shouting: string[] = [];
+      const sizes: { size: number; what: string }[] = [];
+      for (const el of everything) {
+        const control = ['input', 'select', 'textarea', 'button'].includes(el.localName);
+        if (!hasOwnText(el) && !control) continue;
+        for (const { part, style } of parts(el)) {
+          if (style.fontFamily !== family)
+            otherFaces.push(`${name(el, part)}: ${style.fontFamily}`);
+          // Nothing is set in capitals, or with its letters spaced out, anywhere.
+          if (style.textTransform === 'uppercase' || parseFloat(style.letterSpacing) > 0) {
+            shouting.push(`${name(el, part)}: ${style.textTransform}, ${style.letterSpacing}`);
+          }
+        }
+        if (drawn(el))
+          sizes.push({ size: parseFloat(getComputedStyle(el).fontSize), what: name(el) });
+      }
+      const loaded = [...document.fonts]
+        .filter((face) => face.status === 'loaded')
+        .map((face) => face.family.replace(/["']/g, ''));
+
+      // --- Links ------------------------------------------------------------------------------
+      // An arrow, a chevron, or a triangle that points: in the text, or added by the style sheet.
+      const arrow = /[←-⇿➔-➿⤀-⥿⬀-⬑⮕›»▶▸►]|->|=>/;
+      const plainLinks: string[] = [];
+      const arrows: string[] = [];
+      for (const link of document.querySelectorAll('a, button, summary')) {
+        for (const { part, style } of parts(link)) {
+          if (arrow.test(part ? style.content : (link.textContent ?? '')))
+            arrows.push(name(link, part));
+        }
+        if (link.querySelector('svg:not(.logo), .arrow') && link.localName === 'a') {
+          arrows.push(`${name(link)} carries an icon`);
+        }
+        // Every link in the text is underlined. The menu at the top and the buttons are the
+        // only links that are not, and neither sits in running text.
+        if (
+          link.localName === 'a' &&
+          link.closest('main, footer') &&
+          !link.classList.contains('btn') &&
+          plain(link) &&
+          drawn(link) &&
+          !getComputedStyle(link).textDecorationLine.includes('underline')
+        ) {
+          plainLinks.push(name(link));
+        }
+      }
+
+      // --- Ornament ---------------------------------------------------------------------------
+      const ornament: string[] = [];
+      const rounded: string[] = [];
+      const framed: string[] = [];
+      for (const el of everything) {
+        if (!el.closest('.site-header, main, footer')) continue;
+        for (const { part, style } of parts(el)) {
+          if (style.boxShadow !== 'none')
+            ornament.push(`${name(el, part)}: shadow ${style.boxShadow}`);
+          if (style.textShadow !== 'none') ornament.push(`${name(el, part)}: text shadow`);
+          // A gradient, a texture, or a picture set behind something: none of them.
+          if (style.backgroundImage !== 'none') {
+            ornament.push(`${name(el, part)}: background ${style.backgroundImage.slice(0, 60)}`);
+          }
+          if (style.filter !== 'none' || style.backdropFilter !== 'none') {
+            ornament.push(`${name(el, part)}: filter`);
+          }
+          // Buttons and fields have 4px corners. A dot is round. Everything else is square.
+          const radius = Math.max(
+            ...[
+              style.borderTopLeftRadius,
+              style.borderTopRightRadius,
+              style.borderBottomLeftRadius,
+              style.borderBottomRightRadius,
+            ].map((corner) => parseFloat(corner)),
+          );
+          if (radius > 4 && !el.classList.contains('dot'))
+            rounded.push(`${name(el, part)}: ${radius}px`);
+        }
+        // A picture has square corners and, at most, a 1px line around it.
+        if (el.matches('img, video, picture, iframe, figure, figure *')) {
+          const style = getComputedStyle(el);
+          const picture = el.matches('img, video, picture, iframe, figure');
+          if (picture && parseFloat(style.borderTopLeftRadius) > 0)
+            rounded.push(`${name(el)}: picture`);
+          const border = Math.max(
+            ...[
+              style.borderTopWidth,
+              style.borderRightWidth,
+              style.borderBottomWidth,
+              style.borderLeftWidth,
+            ].map((width) => parseFloat(width)),
+          );
+          if (border > 1 || style.outlineStyle !== 'none') framed.push(`${name(el)}: ${border}px`);
+        }
+      }
+
+      // --- Motion -----------------------------------------------------------------------------
+      let keyframes = 0;
+      const count = (rules: CSSRuleList) => {
+        for (const rule of rules) {
+          if (rule instanceof CSSKeyframesRule) keyframes += 1;
+          else if ('cssRules' in rule) count(rule.cssRules as CSSRuleList);
+        }
+      };
+      for (const sheet of document.styleSheets) count(sheet.cssRules);
+      const moving = everything
+        .filter((el) => {
+          const style = getComputedStyle(el);
+          return (
+            style.animationName !== 'none' ||
+            style.opacity !== '1' ||
+            style.transitionDuration.split(', ').some((time) => parseFloat(time) > 0)
+          );
+        })
+        .map((el) => name(el));
+
+      const title = document.querySelector('h1')!;
+      const body = getComputedStyle(document.body);
+      const byLevel = (selector: string) =>
+        [...document.querySelectorAll(selector)].filter(drawn).map((el) => ({
+          size: parseFloat(getComputedStyle(el).fontSize),
+          weight: Number(getComputedStyle(el).fontWeight),
+        }));
+      return {
+        headings,
+        labels,
+        family,
+        otherFaces,
+        shouting,
+        loaded,
+        plainLinks,
+        arrows,
+        ornament,
+        rounded,
+        framed,
+        keyframes,
+        animations: document.getAnimations().length,
+        moving,
+        // What the old look was built from. None of it is in the page.
+        leftovers: [
+          '[data-reveal]',
+          '[data-spotlight]',
+          '[data-logo]',
+          '[data-theme]',
+          '[data-theme-toggle]',
+          '.icon-btn',
+          '.brand-mark',
+          '#mobile-menu',
+          'nav[aria-label="Mobile"]',
+          '.site-header .progress',
+          '.site-header .actions',
+          '.ticks',
+          '.kicker',
+          '.eyebrow',
+          '.section-head .label',
+          '.page-head .label',
+          '.arrow',
+          'main canvas',
+          'marquee',
+        ].filter((selector) => document.querySelector(selector)),
+        page: {
+          scheme: getComputedStyle(document.documentElement).colorScheme,
+          ground: body.backgroundColor,
+          picture: body.backgroundImage,
+          main: getComputedStyle(document.querySelector('main')!).backgroundColor,
+          text: body.color,
+          size: parseFloat(body.fontSize),
+        },
+        largest: sizes.sort((a, b) => b.size - a.size)[0],
+        title: { size: parseFloat(getComputedStyle(title).fontSize), what: name(title) },
+        h1: byLevel('main h1'),
+        h2: byLevel('main h2'),
+        h3: byLevel('main h3'),
+        h4: byLevel('main h4'),
+        lead: byLevel('.lead'),
+      };
+    });
+
+    // Headings: sentence case, no final period, no capitals, no spaced letters, no highlighted
+    // word, and no small label over them.
+    expect(look.headings, 'headings').toEqual([]);
+    expect(look.labels, 'labels over headings').toEqual([]);
+
+    // One typeface, Open Sans, for every piece of text and every field and button. It has
+    // loaded, so the page is drawn in it, and no other face has.
+    expect(look.family).toMatch(/^"?Open Sans/);
+    expect(look.family, 'no monospace and no serif in the stack').not.toMatch(
+      /mono|courier|consolas|menlo|georgia|times|(?<!sans-)serif|archivo/i,
+    );
+    expect(look.otherFaces, 'text in another typeface').toEqual([]);
+    expect(look.shouting, 'text in capitals or with spaced letters').toEqual([]);
+    expect(look.loaded.length, 'Open Sans has loaded').toBeGreaterThan(0);
+    for (const face of look.loaded) expect(face).toMatch(/^Open Sans/);
+    expect(look.loaded.some((face) => !face.includes('fallback'))).toBe(true);
+
+    // A white page, with text that is nearly black, in one light theme.
+    expect(look.page).toEqual({
+      scheme: 'light',
+      ground: colors.white,
+      picture: 'none',
+      main: colors.none,
+      text: colors.text,
+      size: 18,
+    });
+
+    // Links are underlined and say where they go: no arrows, no icons.
+    expect(look.plainLinks, 'links that are not underlined').toEqual([]);
+    expect(look.arrows, 'arrows on links and buttons').toEqual([]);
+
+    // No shadows, no gradients, no textures, no filters. Square pictures in, at most, a 1px line.
+    expect(look.ornament, 'shadows, gradients and textures').toEqual([]);
+    expect(look.rounded, 'rounded corners').toEqual([]);
+    expect(look.framed, 'thick frames').toEqual([]);
+
+    // Nothing moves by itself, fades, or waits to be shown. (Footage is video, not animation.)
+    expect(look.keyframes, 'keyframes in the style sheets').toBe(0);
+    expect(look.animations, 'running animations').toBe(0);
+    expect(look.moving, 'animated, faded, or in transition').toEqual([]);
+    expect(look.leftovers, 'parts of the old look').toEqual([]);
+
+    // Calm sizes: the page's title is the largest text on it, and it is no larger than 44px.
+    expect(look.title.size, look.title.what).toBeLessThanOrEqual(44);
+    expect(look.largest.size, look.largest.what).toBeLessThanOrEqual(look.title.size);
+    const sizes = (level: { size: number }[]) => level.map(({ size }) => size);
+    const weights = (level: { weight: number }[]) => level.map(({ weight }) => weight);
+    // Each level of heading is smaller than the one above it, and none is smaller than 15px.
+    // (The page for a wrong address has a title and no sections.)
+    if (path !== wrongAddress) expect(look.h2.length, 'section headings').toBeGreaterThan(0);
+    const smallestSection = Math.min(look.title.size, ...sizes(look.h2));
+    for (const size of sizes(look.h2)) {
+      expect(size, 'a section heading is smaller than the title').toBeLessThan(look.title.size);
+    }
+    for (const size of [...sizes(look.h3), ...sizes(look.h4)]) {
+      expect(size, 'a sub-heading is smaller than a section heading').toBeLessThan(smallestSection);
+      expect(size).toBeGreaterThanOrEqual(15);
+    }
+    // The title and the section headings are bold, and no heading is lighter than semibold.
+    for (const weight of [...weights(look.h1), ...weights(look.h2)]) expect(weight).toBe(700);
+    for (const weight of [...weights(look.h3), ...weights(look.h4)]) {
+      expect(weight).toBeGreaterThanOrEqual(600);
+    }
+    for (const size of sizes(look.lead)) expect(size, 'the lead paragraph').toBe(20);
+    if (!isMobile) {
+      // On a desktop: 40px for the title, 28px for a section, 21px at most below that.
+      expect(look.title.size).toBe(40);
+      for (const size of sizes(look.h2)) expect(size, 'a section heading').toBe(28);
+      for (const size of [...sizes(look.h3), ...sizes(look.h4)]) {
+        expect(size, 'a sub-heading').toBeLessThanOrEqual(21);
+      }
+    }
   });
 }
 
@@ -83,6 +435,13 @@ test.describe('the operating room on the Research page', () => {
     page,
   }) => {
     await page.goto(at('/research/'));
+    const room = page.locator('#operating-room');
+    await expect(room.getByRole('heading', { level: 2 })).toHaveText(
+      'Surgery and the heart, since 2004',
+    );
+    // A plain section of the white page, not a band of color.
+    await expect(room).toHaveCSS('background-color', colors.none);
+    await expect(room).not.toHaveClass(/band--/);
     const results = page.locator('#operating-room .result');
     await expect(results).toHaveCount(4);
     const years = (await results.locator('.result-year').allInnerTexts()).map(Number);
@@ -99,7 +458,11 @@ test.describe('the operating room on the Research page', () => {
         .toBeGreaterThan(200);
       // The whole figure is in view inside its sheet: nothing is cropped to make it fit.
       await expect(image).toHaveCSS('object-fit', 'contain');
-      const sheet = (await result.locator('.result-sheet').boundingBox())!;
+      // The figure sits on white inside a 1px line, as it was printed.
+      const frame = result.locator('.result-sheet');
+      await expect(frame).toHaveCSS('border', `1px solid ${colors.line}`);
+      await expect(frame).toHaveCSS('background-color', colors.white);
+      const sheet = (await frame.boundingBox())!;
       shapes.add((sheet.width / sheet.height).toFixed(1));
       await expect(result.locator('.result-name')).not.toBeEmpty();
       await expect(result.locator('.result-what')).toHaveText(/\S.{60,}\.$/);
@@ -112,21 +475,155 @@ test.describe('the operating room on the Research page', () => {
     expect([...shapes]).toHaveLength(1);
   });
 
-  test('nothing stays hidden with reduced motion, on the home page or the Research page', async ({
+  test('the four results end together, and sit four across on a laptop', async ({
     page,
+    isMobile,
   }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    for (const path of ['/', '/research/']) {
-      await page.goto(at(path));
-      const hidden = await page
-        .locator('[data-reveal], [data-reveal="stagger"] > *')
-        .evaluateAll(
-          (items) => items.filter((item) => getComputedStyle(item).opacity !== '1').length,
-        );
-      expect(hidden, path).toBe(0);
+    test.skip(isMobile, 'On a phone the results are one column.');
+    for (const width of [1000, 1280, 1372, 1440]) {
+      await page.setViewportSize({ width, height: 872 });
+      await page.goto(at('/research/'));
+      await page.evaluate(() => document.fonts.ready);
+      const ends = await page.locator('#operating-room .result').evaluateAll((results) => {
+        const boxes = results.map((result) => result.getBoundingClientRect());
+        const spread = (values: number[]) => Math.round(Math.max(...values) - Math.min(...values));
+        const part = (selector: string) =>
+          spread(
+            results.map((result) => result.querySelector(selector)!.getBoundingClientRect().top),
+          );
+        return {
+          tops: spread(boxes.map((box) => box.top)),
+          bottoms: spread(boxes.map((box) => box.bottom)),
+          // The same part of each result sits on the same line.
+          names: part('.result-name'),
+          texts: part('.result-what'),
+          sources: part('.result-source'),
+        };
+      });
+      expect(ends, `at ${width}`).toEqual({ tops: 0, bottoms: 0, names: 0, texts: 0, sources: 0 });
     }
-    await expect(page.locator('#operating-room .result')).toHaveCount(4);
   });
+});
+
+test('nothing waits to be revealed: every page is drawn in full before any scrolling, with motion reduced or not', async ({
+  page,
+}) => {
+  for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+    await page.emulateMedia({ reducedMotion });
+    for (const path of pages) {
+      await page.goto(at(path));
+      // The foot of the page is as ready as its head, with nothing scrolled yet.
+      const waiting = await page.evaluate(() => {
+        const name = (el: Element) =>
+          `<${el.localName}.${el.getAttribute('class') ?? ''}> ${(el.textContent ?? '').trim().slice(0, 30)}`;
+        const marked = [
+          ...document.querySelectorAll('[data-reveal], [data-animate], [data-aos], .is-visible'),
+        ].map(name);
+        const faint = [...document.querySelectorAll('body *')]
+          .filter((el) => {
+            const style = getComputedStyle(el);
+            return (
+              (style.opacity !== '' && style.opacity !== '1') ||
+              (style.transform !== '' && style.transform !== 'none' && !el.matches('.tip'))
+            );
+          })
+          .map(name);
+        // Every section, heading, paragraph, row, and picture in the page takes its place.
+        const absent = [
+          ...document.querySelectorAll(
+            'main section, main h1, main h2, main h3, main h4, main p, main li, main figure, main img',
+          ),
+        ]
+          .filter((el) => !el.closest('[hidden]'))
+          .filter((el) => !el.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
+          .map(name);
+        return { marked, faint, absent };
+      });
+      expect(waiting, `${path}, motion: ${reducedMotion}`).toEqual({
+        marked: [],
+        faint: [],
+        absent: [],
+      });
+    }
+  }
+});
+
+test.describe('with JavaScript disabled, the menu', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('is a plain list at every width, since no button could open it', async ({ page }) => {
+    for (const width of [360, 390, 768, 1056, 1372]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(at('/'));
+      const links = page.locator('#site-nav a');
+      expect(await links.count(), `at ${width}`).toBe(8);
+      for (const link of await links.all()) await expect(link, `at ${width}`).toBeVisible();
+      await expect(page.locator('[data-menu-toggle]'), `at ${width}`).toBeHidden();
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      );
+      expect(overflow, `at ${width}`).toBeLessThanOrEqual(0);
+    }
+  });
+});
+
+test.describe('with JavaScript disabled', () => {
+  test.use({ javaScriptEnabled: false });
+
+  for (const path of pages) {
+    test(`${path} shows every section, with nothing left hidden for a script to reveal`, async ({
+      page,
+    }) => {
+      await page.goto(at(path));
+      await expect(page.locator('h1')).toBeVisible();
+      await expect(page.locator('[data-reveal]')).toHaveCount(0);
+
+      const shown = await page.evaluate(() => {
+        const name = (el: Element) =>
+          `<${el.localName}.${el.getAttribute('class') ?? ''}> ${(el.textContent ?? '').trim().slice(0, 30)}`;
+        const seen = (el: Element) =>
+          el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+        // What a script shows on request stays out of the page: the note for an empty search,
+        // and the button that pauses the clips, which has nothing to pause.
+        const onRequest = (el: Element) => el.closest('[hidden]') !== null;
+        const sections = [...document.querySelectorAll('main > *, main section')];
+        const content = [
+          ...document.querySelectorAll(
+            'main h1, main h2, main h3, main h4, main p, main li, main dt, main dd, main figure, main img, main a, footer a',
+          ),
+        ].filter((el) => !onRequest(el));
+        return {
+          sections: sections.length,
+          empty: sections
+            .filter((el) => !seen(el) || el.getBoundingClientRect().height < 20)
+            .map(name),
+          hidden: content.filter((el) => !seen(el)).map(name),
+          faint: [...document.querySelectorAll('main *')]
+            .filter(
+              (el) => getComputedStyle(el).opacity !== '1' && getComputedStyle(el).opacity !== '',
+            )
+            .map(name),
+          // A clip that cannot play shows its still instead: a poster, or the picture under it.
+          blankClips: [...document.querySelectorAll('main video')]
+            .filter((video) => {
+              const under = video.parentElement!.querySelector('img');
+              return !video.getAttribute('poster') && !(under && seen(under));
+            })
+            .map(name),
+          // Every page of the site can still be reached from this one.
+          reachable: [...document.querySelectorAll<HTMLAnchorElement>('a[href]')]
+            .filter(seen)
+            .map((link) => new URL(link.href).pathname),
+        };
+      });
+      expect(shown.sections).toBeGreaterThan(0);
+      expect(shown.empty, 'sections with nothing in them').toEqual([]);
+      expect(shown.hidden, 'content that is not shown').toEqual([]);
+      expect(shown.faint, 'content that is faded').toEqual([]);
+      expect(shown.blankClips, 'clips with no still').toEqual([]);
+      for (const other of pages) expect(shown.reachable, `a link to ${other}`).toContain(at(other));
+    });
+  }
 });
 
 test('no page draws its figures: every picture of the work is a photograph, a clip, or a figure from a paper', async ({
@@ -165,90 +662,248 @@ test('every page title fits on the narrowest phones', async ({ page, isMobile })
   }
 });
 
-test('primary buttons stand out from the field they sit on, in both themes', async ({ page }) => {
-  for (const theme of ['light', 'dark']) {
-    await page.addInitScript((value) => localStorage.setItem('theme', value), theme);
-    await page.goto(at('/vigil/'));
-    const colors = await page.locator('.page-head .btn--primary').evaluate((button) => ({
-      button: getComputedStyle(button).backgroundColor,
-      field: getComputedStyle(button.closest('.page-head')!).backgroundColor,
-      ink: getComputedStyle(button).color,
-    }));
-    expect(colors.button, theme).not.toBe(colors.field);
-    expect(colors.ink, theme).not.toBe(colors.button);
+test('buttons are plain rectangles: maize for the one main action of a section, a blue outline for the rest', async ({
+  page,
+}) => {
+  let seen = 0;
+  for (const path of pages) {
+    await page.goto(at(path));
+    const buttons = await page.locator('a.btn, button.btn').evaluateAll((all) =>
+      all
+        .filter((button) => button.checkVisibility())
+        .map((button) => {
+          const style = getComputedStyle(button);
+          // The ground the button stands on: the nearest thing behind it with a color of its own.
+          let field = 'rgb(255, 255, 255)';
+          for (let el = button.parentElement; el; el = el.parentElement) {
+            const ground = getComputedStyle(el).backgroundColor;
+            if (ground !== 'rgba(0, 0, 0, 0)') {
+              field = ground;
+              break;
+            }
+          }
+          const section = button.closest('section, header, article');
+          return {
+            text: (button.textContent ?? '').replace(/\s+/g, ' ').trim(),
+            primary: button.classList.contains('btn--primary'),
+            mainActions: section ? section.querySelectorAll('.btn--primary').length : 0,
+            ground: style.backgroundColor,
+            ink: style.color,
+            field,
+            border: `${style.borderTopWidth} ${style.borderTopStyle} ${style.borderTopColor}`,
+            corners: style.borderRadius,
+            underline: style.textDecorationLine,
+            shadow: style.boxShadow,
+            picture: style.backgroundImage,
+            transform: style.textTransform,
+            children: button.children.length,
+          };
+        }),
+    );
+    seen += buttons.length;
+    for (const button of buttons) {
+      const where = `${path} "${button.text}"`;
+      expect(button.corners, where).toBe('4px');
+      expect(button.border, where).toMatch(/^1px solid /);
+      expect(button.underline, where).toBe('none');
+      expect(button.shadow, where).toBe('none');
+      expect(button.picture, where).toBe('none');
+      expect(button.transform, where).toBe('none');
+      // Words alone, in sentence case: no arrow, no icon.
+      expect(button.children, where).toBe(0);
+      expect(button.text, where).toMatch(/^[A-Z][a-z]+( [A-Za-z.]+)*$/);
+      if (button.primary) {
+        expect(button.ground, where).toBe(colors.maize);
+        expect(button.ink, where).toBe(colors.blue);
+        expect(button.mainActions, `${where}: one main action in its section`).toBe(1);
+      } else {
+        expect(button.ground, where).toBe(colors.white);
+        expect(button.ink, where).toBe(colors.blue);
+        expect(button.border, where).toBe(`1px solid ${colors.blue}`);
+      }
+      // It stands out from the field it sits on, and its words from it.
+      const edge = button.border.replace('1px solid ', '');
+      expect(button.ground === button.field && edge === button.field, where).toBe(false);
+      expect(button.ink, where).not.toBe(button.ground);
+    }
+  }
+  // The home page, the VIGIL page, and the Teaching page each have one at least.
+  expect(seen).toBeGreaterThanOrEqual(5);
+});
+
+test('color fields are flat: no band has a texture, a gradient, or a picture behind it, and the blue bands are the VIGIL band and the footer', async ({
+  page,
+}) => {
+  for (const path of pages) {
+    await page.goto(at(path));
+    const fields = await page.evaluate(() => {
+      const name = (el: Element) => `<${el.localName}.${el.getAttribute('class') ?? ''}>`;
+      const width = document.documentElement.clientWidth;
+      const bands = [
+        ...document.querySelectorAll(
+          'body, .site-header, main, main > *, main section, .page-head, [class*="band"], footer',
+        ),
+      ];
+      return {
+        pictured: bands
+          .filter((band) =>
+            [null, '::before', '::after'].some(
+              (part) => getComputedStyle(band, part).backgroundImage !== 'none',
+            ),
+          )
+          .map(name),
+        // Every field of color that runs the width of the page.
+        colored: [...document.querySelectorAll('body, body *')]
+          .filter((el) => el.getBoundingClientRect().width >= width)
+          .map((el) => ({ el: name(el), color: getComputedStyle(el).backgroundColor }))
+          .filter(({ color }) => color !== 'rgba(0, 0, 0, 0)' && color !== 'rgb(255, 255, 255)'),
+      };
+    });
+    expect(fields.pictured, path).toEqual([]);
+    const blue = fields.colored.filter(({ color }) => color === colors.blue).map(({ el }) => el);
+    const withBand = path === '/' || path === '/research/';
+    expect(blue, path).toEqual([
+      ...(withBand ? ['<section.vigil band--blue>'] : []),
+      '<footer.site-footer band--blue>',
+    ]);
+    // Any other band is the quiet gray. There is no maize band, and no dark one.
+    for (const { el, color } of fields.colored) {
+      expect([colors.blue, colors.quiet], `${path} ${el}`).toContain(color);
+    }
+    await expect(page.locator('.band--maize')).toHaveCount(0);
   }
 });
 
-test('color fields are textured, not flat fills', async ({ page }) => {
-  await page.goto(at('/vigil/'));
-  for (const selector of ['.page-head', '.band--blue', '.band--maize']) {
-    const image = await page
-      .locator(selector)
-      .first()
-      .evaluate((field) => getComputedStyle(field).backgroundImage);
-    expect(image, selector).toContain('gradient');
+test('there is one theme: no toggle on any page, and the page stays white when the system asks for dark', async ({
+  page,
+}) => {
+  /** The ground and the ink of everything on the page, in order. */
+  const palette = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('html, body, body *')]
+        .map((el) => {
+          const style = getComputedStyle(el);
+          return `${style.backgroundColor} ${style.color} ${style.borderTopColor}`;
+        })
+        .join('\n'),
+    );
+  // A visitor who chose the dark theme on the site as it was still has that choice stored.
+  await page.addInitScript(() => {
+    try {
+      localStorage.setItem('theme', 'dark');
+    } catch {
+      // A page with no storage has no choice to keep.
+    }
+  });
+  for (const path of pages) {
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.goto(at(path));
+    const light = await palette();
+
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.goto(at(path));
+    expect(await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches)).toBe(
+      true,
+    );
+    const html = page.locator('html');
+    await expect(html).toHaveCSS('color-scheme', 'light');
+    await expect(html).not.toHaveAttribute('data-theme');
+    await expect(html).not.toHaveClass(/dark|theme/);
+    await expect(page.locator('body')).toHaveCSS('background-color', colors.white);
+    await expect(page.locator('body')).toHaveCSS('color', colors.text);
+    // Every color on the page is the one it has in the light.
+    expect(await palette(), path).toBe(light);
+
+    // Nothing switches the theme, and no style sheet has rules for a dark one.
+    await expect(page.locator('[data-theme-toggle], [data-theme], .theme-toggle')).toHaveCount(0);
+    await expect(
+      page.getByRole('button', { name: /(switch|toggle|change).*(theme|mode)|^(dark|light)\b/i }),
+    ).toHaveCount(0);
+    const darkRules = await page.evaluate(() => {
+      let found = 0;
+      const count = (rules: CSSRuleList) => {
+        for (const rule of rules) {
+          if (rule instanceof CSSMediaRule && /prefers-color-scheme/.test(rule.conditionText)) {
+            found += 1;
+          }
+          if ('cssRules' in rule) count(rule.cssRules as CSSRuleList);
+        }
+      };
+      for (const sheet of document.styleSheets) count(sheet.cssRules);
+      return found + document.querySelectorAll('[media*="prefers-color-scheme"]').length;
+    });
+    expect(darkRules, path).toBe(0);
   }
 });
 
-test('scrolling reveals content that starts hidden', async ({ page }) => {
-  await page.goto(at('/'));
-  const card = page.locator('.areas > li').first();
-  await card.scrollIntoViewIfNeeded();
-  await expect(card).toHaveClass(/is-visible/);
-  await expect(card).toHaveCSS('opacity', '1');
-});
-
-test('the page is light by default, and a chosen theme persists across pages', async ({ page }) => {
-  // The light page is the design's default, whatever the system setting.
-  await page.emulateMedia({ colorScheme: 'dark' });
-  await page.goto(at('/'));
-  const html = page.locator('html');
-  await expect(html).toHaveAttribute('data-theme', 'light');
-  await page.getByRole('button', { name: 'Switch color theme' }).click();
-  await expect(html).toHaveAttribute('data-theme', 'dark');
-  await page.goto(at('/people/'));
-  await expect(html).toHaveAttribute('data-theme', 'dark');
-  await page.getByRole('button', { name: 'Switch color theme' }).click();
-  await expect(html).toHaveAttribute('data-theme', 'light');
-});
+const menu = [
+  ['Research', '/research/'],
+  ['VIGIL', '/vigil/'],
+  ['Publications', '/publications/'],
+  ['People', '/people/'],
+  ['Code & Data', '/resources/'],
+  ['Teaching', '/teaching/'],
+  ['Media', '/media/'],
+  ['Join', '/join/'],
+];
 
 test('navigation reaches every page', async ({ page, isMobile }) => {
   await page.goto(at('/'));
-  const targets = [
-    ['Research', '/research/'],
-    ['VIGIL', '/vigil/'],
-    ['Publications', '/publications/'],
-    ['People', '/people/'],
-    ['Code & Data', '/resources/'],
-    ['Teaching', '/teaching/'],
-    ['Media', '/media/'],
-    ['Join', '/join/'],
-  ];
-  for (const [label, path] of targets) {
+  // One menu, in the header, the same on every page.
+  const nav = page.locator('nav[aria-label="Primary"]');
+  await expect(page.locator('.site-header nav')).toHaveCount(1);
+  const labels = await nav.locator('a').allTextContents();
+  expect(labels.map((label) => label.trim())).toEqual(menu.map(([label]) => label));
+  for (const [label, path] of menu) {
+    const button = page.getByRole('button', { name: 'Menu', exact: true });
     if (isMobile) {
-      await page.getByRole('button', { name: 'Open menu' }).click();
-      await page
-        .getByRole('navigation', { name: 'Mobile' })
-        .getByRole('link', { name: label })
-        .click();
+      // On a phone the menu is closed until the Menu button opens it.
+      await expect(nav).toBeHidden();
+      await expect(button).toHaveAttribute('aria-expanded', 'false');
+      await button.click();
+      await expect(button).toHaveAttribute('aria-expanded', 'true');
     } else {
-      await page
-        .getByRole('navigation', { name: 'Primary' })
-        .getByRole('link', { name: label })
-        .click();
+      await expect(button).toBeHidden();
     }
+    await expect(page.getByRole('navigation', { name: 'Primary' })).toBeVisible();
+    await nav.getByRole('link', { name: label, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`${path}$`));
     await expect(page.locator('h1')).toBeVisible();
+    // The menu marks the page it is on, and no other.
+    await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
+    expect((await nav.locator('[aria-current="page"]').textContent())?.trim()).toBe(label);
   }
 });
 
 test('mobile menu closes with Escape', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'The menu button only exists on small screens.');
   await page.goto(at('/'));
-  await page.getByRole('button', { name: 'Open menu' }).click();
-  await expect(page.getByRole('navigation', { name: 'Mobile' })).toBeVisible();
+  const button = page.getByRole('button', { name: 'Menu', exact: true });
+  const nav = page.locator('nav[aria-label="Primary"]');
+  await expect(button).toHaveAttribute('aria-controls', 'site-nav');
+  await expect(nav).toHaveAttribute('id', 'site-nav');
+  await button.click();
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+  await expect(nav).toBeVisible();
+  // The open menu is a plain list under the bar: it pushes the page down and covers nothing.
+  const open = await page.evaluate(() => {
+    const menu = document.querySelector('#site-nav')!.getBoundingClientRect();
+    const main = document.querySelector('main')!.getBoundingClientRect();
+    return {
+      links: document.querySelectorAll('#site-nav a').length,
+      clear: main.top >= menu.bottom,
+    };
+  });
+  expect(open).toEqual({ links: 8, clear: true });
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('navigation', { name: 'Mobile' })).toBeHidden();
+  await expect(nav).toBeHidden();
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
+  await expect(button).toBeFocused();
+  // The button closes it too.
+  await button.click();
+  await expect(nav).toBeVisible();
+  await button.click();
+  await expect(nav).toBeHidden();
 });
 
 test('portraits load, and people without a photo fall back to initials', async ({ page }) => {
@@ -263,14 +918,23 @@ test('portraits load, and people without a photo fall back to initials', async (
 
 test('current members are grouped, and nobody is listed twice', async ({ page }) => {
   await page.goto(at('/people/'));
-  const students = await page.locator('.members .member:not(.member--open) h3').allInnerTexts();
+  // The page is headed by its principal investigator, then the current members in groups, then
+  // the alumni.
+  await expect(page.locator('main h2')).toHaveText(['Jason J. Corso', 'Current members', 'Alumni']);
+  await expect(page.locator('.pi h2 + p')).toHaveText('Principal investigator');
+  const members = page.locator('main section', {
+    has: page.getByRole('heading', { level: 2, name: 'Current members' }),
+  });
+  await expect(members.locator('h3').first()).toHaveText('Ph.D. students');
+  // A person's name is a heading under the heading of their group.
+  const students = await page.locator('.members .member:not(.member--open) h4').allInnerTexts();
   expect(students.length).toBeGreaterThan(0);
 
   const groups = page.locator('.groups > div');
   expect(await groups.count()).toBeGreaterThan(0);
   const names = [...students];
   for (const group of await groups.all()) {
-    await expect(group.getByRole('heading')).toBeVisible();
+    await expect(group.getByRole('heading', { level: 3 })).toBeVisible();
     const listed = await group.locator('li > span:first-child').allInnerTexts();
     expect(listed.length).toBeGreaterThan(0);
     names.push(...listed);
@@ -282,26 +946,49 @@ test('current members are grouped, and nobody is listed twice', async ({ page })
   await expect(page.locator('.roster > div').nth(1).locator('dd')).toHaveText(students);
 });
 
-test("the mark's eye follows the pointer and its gear turns with the page", async ({
+test('the mark is a still picture: it does not follow the pointer or turn with the page', async ({
   page,
   isMobile,
 }) => {
-  test.skip(isMobile, 'There is no pointer to follow on a touch screen.');
   await page.goto(at('/'));
-  const logo = page.locator('header [data-logo]');
+  const logo = page.locator('.site-header svg.logo');
   await expect(logo).toBeVisible();
+  await expect(page.locator('[data-logo]')).toHaveCount(0);
+  // The mark as drawn: its markup, where each of its parts sits, and what the page's root carries.
+  const drawing = () =>
+    page.evaluate(() => {
+      const mark = document.querySelector('.site-header svg.logo')!;
+      const root = document.documentElement;
+      return JSON.stringify({
+        markup: mark.outerHTML,
+        parts: [mark, ...mark.querySelectorAll('*')].map((part) => {
+          const box = part.getBoundingClientRect();
+          const style = getComputedStyle(part);
+          return [box.x, box.y, box.width, box.height, style.transform, style.animationName];
+        }),
+        root: root.getAttribute('style'),
+        turn: getComputedStyle(root).getPropertyValue('--cog-turn'),
+        look: getComputedStyle(mark).getPropertyValue('--look-x'),
+        moving: document.getAnimations().length,
+      });
+    });
+  const still = await drawing();
+  expect(JSON.parse(still)).toMatchObject({ root: null, turn: '', look: '', moving: 0 });
+  // It is a drawing and nothing else: no script is tied to it, and nothing in it is animated.
+  await expect(logo.locator('animate, animateTransform, animateMotion, set')).toHaveCount(0);
 
-  const look = () => logo.evaluate((el) => (el as SVGElement).style.getPropertyValue('--look-x'));
-  await page.mouse.move(900, 500);
-  await expect.poll(look).not.toBe('');
-  expect(Number(await look())).toBeGreaterThan(0);
-  await page.mouse.move(0, 30);
-  await expect.poll(async () => Number(await look())).toBeLessThan(0);
-
+  if (!isMobile) {
+    await page.mouse.move(900, 500);
+    await page.mouse.move(0, 30, { steps: 5 });
+    await logo.hover();
+    expect(await drawing()).toBe(still);
+  }
+  // The header scrolls away with the page: scrolled back to, the mark is as it was.
   await page.mouse.wheel(0, 1300);
-  await expect
-    .poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--cog-turn')))
-    .toMatch(/^0\.[1-9]\d*turn$/);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  expect(await drawing()).toBe(still);
 });
 
 test('every research area is set on one grid: its text in one column, its two real pictures in the other', async ({
@@ -419,7 +1106,8 @@ test('each research card on the home page shows part of a real figure, and says 
     await expect(image).toHaveCSS('object-fit', 'contain');
     const frame = (await card.locator('.area-figure').boundingBox())!;
     shapes.add((frame.width / frame.height).toFixed(1));
-    // The card is itself a link, so the source is plain text: the figure, who, where, and when.
+    // The source is plain text, the figure, who, where, and when: the card's links are its
+    // title and its papers.
     const source = card.locator('.area-source');
     await expect(source).toHaveText(/^From Figure \d+ of .+, .+ (19|20)\d\d$/);
     await expect(source.locator('a')).toHaveCount(0);
@@ -444,7 +1132,7 @@ async function expectClip(clip: import('@playwright/test').Locator, tag = 'Foota
 }
 
 test('clips of the system play while on screen and can be held still', async ({ page }) => {
-  await page.goto(at('/'));
+  await page.goto(at('/research/'));
   const clip = page.locator('section.vigil [data-clip]');
   await expectClip(clip);
   const video = clip.locator('video');
@@ -470,16 +1158,25 @@ test('clips of the system play while on screen and can be held still', async ({ 
   await clip.scrollIntoViewIfNeeded();
   await expect(clip).toHaveAttribute('data-playing', 'true');
   await expect(toggle).toHaveAccessibleName('Pause the clip');
+  await expect(video).toHaveJSProperty('paused', false);
   await toggle.click();
   await expect(clip).toHaveAttribute('data-playing', 'false');
-  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-  // Held means held: scrolling away and back does not start it again.
+  // The button says what pressing it will do. Its name is all that changes: it is not a switch
+  // that is "pressed".
+  await expect(toggle).toHaveAccessibleName('Play the clip');
+  await expect(toggle).not.toHaveAttribute('aria-pressed');
+  await expect(video).toHaveJSProperty('paused', true);
+  // Held means held: the picture does not move on, and scrolling away and back does not start
+  // it again.
+  const heldAt = await video.evaluate((el: HTMLVideoElement) => el.currentTime);
   await page.locator('footer').scrollIntoViewIfNeeded();
   await clip.scrollIntoViewIfNeeded();
   await page.waitForTimeout(400);
   await expect(clip).toHaveAttribute('data-playing', 'false');
+  expect(await video.evaluate((el: HTMLVideoElement) => el.currentTime)).toBe(heldAt);
   await toggle.click();
   await expect(clip).toHaveAttribute('data-playing', 'true');
+  await expect(toggle).toHaveAccessibleName('Pause the clip');
 });
 
 test('clips stay still for visitors who ask for reduced motion', async ({ page }) => {
@@ -493,18 +1190,59 @@ test('clips stay still for visitors who ask for reduced motion', async ({ page }
 });
 
 test('VIGIL is introduced on the home page and leads to its own page', async ({ page }) => {
+  // On the Research page the band shows the team's own footage of the system, not a drawing of it.
+  await page.goto(at('/research/'));
+  const onResearch = page.locator('section.vigil');
+  await expect(onResearch.locator('canvas')).toHaveCount(0);
+  await expectClip(onResearch.locator('[data-clip]'));
+  await expect(onResearch.locator('[data-clip] figcaption a')).toHaveAttribute(
+    'href',
+    /\/vigil\/#how$/,
+  );
+
   await page.goto(at('/'));
   const band = page.locator('section.vigil');
-  await expect(band.getByRole('heading', { name: 'VIGIL' })).toBeVisible();
+  // The band is headed by the project's name alone, with its full name under it.
+  await expect(band.getByRole('heading')).toHaveCount(1);
+  await expect(band.getByRole('heading', { level: 2 })).toHaveText('VIGIL');
+  await expect(band).toHaveAccessibleName('VIGIL');
   await expect(band).toContainText(
     'Vectors of Intelligent Guidance in Long-Reach Rural Healthcare',
   );
-  // The band shows the team's own footage of the system, not a drawing of it.
-  await expect(band.locator('canvas')).toHaveCount(0);
-  await expectClip(band.locator('[data-clip]'));
-  await expect(band.locator('[data-clip] figcaption a')).toHaveAttribute('href', /\/vigil\/#how$/);
+  // That clip already plays in the wall at the top of the home page, so here the band shows a
+  // photograph of the system at work: described, loaded, and captioned under the picture.
+  await expect(band.locator('canvas, [data-clip], video')).toHaveCount(0);
+  const photo = band.locator('figure.vigil-photo');
+  await photo.scrollIntoViewIfNeeded();
+  await expect(photo.locator('img')).toHaveAttribute('alt', /\S.{80,}/);
+  await expect
+    .poll(() => photo.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(300);
+  await expect(photo.locator('figcaption')).toHaveText(/^\s*A guided heart exam\./);
+  await expect(photo.locator('figcaption')).toContainText('VIGIL');
+  await expect(photo.locator('figcaption a')).toHaveAttribute('href', /\/vigil\/#how$/);
+  const under = await photo.evaluate((figure) => {
+    const picture = figure.querySelector('img')!.getBoundingClientRect();
+    const caption = figure.querySelector('figcaption')!.getBoundingClientRect();
+    return {
+      below: caption.top >= picture.bottom,
+      left: Math.round(caption.left - picture.left),
+      width: Math.round(caption.width - picture.width),
+    };
+  });
+  expect(under).toEqual({ below: true, left: 0, width: 0 });
+  // No picture of the wall is shown a second time further down the page.
+  const wall = await page
+    .locator('[data-clip-wall] img')
+    .evaluateAll((stills) => stills.map((still) => (still as HTMLImageElement).alt));
+  expect(wall).not.toContain(await photo.locator('img').getAttribute('alt'));
 
-  await band.getByRole('link', { name: /Inside VIGIL/ }).click();
+  // Two links, each named for where it goes.
+  await expect(band.locator('.vigil-links a')).toHaveText([
+    'The VIGIL project page',
+    'Watch the walkthrough',
+  ]);
+  await band.getByRole('link', { name: 'The VIGIL project page' }).click();
   await expect(page).toHaveURL(/\/vigil\/$/);
   await expect(page.locator('h1')).toContainText('VIGIL');
   await expect(page.locator('h1')).toContainText('Long-Reach Rural Healthcare');
@@ -561,10 +1299,43 @@ test('the VIGIL page says who it is for, and gives its numbers in sentences', as
     "Specialist-level care, anywhere it's needed.",
   );
   await expect(page.locator('.page-head h1')).toContainText('Long-Reach Rural Healthcare');
+  await expect(page.locator('.page-head .vigil-name')).toHaveText(
+    'Vectors of Intelligent Guidance in Long-Reach Rural Healthcare',
+  );
+  // The first button names the section it goes to.
+  await expect(page.locator('.page-head .cta a')).toHaveText([
+    'How it works',
+    'Watch the walkthrough',
+  ]);
+  await expect(page.locator('.page-head .btn--primary')).toHaveAttribute('href', '#how');
+
+  // Every section is headed by a plain name for what is in it, in this order.
+  await expect(page.locator('main h2')).toHaveText([
+    'In the room',
+    'ARPA-H site visit, 2026',
+    'How it works',
+    'Why it matters',
+    'Who it is for',
+    'The interface',
+    'What it guides',
+    'Progress',
+    'Watch and read',
+    'Demo day, summer 2026',
+    'Team',
+    "The group's papers on the same problems",
+  ]);
+  // The four parts of the system are numbered in the order they work.
+  await expect(page.locator('#how .part h3')).toHaveText([
+    '1. Sense',
+    '2. Understand',
+    '3. Guide',
+    '4. Run anywhere',
+  ]);
 
   // Not a replacement: the person it works beside, described once, and who gains from it.
   const who = page.locator('#who');
-  await expect(who.locator('h2')).toHaveText(/Not a replacement\.\s+A\s+teammate\s*\./);
+  await expect(who.locator('h2')).toHaveText('Who it is for');
+  await expect(who.locator('.who-text')).toContainText('It does not replace them.');
   await expect(who.locator('.who-text')).toContainText('VIGIL is a human-AI team');
   await expect(who.locator('.benefits .service-name')).toHaveText([
     'Rural veterans and patients',
@@ -774,13 +1545,29 @@ test('the VIGIL page shows the annual site visit in six photographs of one shape
   }
 });
 
-test('the home page is a brief introduction: what the group is for, who is in it, and what it works on', async ({
+test('the home page is a brief introduction: its footage, what the group is for, who is in it, and what it works on', async ({
   page,
 }) => {
   await page.goto(at('/'));
-  // The headline is the group's thesis, in the words of the talk's title.
+  // The page opens with the wall of clips, directly under the menu. The group's aim follows it
+  // as an ordinary heading and paragraph: the wall, the title, then the text.
+  const opening = await page.evaluate(() => {
+    const first = document.querySelector('main > section')!;
+    return {
+      section: first.className,
+      parts: [...first.querySelector('.container')!.children]
+        .map((part) => part.localName)
+        .filter((part) => part !== 'script' && part !== 'style'),
+      paragraph: first.querySelector('h1 + div p:first-child')?.className,
+    };
+  });
+  expect(opening).toEqual({ section: 'hero', parts: ['figure', 'h1', 'div'], paragraph: 'lead' });
+
+  // The headline is the group's thesis, in the words of the talk's title, with no period after
+  // it and no word of it picked out.
   const headline = page.locator('h1');
-  await expect(headline).toHaveText(/^\s*Physically-grounded agentic\s+upskilling\s*\.\s*$/);
+  await expect(headline).toHaveText('Physically-grounded agentic upskilling');
+  expect(await headline.evaluate((h1) => h1.children.length)).toBe(0);
   // It is defined in a sentence that names the group, and each word is explained.
   await expect(page.locator('.hero .lead')).toContainText(
     'guides a person through a physical task',
@@ -789,49 +1576,540 @@ test('the home page is a brief introduction: what the group is for, who is in it
     'Corso Group at the University of Michigan',
   );
   await expect(page.locator('.hero .words div')).toHaveCount(3);
-  await expect(page.locator('.hero-more > *')).toHaveCount(1);
+  await expect(page.locator('.hero .words dt')).toHaveText([
+    'Physically grounded',
+    'Agentic',
+    'Upskilling',
+  ]);
+  for (const meaning of await page.locator('.hero .words dd').allInnerTexts()) {
+    expect(meaning, meaning).toMatch(/^[A-Z].+\.$/);
+  }
 
-  // The first picture a visitor sees is a photograph of the system at work.
-  const photo = page.locator('.hero-photo img');
-  await expect(photo).toHaveAttribute('alt', /VIGIL/);
-  await expect
-    .poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth))
-    .toBeGreaterThan(0);
-  await expect(page.locator('.hero-photo figcaption')).toContainText('VIGIL');
-  await expect(page.locator('.hero-photo a')).toHaveAttribute('href', /\/vigil\/$/);
-
-  // Then, in this order and nothing more: the people, the six research areas, the project in
-  // the field, the newest papers, and how to join.
+  // Then, in this order and nothing more, each under its plain name: the people, the six
+  // research areas, the project in the field, the newest papers, and how to join.
   const sections = await page
     .locator('main > section')
     .evaluateAll((all) =>
-      all.map((section) =>
-        section.classList.contains('hero')
-          ? 'hero'
-          : section.classList.contains('vigil')
-            ? 'vigil'
-            : section.classList.contains('join')
-              ? 'join'
-              : (section.querySelector('.section-head .label')?.textContent ?? '').trim(),
-      ),
+      all.map((section) => (section.querySelector('h1, h2')?.textContent ?? '').trim()),
     );
-  expect(sections).toEqual(['hero', 'People', 'Research', 'vigil', 'Publications', 'join']);
-  await expect(page.locator('.people .lead')).toContainText('The group is led by');
+  expect(sections).toEqual([
+    'Physically-grounded agentic upskilling',
+    'People',
+    'Research areas',
+    'VIGIL',
+    'Recent publications',
+    'Join the group',
+  ]);
+  // A section's link to the rest says where it goes, and sits on the line of its heading.
+  const more = page.locator('main .section-head > a.more');
+  await expect(more).toHaveText(['All people', 'All research', 'All publications']);
+  for (const [i, path] of ['/people/', '/research/', '/publications/'].entries()) {
+    await expect(more.nth(i)).toHaveAttribute('href', at(path));
+  }
+  await expect(page.locator('.people-text')).toContainText('The group is led by');
+  await expect(page.locator('.people-text .alumni')).toHaveText(
+    /^Alumni have worked at .+, and .+\.$/,
+  );
   await expect(page.locator('.areas > li')).toHaveCount(6);
   await expect(page.locator('main .rows > li')).toHaveCount(4);
 
   // The argument and its results are not here. They open the Research page, which the first
   // button leads to.
   await expect(page.locator('#thesis, #operating-room, .claim, .arc')).toHaveCount(0);
+  await expect(page.locator('.hero .cta a')).toHaveText(['The thesis', 'See it at work']);
   await expect(page.locator('.hero .btn--primary')).toHaveAttribute('href', /\/research\/#thesis$/);
-  // On its own, the VIGIL band is not one of a numbered series of claims.
-  await expect(page.locator('section.vigil .kicker')).toHaveText(/^\s*Project\s*$/);
+  await expect(page.locator('.hero .cta a').nth(1)).toHaveAttribute('href', /\/vigil\/$/);
+  // The VIGIL band is headed by the project's name alone: no label over it, and no number.
+  await expect(page.locator('section.vigil .kicker, section.vigil .label')).toHaveCount(0);
 
   // The page is short: about five screens on a laptop, where it used to be more than ten.
   if ((page.viewportSize()?.width ?? 0) >= 1000) {
     const height = await page.evaluate(() => document.documentElement.scrollHeight);
     expect(height).toBeLessThan(6500);
   }
+});
+
+test.describe('the wall of clips that opens the home page', () => {
+  /** What each of the six clips is doing, in the order of the tiles. */
+  const clips = (page: import('@playwright/test').Page) =>
+    page.locator('[data-clip-wall] video').evaluateAll((videos) =>
+      (videos as HTMLVideoElement[]).map((video) => ({
+        file: video.dataset.src ?? '',
+        loaded: video.getAttribute('src') ?? '',
+        paused: video.paused,
+        time: video.currentTime,
+        frames: video.videoWidth > 0,
+      })),
+    );
+  const canPlayH264 = (page: import('@playwright/test').Page) =>
+    page.evaluate(
+      () => document.createElement('video').canPlayType('video/mp4; codecs="avc1.640028"') !== '',
+    );
+  /** Every request for a clip that the page makes. */
+  const watchClips = (page: import('@playwright/test').Page) => {
+    const fetched: string[] = [];
+    page.on('request', (request) => {
+      if (/\.mp4(\?|$)/.test(request.url())) fetched.push(request.url());
+    });
+    return fetched;
+  };
+
+  test('six real clips, three across and two down on a desktop, each over its own still', async ({
+    page,
+    isMobile,
+  }) => {
+    await page.goto(at('/'));
+    await page.evaluate(() => document.fonts.ready);
+    const wall = page.locator('figure[data-clip-wall]');
+    await expect(wall).toHaveCount(1);
+    const tiles = wall.locator('[data-clip-wall-tiles] > .wall-tile');
+    await expect(tiles).toHaveCount(6);
+    await expect(wall.locator('video')).toHaveCount(6);
+
+    // The grid: three across and two down on a desktop, two across and three down on a phone.
+    // Every tile is the same size and the shape of the footage, with 4px of the page between.
+    const grid = await wall.evaluate((figure) => {
+      const boxes = [...figure.querySelector('[data-clip-wall-tiles]')!.children].map((tile) =>
+        tile.getBoundingClientRect(),
+      );
+      const distinct = (values: number[]) => [...new Set(values.map((value) => Math.round(value)))];
+      const spread = (values: number[]) => Math.max(...values) - Math.min(...values);
+      const container = figure.parentElement!;
+      const inner = container.getBoundingClientRect();
+      const pad = parseFloat(getComputedStyle(container).paddingLeft);
+      return {
+        columns: distinct(boxes.map((box) => box.left)).length,
+        rows: distinct(boxes.map((box) => box.top)).length,
+        // Read left to right, top row first.
+        inOrder: boxes.every(
+          (box, i) => i === 0 || box.top > boxes[i - 1].top + 1 || box.left > boxes[i - 1].left + 1,
+        ),
+        uneven: Math.round(
+          spread(boxes.map((box) => box.width)) + spread(boxes.map((box) => box.height)),
+        ),
+        shape: (boxes[0].width / boxes[0].height).toFixed(2),
+        gapAcross: Math.round(boxes[1].left - boxes[0].right),
+        gapDown: Math.round(boxes.find((box) => box.top > boxes[0].top + 1)!.top - boxes[0].bottom),
+        // The wall runs the full width of the page's one column.
+        left: Math.abs(Math.round(boxes[0].left - (inner.left + pad))),
+        right: Math.abs(Math.round(inner.right - pad - boxes.at(-1)!.right)),
+        // It is the first thing under the menu.
+        underMenu: Math.round(
+          boxes[0].top - document.querySelector('.site-header')!.getBoundingClientRect().bottom,
+        ),
+      };
+    });
+    expect(grid).toMatchObject({
+      columns: isMobile ? 2 : 3,
+      rows: isMobile ? 3 : 2,
+      inOrder: true,
+      uneven: 0,
+      shape: '1.78',
+      gapAcross: 4,
+      gapDown: 4,
+      left: 0,
+      right: 0,
+    });
+    expect(grid.underMenu).toBeGreaterThanOrEqual(0);
+    expect(grid.underMenu).toBeLessThanOrEqual(32);
+
+    // Each tile is a still, described for people who cannot see it, with its clip over it. The
+    // clip is silent, loops, and is not announced a second time.
+    const files = new Set<string>();
+    const stills = new Set<string>();
+    for (const tile of await tiles.all()) {
+      expect(await tile.evaluate((el) => [...el.children].map((child) => child.localName))).toEqual(
+        ['img', 'video'],
+      );
+      const still = tile.locator('img');
+      await expect(still).toHaveAttribute('alt', /\S.{80,}/);
+      await expect(still).toHaveCSS('object-fit', 'cover');
+      await expect
+        .poll(() => still.evaluate((img: HTMLImageElement) => img.naturalWidth))
+        .toBeGreaterThan(0);
+      stills.add(await still.evaluate((img: HTMLImageElement) => img.currentSrc));
+      const video = tile.locator('video');
+      await expect(video).toHaveJSProperty('muted', true);
+      await expect(video).toHaveJSProperty('loop', true);
+      await expect(video).toHaveJSProperty('controls', false);
+      await expect(video).toHaveAttribute('playsinline', '');
+      await expect(video).toHaveAttribute('preload', 'none');
+      await expect(video).toHaveAttribute('aria-hidden', 'true');
+      await expect(video).toHaveAttribute('tabindex', '-1');
+      await expect(video).toHaveAttribute('data-src', /\.mp4$/);
+      files.add((await video.getAttribute('data-src'))!);
+    }
+    // Six different clips over six different stills.
+    expect(files.size).toBe(6);
+    expect(stills.size).toBe(6);
+
+    // The clips themselves are on the site: MP4 files, and light enough to play six at once.
+    let weight = 0;
+    for (const file of files) {
+      const response = await page.request.get(new URL(file, page.url()).href);
+      expect(response.status(), file).toBe(200);
+      const bytes = await response.body();
+      expect(bytes.subarray(4, 8).toString('latin1'), file).toBe('ftyp');
+      expect(bytes.byteLength, file).toBeLessThan(600_000);
+      weight += bytes.byteLength;
+    }
+    expect(weight).toBeLessThan(2_000_000);
+
+    // Two of the clips have a white ground. Each stands on the white page inside a 1px line.
+    const lined = await tiles.evaluateAll((all) =>
+      all.map((tile) => {
+        const line = getComputedStyle(tile, '::after');
+        return line.content === 'none' ? '' : `${line.borderTopWidth} ${line.borderTopStyle}`;
+      }),
+    );
+    expect(lined).toEqual(['', '', '1px solid', '1px solid', '', '']);
+  });
+
+  test('nothing is written over the wall, and one caption under it names each clip with a link', async ({
+    page,
+  }) => {
+    await page.goto(at('/'));
+    await page.evaluate(() => document.fonts.ready);
+    const wall = page.locator('figure[data-clip-wall]');
+    const over = await wall.evaluate((figure) => {
+      const tiles = figure.querySelector('[data-clip-wall-tiles]')!;
+      const area = tiles.getBoundingClientRect();
+      const name = (el: Element) =>
+        `<${el.localName}.${el.getAttribute('class') ?? ''}> ${(el.textContent ?? '').trim().slice(0, 30)}`;
+      // Anything on the page with words of its own, or a control, that lies over the tiles.
+      const written = [...document.querySelectorAll('body *')]
+        .filter(
+          (el) =>
+            el.matches('button, a, input, select, svg') ||
+            [...el.childNodes].some((node) => node.nodeType === 3 && node.textContent!.trim()),
+        )
+        .filter((el) => {
+          const box = el.getBoundingClientRect();
+          return (
+            box.width > 0 &&
+            box.height > 0 &&
+            box.left < area.right &&
+            box.right > area.left &&
+            box.top < area.bottom &&
+            box.bottom > area.top
+          );
+        })
+        .map(name);
+      // What a visitor's pointer meets on each tile: at its middle and near each corner, the
+      // tile's own clip or still, and nothing laid over it.
+      const covered: string[] = [];
+      for (const tile of tiles.children) {
+        const box = tile.getBoundingClientRect();
+        for (const [x, y] of [
+          [0.5, 0.5],
+          [0.08, 0.12],
+          [0.92, 0.12],
+          [0.08, 0.88],
+          [0.92, 0.88],
+        ]) {
+          const top = document.elementFromPoint(box.left + box.width * x, box.top + box.height * y);
+          if (!top || top.parentElement !== tile || !top.matches('img, video')) {
+            covered.push(top ? name(top) : 'off screen');
+          }
+        }
+      }
+      return {
+        words: (tiles as HTMLElement).innerText.trim(),
+        text: (tiles.textContent ?? '').trim(),
+        written,
+        covered,
+        // Nothing drawn by the style sheet either: no words, no veil of color, no gradient.
+        drawn: [...tiles.children]
+          .flatMap((tile) => ['::before', '::after'].map((part) => getComputedStyle(tile, part)))
+          .filter(
+            (style) =>
+              (style.content !== 'none' && style.content !== '""') ||
+              style.backgroundImage !== 'none' ||
+              style.backgroundColor !== 'rgba(0, 0, 0, 0)',
+          ).length,
+      };
+    });
+    expect(over).toEqual({ words: '', text: '', written: [], covered: [], drawn: 0 });
+
+    // The caption is under the wall, in the ordinary small type of a caption.
+    const caption = wall.locator('figcaption');
+    await expect(caption).toHaveCount(1);
+    await expect(caption.locator('p')).toHaveText(/^\s*From top left: .+, and .+\.\s*$/);
+    await expect(caption.locator('p')).toHaveCSS('font-size', '14.4px');
+    const under = await wall.evaluate((figure) => {
+      const tiles = figure.querySelector('[data-clip-wall-tiles]')!.getBoundingClientRect();
+      const words = figure.querySelector('figcaption')!.getBoundingClientRect();
+      return {
+        gap: Math.round(words.top - tiles.bottom),
+        left: Math.round(words.left - tiles.left),
+        right: Math.round(tiles.right - words.right),
+      };
+    });
+    expect(under.gap).toBeGreaterThan(0);
+    expect(under.gap).toBeLessThanOrEqual(16);
+    expect(under).toMatchObject({ left: 0, right: 0 });
+
+    // It names the six clips in the order of the tiles, and each name is a link to the place
+    // on the site that shows that clip in full.
+    const names = caption.locator('p a');
+    await expect(names).toHaveCount(6);
+    const links = await names.evaluateAll((all) =>
+      (all as HTMLAnchorElement[]).map((link) => ({
+        name: link.textContent ?? '',
+        href: link.href,
+        underlined: getComputedStyle(link).textDecorationLine,
+      })),
+    );
+    expect(new Set(links.map(({ name }) => name)).size).toBe(6);
+    for (const { name, href, underlined } of links) {
+      expect(name, name).toMatch(/^\S.{12,}\S$/);
+      expect(underlined, name).toBe('underline');
+      expect(new URL(href).pathname + new URL(href).hash, name).toMatch(
+        new RegExp(`^${at('/')}(vigil|research)/#[a-z-]+$`),
+      );
+    }
+    // A clip of results says which paper it is from.
+    await expect(caption.locator('p')).toContainText(/\([A-Z][^()]+, [A-Za-z]+ (19|20)\d\d\)/);
+    // Each link arrives at a part of its page that is there.
+    for (const href of new Set(links.map(({ href }) => href))) {
+      await page.goto(href);
+      await expect(page.locator(new URL(href).hash), href).toHaveCount(1);
+      await expect(page.locator(`${new URL(href).hash} video`).first(), href).toBeAttached();
+    }
+  });
+
+  test('on a desktop all six play, and one Pause button holds them all still', async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, 'On a phone the wall is six stills: see the next test.');
+    await page.goto(at('/'));
+    test.skip(!(await canPlayH264(page)), 'This browser build cannot decode H.264.');
+    const wall = page.locator('figure[data-clip-wall]');
+    const button = wall.getByRole('button');
+    await expect(button).toHaveCount(1);
+
+    // All six play at once, each from its own file, and each has frames to show over its still.
+    await expect
+      .poll(async () => (await clips(page)).filter((clip) => !clip.paused && clip.frames).length)
+      .toBe(6);
+    for (const clip of await clips(page)) expect(clip.loaded).toBe(clip.file);
+    await expect(wall.locator('video[data-ready]')).toHaveCount(6);
+    for (const video of await wall.locator('video').all()) await expect(video).toBeVisible();
+    const before = await clips(page);
+    await expect
+      .poll(async () => (await clips(page)).every((clip, i) => clip.time !== before[i].time))
+      .toBe(true);
+
+    // The button is a plain one at the end of the caption's line, and says what pressing it does.
+    await expect(button).toBeVisible();
+    await expect(button).toHaveText('Pause');
+    await expect(button).toHaveAccessibleName('Pause the clips');
+    await expect(button).toHaveCSS('border-radius', '4px');
+    await expect(button).toHaveCSS('border', `1px solid ${colors.blue}`);
+    await expect(button).toHaveCSS('background-color', colors.white);
+    expect(await button.evaluate((el) => el.closest('figcaption') !== null)).toBe(true);
+    const place = JSON.stringify(await button.boundingBox());
+    const words = JSON.stringify(await wall.locator('figcaption p').boundingBox());
+
+    await button.click();
+    await expect.poll(async () => (await clips(page)).filter((clip) => clip.paused).length).toBe(6);
+    // Only its label changes: it is not a switch that is "pressed", and nothing moves.
+    await expect(button).toHaveText('Play');
+    await expect(button).toHaveAccessibleName('Play the clips');
+    await expect(button).not.toHaveAttribute('aria-pressed');
+    expect(JSON.stringify(await button.boundingBox())).toBe(place);
+    expect(JSON.stringify(await wall.locator('figcaption p').boundingBox())).toBe(words);
+    // Held means held: no picture moves on, and scrolling away and back starts none of them.
+    const held = (await clips(page)).map((clip) => clip.time);
+    await page.locator('footer').scrollIntoViewIfNeeded();
+    await wall.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(400);
+    expect((await clips(page)).map((clip) => (clip.paused ? clip.time : 'playing'))).toEqual(held);
+    await expect(button).toHaveText('Play');
+
+    // Pressed again, all six play.
+    await button.click();
+    await expect(button).toHaveText('Pause');
+    await expect(button).toHaveAccessibleName('Pause the clips');
+    await expect
+      .poll(async () => (await clips(page)).filter((clip) => !clip.paused).length)
+      .toBe(6);
+    // Off screen they stop, so the page never decodes video that nobody is looking at, and
+    // they start again when the wall is back in view.
+    await page.locator('footer').scrollIntoViewIfNeeded();
+    await expect.poll(async () => (await clips(page)).filter((clip) => clip.paused).length).toBe(6);
+    await wall.scrollIntoViewIfNeeded();
+    await expect
+      .poll(async () => (await clips(page)).filter((clip) => !clip.paused).length)
+      .toBe(6);
+  });
+
+  test('on a phone the wall is its six stills: no clip is fetched, and there is nothing to pause', async ({
+    page,
+    isMobile,
+  }) => {
+    // On the desktop project this is the same page drawn at a phone's width.
+    if (!isMobile) await page.setViewportSize({ width: 390, height: 844 });
+    const fetched = watchClips(page);
+    await page.goto(at('/'));
+    const wall = page.locator('figure[data-clip-wall]');
+    const stills = wall.locator('img');
+    await expect(stills).toHaveCount(6);
+    for (const still of await stills.all()) {
+      await expect(still).toBeVisible();
+      await expect
+        .poll(() => still.evaluate((img: HTMLImageElement) => img.naturalWidth))
+        .toBeGreaterThan(0);
+    }
+    const columns = await wall
+      .locator('.wall-tile')
+      .evaluateAll(
+        (tiles) => new Set(tiles.map((tile) => Math.round(tile.getBoundingClientRect().left))).size,
+      );
+    expect(columns).toBe(2);
+    for (const video of await wall.locator('video').all()) await expect(video).toBeHidden();
+    await expect(wall.locator('[data-clip-wall-toggle]')).toBeHidden();
+    // The caption still names each of the six.
+    await expect(wall.locator('figcaption a')).toHaveCount(6);
+
+    // Scrolled through from top to bottom and back, the page asks for no clip of the wall.
+    await page.locator('footer').scrollIntoViewIfNeeded();
+    await wall.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(500);
+    const states = await clips(page);
+    expect(states.every((clip) => clip.paused && clip.loaded === '')).toBe(true);
+    const wallFiles = states.map((clip) => new URL(clip.file, page.url()).href);
+    expect(fetched.filter((url) => wallFiles.includes(url))).toEqual([]);
+  });
+
+  test('the wall stays still for visitors who ask for reduced motion, until they ask it to play', async ({
+    page,
+    isMobile,
+  }) => {
+    const fetched = watchClips(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(at('/'));
+    const wall = page.locator('figure[data-clip-wall]');
+    // The six stills are shown, and they are all that is fetched.
+    for (const still of await wall.locator('img').all()) {
+      await expect(still).toBeVisible();
+      await expect
+        .poll(() => still.evaluate((img: HTMLImageElement) => img.naturalWidth))
+        .toBeGreaterThan(0);
+    }
+    await page.waitForTimeout(600);
+    const still = await clips(page);
+    expect(still.map((clip) => clip.paused)).toEqual(Array(6).fill(true));
+    expect(still.map((clip) => clip.loaded)).toEqual(Array(6).fill(''));
+    expect(still.map((clip) => clip.time)).toEqual(Array(6).fill(0));
+    expect(fetched).toEqual([]);
+    // Scrolling away and back starts nothing.
+    await page.locator('footer').scrollIntoViewIfNeeded();
+    await wall.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(400);
+    expect((await clips(page)).map((clip) => clip.paused)).toEqual(Array(6).fill(true));
+    expect(fetched).toEqual([]);
+
+    const button = wall.locator('[data-clip-wall-toggle]');
+    if (isMobile) {
+      await expect(button).toBeHidden();
+      return;
+    }
+    // Playing is the visitor's choice: the button offers it, and gives it back.
+    await expect(button).toBeVisible();
+    await expect(button).toHaveText('Play');
+    await expect(button).toHaveAccessibleName('Play the clips');
+    test.skip(!(await canPlayH264(page)), 'This browser build cannot decode H.264.');
+    await button.click();
+    await expect(button).toHaveText('Pause');
+    await expect
+      .poll(async () => (await clips(page)).filter((clip) => !clip.paused).length)
+      .toBe(6);
+    await button.click();
+    await expect(button).toHaveText('Play');
+    await expect.poll(async () => (await clips(page)).filter((clip) => clip.paused).length).toBe(6);
+  });
+
+  test('on a laptop the first screen shows the menu, the whole wall, the title, and the start of the aim', async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, 'This test sets its own screen sizes.');
+    for (const [width, height] of [
+      [1372, 900],
+      [1280, 720],
+      [1440, 900],
+      [1920, 1080],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await page.goto(at('/'));
+      await page.evaluate(() => document.fonts.ready);
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+      const screen = await page.evaluate(() => {
+        const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+        const title = document.querySelector('h1')!;
+        const lead = document.querySelector('.hero .lead')!;
+        return {
+          menu: { top: box('.site-header').top, bottom: box('.site-header').bottom },
+          wall: { top: box('[data-clip-wall]').top, bottom: box('[data-clip-wall]').bottom },
+          tiles: {
+            top: box('[data-clip-wall-tiles]').top,
+            bottom: box('[data-clip-wall-tiles]').bottom,
+          },
+          title: {
+            top: box('h1').top,
+            bottom: box('h1').bottom,
+            size: parseFloat(getComputedStyle(title).fontSize),
+            lines: Math.round(title.clientHeight / parseFloat(getComputedStyle(title).lineHeight)),
+            spill: title.scrollWidth - title.clientWidth,
+          },
+          lead: {
+            top: box('.hero .lead').top,
+            line: parseFloat(getComputedStyle(lead).lineHeight),
+          },
+          toggle: box('[data-clip-wall-toggle]').bottom,
+        };
+      });
+      const where = `at ${width}x${height}`;
+      // In order down the page: the menu, the wall with its caption, the title, the paragraph.
+      expect(screen.menu.top, where).toBe(0);
+      expect(screen.wall.top, where).toBeGreaterThanOrEqual(screen.menu.bottom);
+      expect(screen.title.top, where).toBeGreaterThanOrEqual(screen.wall.bottom);
+      expect(screen.lead.top, where).toBeGreaterThanOrEqual(screen.title.bottom);
+      // All of the wall, its caption and its button are on the first screen.
+      expect(screen.tiles.bottom, `the tiles ${where}`).toBeLessThanOrEqual(height);
+      expect(screen.wall.bottom, `the caption ${where}`).toBeLessThanOrEqual(height);
+      expect(screen.toggle, `the Pause button ${where}`).toBeLessThanOrEqual(height);
+      // The title is one calm line: 40px, not a poster.
+      expect(screen.title.bottom, `the title ${where}`).toBeLessThanOrEqual(height);
+      expect(screen.title.size, where).toBeLessThanOrEqual(44);
+      expect(screen.title.lines, where).toBe(1);
+      expect(screen.title.spill, where).toBeLessThanOrEqual(1);
+      // At least the first line of the paragraph under it can be read without scrolling.
+      expect(screen.lead.top + screen.lead.line, `the paragraph ${where}`).toBeLessThanOrEqual(
+        height,
+      );
+    }
+
+    // Nothing on any page is set at poster size: on a wide screen, no text is larger than 44px.
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    for (const path of pages) {
+      await page.goto(at(path));
+      const largest = await page.evaluate(() => {
+        const sizes = [...document.querySelectorAll('body *')]
+          .filter((el) =>
+            [...el.childNodes].some((node) => node.nodeType === 3 && node.textContent!.trim()),
+          )
+          .map((el) => ({
+            size: parseFloat(getComputedStyle(el).fontSize),
+            text: el.textContent!.trim().slice(0, 30),
+          }));
+        return sizes.sort((a, b) => b.size - a.size)[0];
+      });
+      expect(largest.size, `${path}: "${largest.text}"`).toBeLessThanOrEqual(44);
+    }
+  });
 });
 
 test('the Research page opens with the thesis, then its proof in the field, then the operating room, then the areas', async ({
@@ -853,11 +2131,29 @@ test('the Research page opens with the thesis, then its proof in the field, then
   expect(order.thesis).toBeLessThan(order.vigil);
   expect(order.vigil).toBeLessThan(order.scene);
   expect(order.scene).toBeLessThan(order.areas);
-  // The third claim is numbered and worded like the two above it, and is written once.
-  await expect(page.locator('section.vigil .kicker')).toHaveText(
-    /^\s*03\s+It is being proven in healthcare delivery\s*$/,
+  // The page's sections, by their plain names, in order: the thesis, the project that proves it,
+  // surgery and the heart, the six areas, and who has funded the work.
+  const sections = await page.locator('main h2').allInnerTexts();
+  expect(sections.slice(0, 3)).toEqual([
+    'The thesis',
+    'VIGIL',
+    'Surgery and the heart, since 2004',
+  ]);
+  expect(sections).toHaveLength(10);
+  expect(sections.at(-1)).toBe('Support');
+  // The talk's three claims are one sentence under the thesis, written once. Nothing is numbered,
+  // and the band that is the third claim is headed by the project's name alone.
+  await expect(page.locator('#thesis .section-head p').nth(1)).toHaveText(
+    'Three things follow from it: physically grounded upskilling mandates human-AI teams, it must monitor for mistakes, and it is being proven in healthcare delivery.',
   );
-  await expect(page.getByText('And it is being proven')).toHaveCount(0);
+  await expect(page.getByText('it is being proven in healthcare delivery')).toHaveCount(1);
+  await expect(page.getByText(/And it is being proven/)).toHaveCount(0);
+  await expect(page.locator('section.vigil .kicker')).toHaveCount(0);
+  await expect(page.locator('section.vigil')).not.toContainText(/\b0[1-9]\b/);
+  await expect(page.locator('main')).not.toContainText(/\b0\d\s*\/\s*0\d\b/);
+  for (const heading of await page.locator('main h2, main h3').allInnerTexts()) {
+    expect(heading, heading).not.toMatch(/^0\d\b/);
+  }
   // The menu of the page lists the thesis and the six areas, and every entry leads somewhere.
   const entries = page.locator('nav.toc a');
   await expect(entries).toHaveCount(7);
@@ -867,76 +2163,42 @@ test('the Research page opens with the thesis, then its proof in the field, then
   )) {
     await expect(page.locator(target)).toHaveCount(1);
   }
-  // The VIGIL band and the operating room share one blue field, with no edge between them.
+  // The VIGIL band is a flat field of Michigan blue. The operating room follows it directly, on
+  // the white page, with no texture or glow between them.
   const join = await page.evaluate(() => {
-    const band = document.querySelector('section.vigil')!.getBoundingClientRect();
-    const stage = document.querySelector('.stage')!.getBoundingClientRect();
+    const band = document.querySelector('section.vigil')!;
+    const stage = document.querySelector('.stage')!;
     return {
-      gap: Math.round(stage.top - band.bottom),
-      light: getComputedStyle(document.querySelector('.stage')!).backgroundImage,
+      gap: Math.round(stage.getBoundingClientRect().top - band.getBoundingClientRect().bottom),
+      band: getComputedStyle(band).backgroundColor,
+      bandPicture: getComputedStyle(band).backgroundImage,
+      stage: getComputedStyle(stage).backgroundColor,
+      stagePicture: getComputedStyle(stage).backgroundImage,
     };
   });
-  expect(join.gap).toBe(0);
-  expect(join.light).not.toContain('255, 203, 5');
-});
-
-test('the first screen is calm: one moderate line of headline, with the photograph in view', async ({
-  page,
-  isMobile,
-}) => {
-  test.skip(isMobile, 'This test sets its own screen sizes.');
-  for (const [width, height] of [
-    [1280, 720],
-    [1440, 900],
-    [1920, 1080],
-  ]) {
-    await page.setViewportSize({ width, height });
-    await page.goto(at('/'));
-    await page.evaluate(() => document.fonts.ready);
-    const title = await page.locator('h1').evaluate((h1) => {
-      const style = getComputedStyle(h1);
-      const range = document.createRange();
-      range.selectNodeContents(h1);
-      return {
-        size: parseFloat(style.fontSize),
-        lines:
-          range.getClientRects().length > 0
-            ? Math.round(h1.clientHeight / parseFloat(style.lineHeight))
-            : 0,
-        width: range.getBoundingClientRect().width,
-        room: h1.clientWidth,
-      };
-    });
-    // A third of what it once was: no more than 68 pixels, on one line that fits its column.
-    expect(title.size, `${width}`).toBeLessThanOrEqual(68);
-    expect(title.lines, `${width}`).toBe(1);
-    expect(title.width, `${width}`).toBeLessThanOrEqual(title.room + 1);
-    // The definition, the buttons, and the photograph are all visible without scrolling.
-    for (const selector of ['.hero .lead', '.hero .cta', '.hero-photo img']) {
-      const bottom = await page
-        .locator(selector)
-        .evaluate((el) => el.getBoundingClientRect().bottom);
-      expect(bottom, `${selector} at ${width}x${height}`).toBeLessThanOrEqual(height);
-    }
+  expect(join).toEqual({
+    gap: 0,
+    band: colors.blue,
+    bandPicture: 'none',
+    stage: colors.none,
+    stagePicture: 'none',
+  });
+  // Inside the band the words are white, and the links are white and underlined.
+  const band = page.locator('section.vigil');
+  await expect(band.locator('h2')).toHaveCSS('color', colors.white);
+  await expect(band.locator('.summary')).toHaveCSS('color', colors.white);
+  for (const link of await band.locator('a').all()) {
+    await expect(link).toHaveCSS('color', colors.white);
+    await expect(link).toHaveCSS('text-decoration-line', 'underline');
   }
-
-  // Nothing on any page is set at poster size: no text is larger than 84 pixels.
-  await page.setViewportSize({ width: 1440, height: 900 });
-  for (const path of pages) {
-    await page.goto(at(path));
-    const largest = await page.evaluate(() => {
-      const sizes = [...document.querySelectorAll('body *')]
-        .filter((el) =>
-          [...el.childNodes].some((node) => node.nodeType === 3 && node.textContent!.trim()),
-        )
-        .map((el) => ({
-          size: parseFloat(getComputedStyle(el).fontSize),
-          text: el.textContent!.trim().slice(0, 30),
-        }));
-      return sizes.sort((a, b) => b.size - a.size)[0];
-    });
-    expect(largest.size, `${path}: "${largest.text}"`).toBeLessThanOrEqual(84);
-  }
+  // Each area ends with its selected papers and a link to the rest, and the page with its support.
+  await expect(page.locator('section.area .papers h3')).toHaveText(
+    Array(6).fill('Selected papers'),
+  );
+  await expect(page.locator('section.area .papers-more a')).toHaveText(
+    Array(6).fill('All papers in this area'),
+  );
+  await expect(page.locator('section.support li').first()).toBeVisible();
 });
 
 test('the home page is not a dashboard: no rows of big numbers, no ticker, no ornament that poses as data', async ({
@@ -964,11 +2226,31 @@ test('the thesis makes its claims with real results and the papers behind them',
 }) => {
   await page.goto(at('/research/'));
   const thesis = page.locator('#thesis');
-  await expect(thesis.getByRole('heading', { level: 2 })).toContainText('Understand the task.');
+  // The section is named for what it is. What the thesis says is the sentence under the name.
+  await expect(thesis.getByRole('heading', { level: 2 })).toHaveText('The thesis');
+  const intro = thesis.locator('.section-head p');
+  await expect(intro).toHaveCount(2);
+  await expect(intro.first()).toHaveText(
+    'To guide a person through a task, an AI has to understand the task, understand the human, and fill the gap between them.',
+  );
+  // It is the group's own sentence, said plainly: not a quotation, and not a link to the press.
+  await expect(thesis.locator('.section-head').locator('a, blockquote, q')).toHaveCount(0);
+  await expect(intro.nth(1)).toContainText('mandates human-AI teams');
+  await expect(intro.nth(1)).toContainText('must monitor for mistakes');
+  // Two claims are shown, each under its own plain name, with no number and no label.
   const claims = thesis.locator('.claim');
   await expect(claims).toHaveCount(2);
-  await expect(claims.nth(0)).toContainText('mandates human-AI teams');
-  await expect(claims.nth(1)).toContainText('must monitor for mistakes');
+  await expect(claims.locator('h3')).toHaveText([
+    'A person is a partner, not an oracle',
+    'Say what went wrong, when, and where',
+  ]);
+  await expect(claims.nth(0)).toContainText('The group calls the person a hazy oracle');
+  await expect(claims.nth(1)).toContainText('Mistake attribution names what was wrong');
+  for (const claim of await claims.all()) {
+    // The name comes first in its claim: nothing stands over it.
+    expect(await claim.evaluate((el) => el.firstElementChild!.localName)).toBe('h3');
+    await expect(claim).not.toContainText(/^\s*0\d\b/);
+  }
   for (const paper of await thesis.locator('.claim-papers a').all()) {
     await expect(paper).toHaveAttribute('href', /^https:\/\/(arxiv\.org|doi\.org)\//);
   }
@@ -1025,6 +2307,14 @@ test('the thesis makes its claims with real results and the papers behind them',
   await expect(thesis.locator('.claim-figure > figure')).toHaveCount(2);
   await expect(thesis.locator('[data-paper-figure]')).toHaveCount(0);
 
+  // How the group got here: a sub-heading of the thesis, with each step a heading under it.
+  await expect(thesis.locator('h3.arc-head')).toHaveText('How the group got here');
+  await expect(thesis.locator('.arc h4')).toHaveText([
+    'A robot that could not help',
+    'The kitchen',
+    'MILLY, from the kitchen to battlefield medicine',
+    'The rural clinic',
+  ]);
   // The arc ends at the clinic, shows MILLY at work, and the third claim leads on to VIGIL.
   // Every step is dated with a year, and a step that reports a result links its paper.
   await expect(thesis.locator('.arc > li')).toHaveCount(4);
@@ -1060,25 +2350,80 @@ test('on a laptop, blocks that sit side by side on the home page and in the thes
       const all = (selector: string) =>
         [...document.querySelectorAll(selector)].map((el) => el.getBoundingClientRect());
       const spread = (values: number[]) => Math.round(Math.max(...values) - Math.min(...values));
+      const beside = (left: string, right: string) => box(left).right <= box(right).left;
       return {
-        // The opening: the three words end where the photograph's caption ends.
-        hero: spread([box('.hero-more').bottom, box('.hero-photo').bottom]),
-        people: spread([box('.people > .lead').bottom, box('.people-side').bottom]),
-        vigil: spread(all('.vigil-grid > *').map((r) => r.bottom)),
+        // The opening: the aim and its buttons on the left, what its three words mean on the
+        // right. The buttons end where the last word's rule does, and no hole opens over them.
+        heroBeside: beside('.hero-text', '.words'),
+        hero: spread([box('.hero .cta').bottom, box('.words').bottom]),
+        heroTops: spread([box('.hero .lead').top, box('.words').top]),
+        heroHole: Math.round(box('.hero .cta a').top - box('.hero .lead').bottom),
+        // The three words share the height evenly, and little of it is left empty under them.
+        words: spread(all('.words > div').map((r) => r.height)),
+        wordsHole: Math.round(
+          [...document.querySelectorAll('.words > div')]
+            .map(
+              (row) =>
+                row.getBoundingClientRect().bottom -
+                row.querySelector('dd')!.getBoundingClientRect().bottom,
+            )
+            .reduce((sum, slack) => sum + slack, 0),
+        ),
+        // The people: the last line of the text against the last name of the roster.
+        peopleBeside: beside('.people-text', '.roster'),
+        people: spread([
+          box('.people-text > :last-child').bottom,
+          ...['.roster > div:first-child', '.roster-long', '.roster-last']
+            .map((column) => box(`${column} > :last-child`).bottom)
+            .slice(1),
+        ]),
+        peopleTops: spread([box('.people-text > :first-child').top, box('.roster').top]),
+        peopleHole: Math.round(box('.people-text .alumni').top - box('.people-text > p').bottom),
+        // The names of the roster are spaced evenly down its long column, and not far apart.
+        names: spread(
+          all('.roster-long dd')
+            .slice(0, -1)
+            .map((r) => r.height),
+        ),
+        namesHole: Math.round(
+          all('.roster-long dd')
+            .map((r) => r.height - all('.roster-long dd').at(-1)!.height)
+            .reduce((sum, slack) => sum + slack, 0),
+        ),
         // The cards of one row are one height, so their last lines sit level.
         cards: Math.max(
           ...Object.values(
             Object.groupBy(all('.areas > li'), (r) => String(Math.round(r.top))),
           ).map((row) => spread(row!.map((r) => r.bottom))),
         ),
+        cardLinks: Math.max(
+          ...Object.values(
+            Object.groupBy(all('.areas .area-more'), (r) => String(Math.round(r.top))),
+          ).map((row) => row!.length),
+        ),
       };
     });
-    const atHome = (name: keyof typeof home) => `${name} at ${width}: ${home[name]}px`;
-    expect(home.hero, atHome('hero')).toBeLessThanOrEqual(2);
-    expect(home.cards, atHome('cards')).toBeLessThanOrEqual(2);
-    for (const name of ['people', 'vigil'] as const) {
-      expect(home[name], atHome(name)).toBeLessThanOrEqual(100);
+    const atHome = (name: keyof typeof home) => `${name} at ${width}: ${home[name]}`;
+    // Below 68rem the aim and the people are each read down the page instead.
+    expect(home.heroBeside, atHome('heroBeside')).toBe(width >= 1100);
+    expect(home.peopleBeside, atHome('peopleBeside')).toBe(width >= 1100);
+    if (home.heroBeside) {
+      expect(home.hero, atHome('hero')).toBeLessThanOrEqual(2);
+      expect(home.heroTops, atHome('heroTops')).toBeLessThanOrEqual(8);
+      expect(home.words, atHome('words')).toBeLessThanOrEqual(1);
+      expect(home.wordsHole, atHome('wordsHole')).toBeLessThanOrEqual(100);
     }
+    expect(home.heroHole, atHome('heroHole')).toBeLessThanOrEqual(100);
+    if (home.peopleBeside) {
+      expect(home.people, atHome('people')).toBeLessThanOrEqual(2);
+      expect(home.peopleTops, atHome('peopleTops')).toBeLessThanOrEqual(2);
+      expect(home.names, atHome('names')).toBeLessThanOrEqual(1);
+      expect(home.namesHole, atHome('namesHole')).toBeLessThanOrEqual(100);
+    }
+    expect(home.peopleHole, atHome('peopleHole')).toBeLessThanOrEqual(100);
+    expect(home.cards, atHome('cards')).toBeLessThanOrEqual(2);
+    // The six cards stay three across, with each card's link on the last line of its row.
+    expect(home.cardLinks, atHome('cardLinks')).toBe(3);
 
     await page.goto(at('/research/'));
     await page.evaluate(() => document.fonts.ready);
@@ -1087,32 +2432,183 @@ test('on a laptop, blocks that sit side by side on the home page and in the thes
       const all = (selector: string) =>
         [...document.querySelectorAll(selector)].map((el) => el.getBoundingClientRect());
       const spread = (values: number[]) => Math.round(Math.max(...values) - Math.min(...values));
+      /** Where the words inside a block end, however far the block itself is stretched. */
+      const textEnd = (el: Element) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return range.getBoundingClientRect().bottom;
+      };
       const claims = [...document.querySelectorAll('#thesis .claim')];
       return {
         // The two claims: the same part of each on the same line, and pictures of one height.
+        claimsBeside:
+          box('#thesis .claim:first-child').right <= box('#thesis .claim:last-child').left,
+        claimNames: spread(all('#thesis .claim > h3').map((r) => r.top)),
         claimTops: spread(all('#thesis .claim-figure').map((r) => r.top)),
         claimPictures: spread(
           all('#thesis .result-grid, #thesis .claim-figure .clip-frame').map((r) => r.height),
         ),
         claimTexts: spread(all('#thesis .claim-body').map((r) => r.top)),
+        claimPapers: spread(all('#thesis .claim-papers').map((r) => r.top)),
         claimEnds: spread(claims.map((claim) => claim.getBoundingClientRect().bottom)),
-        // How the group got here: the last line on the left against the last on the right.
-        // Three columns, or on a small laptop two, with the last step under the clip.
-        arc: spread(
-          (matchMedia('(max-width: 78rem)').matches
-            ? ['.arc-wrap > .arc:nth-child(2)', '.arc--last']
-            : ['.arc-wrap > .arc:first-child', '.arc-wrap > .arc:nth-child(2)', '.arc-wrap > .clip']
-          ).map((selector) => box(selector).bottom),
+        // Where one claim's caption or text is the shorter, the hole it leaves before the next
+        // part is small, and the two lists of papers end near each other.
+        claimHoles: Math.round(
+          Math.max(
+            ...claims.flatMap((claim) => [
+              claim.querySelector('.claim-body')!.getBoundingClientRect().top -
+                textEnd(claim.querySelector('figcaption')!),
+              claim.querySelector('.claim-papers')!.getBoundingClientRect().top -
+                textEnd(claim.querySelector('.claim-body')!),
+            ]),
+          ),
         ),
-        vigil: spread(all('.vigil-grid > *').map((r) => r.bottom)),
+        claimLast: spread(claims.map((claim) => textEnd(claim.querySelector('.claim-papers')!))),
+        // How the group got here, in two columns: the first three steps on the left, and on the
+        // right the clip of MILLY with the last step under it. They start on one line, and the
+        // last line on the left ends with the last on the right.
+        arcBeside: box('.arc-wrap > .arc:first-child').right <= box('.arc-wrap > .clip').left,
+        arcTops: spread([box('.arc-wrap > .arc:first-child').top, box('.arc-wrap > .clip').top]),
+        arc: spread([
+          textEnd(document.querySelector('.arc-wrap > .arc:nth-child(2) > li:last-child')!),
+          textEnd(document.querySelector('.arc--last > li')!),
+        ]),
+        // The steps on the left follow one another with no hole between them.
+        arcSteps: Math.round(
+          box('.arc-wrap > .arc:nth-child(2) > li:first-child').top -
+            box('.arc-wrap > .arc:first-child > li:last-child').bottom,
+        ),
       };
     });
-    const at1 = (name: keyof typeof ends) => `${name} at ${width}: ${ends[name]}px`;
-    for (const name of ['claimTops', 'claimPictures', 'claimTexts', 'claimEnds'] as const) {
+    const at1 = (name: keyof typeof ends) => `${name} at ${width}: ${ends[name]}`;
+    expect(ends.claimsBeside, at1('claimsBeside')).toBe(true);
+    for (const name of [
+      'claimNames',
+      'claimTops',
+      'claimPictures',
+      'claimTexts',
+      'claimPapers',
+      'claimEnds',
+    ] as const) {
       expect(ends[name], at1(name)).toBeLessThanOrEqual(2);
     }
-    for (const name of ['arc', 'vigil'] as const) {
+    // Below 70rem the steps and the clip are read down the page: see the next test.
+    expect(ends.arcBeside, at1('arcBeside')).toBe(width >= 1120);
+    if (ends.arcBeside) {
+      expect(ends.arcTops, at1('arcTops')).toBeLessThanOrEqual(2);
+      expect(ends.arc, at1('arc')).toBeLessThanOrEqual(2);
+    }
+    for (const name of ['claimHoles', 'claimLast'] as const) {
       expect(ends[name], at1(name)).toBeLessThanOrEqual(100);
+    }
+    expect(ends.arcSteps, at1('arcSteps')).toBeLessThanOrEqual(2);
+  }
+});
+
+test('on a laptop, neither column of "How the group got here" is left with a hole in it', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'On a phone the steps are one column.');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const holes: string[] = [];
+  for (const width of [1000, 1100, 1280, 1372, 1440]) {
+    await page.setViewportSize({ width, height: 872 });
+    await page.goto(at('/research/'));
+    await page.evaluate(() => document.fonts.ready);
+    const column = await page.evaluate(() => {
+      const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+      const textEnd = (selector: string) => {
+        const range = document.createRange();
+        range.selectNodeContents(document.querySelector(selector)!);
+        return range.getBoundingClientRect().bottom;
+      };
+      const last = document.querySelector('.arc--last')!;
+      return {
+        beside: box('.arc-wrap > .arc:first-child').right <= box('.arc-wrap > .clip').left,
+        // The white space under the caption, beyond the margin the last step always has.
+        right: Math.round(
+          box('.arc--last > li').top -
+            textEnd('.arc-wrap > .clip figcaption') -
+            parseFloat(getComputedStyle(last).marginTop),
+        ),
+        // The white space under the third step, where the right column is the longer.
+        left: Math.round(
+          box('.arc--last > li').bottom - textEnd('.arc-wrap > .arc:nth-child(2) > li:last-child'),
+        ),
+        // Read in one column: the widest line of text or picture, and the order down the page.
+        measure: Math.round(box('.arc-wrap').width),
+        order: ['.arc-wrap > .arc:nth-child(2)', '.arc-wrap > .clip', '.arc--last'].map(
+          (selector) => Math.round(box(selector).top),
+        ),
+        rem: parseFloat(getComputedStyle(document.documentElement).fontSize),
+      };
+    });
+    if (width < 1120) {
+      // A clip cannot change its shape, and on a small laptop its column ended far above the
+      // steps beside it. So there the steps are read in order in one column of a readable
+      // width, then the clip, then the last step, with nothing beside anything.
+      expect(column.beside, `at ${width}`).toBe(false);
+      expect(column.measure, `at ${width}`).toBeLessThanOrEqual(44 * column.rem + 1);
+      expect(column.order, `at ${width}`).toEqual([...column.order].sort((a, b) => a - b));
+      if (column.right > 8) holes.push(`under the caption at ${width}: ${column.right}px`);
+      continue;
+    }
+    // The two columns start and end on the same lines, so whichever has less to say shows it as
+    // white space inside it: on the right, between the clip's caption and the last step, which
+    // stands at the foot of the column.
+    expect(column.beside, `at ${width}`).toBe(true);
+    for (const side of ['left', 'right'] as const) {
+      if (column[side] > 60) holes.push(`${side} column at ${width}: ${column[side]}px`);
+    }
+  }
+  expect(holes).toEqual([]);
+});
+
+test('on a laptop, the words and the picture of the VIGIL band end near each other, on the home page and the Research page', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'On a phone the band is one column.');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const width of [1000, 1100, 1280, 1372, 1440]) {
+    await page.setViewportSize({ width, height: 872 });
+    for (const path of ['/', '/research/']) {
+      await page.goto(at(path));
+      await page.evaluate(() => document.fonts.ready);
+      const band = await page.evaluate(() => {
+        const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+        const words = box('.vigil-text');
+        const picture = box('.vigil-figure');
+        return {
+          beside: words.right <= picture.left,
+          tops: Math.round(Math.abs(words.top - picture.top)),
+          // The last link under the words against the last line of the picture's caption.
+          ends: Math.round(
+            Math.abs(box('.vigil-links').bottom - box('.vigil-figure figcaption').bottom),
+          ),
+          // The picture keeps its width in either arrangement: the caption is as wide as it is.
+          caption: Math.round(
+            Math.abs(
+              box('.vigil-figure figcaption').width -
+                box('.vigil-figure .clip-frame, .vigil-figure img').width,
+            ),
+          ),
+          under: Math.round(picture.top - words.bottom),
+        };
+      });
+      const where = `${path} at ${width}: ${JSON.stringify(band)}`;
+      expect(band.caption, where).toBeLessThanOrEqual(1);
+      if (band.beside) {
+        expect(band.tops, where).toBeLessThanOrEqual(2);
+        // On the home page the photograph's frame grows to meet the words, so they end on one
+        // line. On the Research page the clip keeps its shape, and may end a line apart.
+        expect(band.ends, where).toBeLessThanOrEqual(path === '/' ? 2 : 30);
+      } else {
+        // Where the picture would end well above the words, it goes under them instead.
+        expect(band.under, where).toBeGreaterThan(0);
+        expect(band.under, where).toBeLessThanOrEqual(48);
+      }
     }
   }
 });
@@ -1316,29 +2812,71 @@ test('links carry no stray spaces, and no gap opens before the punctuation after
   }
 });
 
-test('the header fits at every width where the full navigation shows', async ({
+test('the header fits at every width: the full menu where there is room for it, the Menu button where there is not', async ({
   page,
   isMobile,
 }) => {
-  test.skip(isMobile, 'Small screens use the menu button instead.');
-  for (const width of [1057, 1120, 1232, 1233, 1440]) {
+  test.skip(isMobile, 'This test sets its own screen widths.');
+  for (const width of [320, 360, 390, 768, 1000, 1056, 1057, 1120, 1232, 1233, 1440, 1920]) {
     await page.setViewportSize({ width, height: 700 });
     await page.goto(at('/'));
-    await expect(page.getByRole('navigation', { name: 'Primary' })).toBeVisible();
-    const spill = await page.locator('.site-header .bar').evaluate((bar) => {
-      const last = bar.querySelector('.actions')!.getBoundingClientRect();
-      const nav = bar.querySelector('.nav')!.getBoundingClientRect();
+    await page.evaluate(() => document.fonts.ready);
+    // The full menu shows from 66rem up. Below that, the Menu button stands in its place.
+    const full = width > 1056;
+    const nav = page.locator('.site-header nav[aria-label="Primary"]');
+    const button = page.locator('.site-header [data-menu-toggle]');
+    if (full) {
+      await expect(nav).toBeVisible();
+      await expect(button).toBeHidden();
+    } else {
+      await expect(nav).toBeHidden();
+      await expect(button).toBeVisible();
+    }
+    const spill = await page.locator('.site-header .bar').evaluate((bar, full) => {
+      const last = bar.querySelector(full ? '.nav' : '.menu-btn')!.getBoundingClientRect();
       const brand = bar.querySelector('.brand')!.getBoundingClientRect();
+      const links = [...bar.querySelectorAll('.nav a')].map((link) => link.getBoundingClientRect());
+      const lines = (selector: string) => {
+        const el = bar.querySelector(selector)!;
+        return Math.round(
+          el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight),
+        );
+      };
       return {
         overflow: bar.scrollWidth - bar.clientWidth,
-        pastEdge: last.right - bar.getBoundingClientRect().right,
-        overlap: Math.max(brand.right - nav.left, nav.right - last.left),
+        page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        // The menu, or the button, ends on the page's right margin and not beyond it.
+        pastEdge:
+          last.right -
+          (bar.getBoundingClientRect().right - parseFloat(getComputedStyle(bar).paddingRight)),
+        overlap: brand.right - last.left,
+        // The eight links of the full menu sit on one line, none of them broken in two.
+        rows: full ? new Set(links.map((link) => Math.round(link.top))).size : 1,
+        apart: full
+          ? Math.min(...links.slice(1).map((link, i) => link.left - links[i].right))
+          : Infinity,
+        // The group's name and the university's are one line each.
+        name: lines('.brand-name'),
+        place: lines('.brand-place'),
+        height: Math.round(bar.getBoundingClientRect().height),
       };
-    });
+    }, full);
     expect(spill.overflow, `${width}px`).toBeLessThanOrEqual(0);
+    expect(spill.page, `${width}px`).toBeLessThanOrEqual(0);
     expect(spill.pastEdge, `${width}px`).toBeLessThanOrEqual(0.5);
-    expect(spill.overlap, `${width}px`).toBeLessThanOrEqual(0);
+    expect(spill.overlap, `${width}px`).toBeLessThanOrEqual(-8);
+    expect(spill.rows, `${width}px`).toBe(1);
+    expect(spill.apart, `${width}px`).toBeGreaterThanOrEqual(12);
+    expect(spill.name, `${width}px`).toBe(1);
+    expect(spill.place, `${width}px`).toBe(1);
+    // A plain bar of one height, on the white page, with a line under it and nothing else.
+    expect(spill.height, `${width}px`).toBeLessThanOrEqual(76);
   }
+  const header = page.locator('.site-header');
+  await expect(header).toHaveCSS('background-color', colors.white);
+  await expect(header).toHaveCSS('border-bottom', `1px solid ${colors.line}`);
+  await expect(header).toHaveCSS('position', 'static');
+  await expect(header.locator('button:visible')).toHaveCount(0);
 });
 
 test('a video plays in place only after the visitor asks for it', async ({ page }) => {
@@ -1368,8 +2906,12 @@ test('the latest course leads the teaching page, and a link to one term sits on 
 }) => {
   await page.goto(at('/teaching/'));
   const now = page.locator('.now-card');
-  // Named so that it stays true after the term ends.
-  await expect(now).toContainText(/Latest course · (Fall|Winter|Spring|Summer) 20\d\d/);
+  // Named so that it stays true after the term ends, in a sentence under the course's title:
+  // the term, the course number, and who it is taught with.
+  await expect(now.locator('h2 + p')).toHaveText(
+    /^\s*Latest course, (Fall|Winter|Spring|Summer) 20\d\d\. [A-Z]+ \d+(, taught with [^.]+)?\.\s*$/,
+  );
+  await expect(now).not.toContainText('·');
   // A course taught in several terms links the one term whose page it has, not its title.
   const row = page.locator('.course', { hasText: 'Foundations of Computer Vision' });
   await expect(row.locator('.course-title a')).toHaveCount(0);
@@ -1390,7 +2932,15 @@ test('the media page keeps one form: no running totals, plain titles, summaries 
   for (const text of await page.locator('nav.jump a').allInnerTexts()) {
     expect(text.trim()).not.toMatch(/\d/);
   }
-  await expect(page.locator('main .section-head .label', { hasText: /\d+ items?/ })).toHaveCount(0);
+  await expect(page.locator('main h2', { hasText: /\d/ })).toHaveCount(0);
+  // The page leads with what is featured, on the white page: no band of color sets it apart.
+  const sections = await page.locator('main h2').allInnerTexts();
+  expect(sections[0]).toBe('Featured');
+  expect(sections.slice(1)).toEqual(await page.locator('nav.jump a').allInnerTexts());
+  const feature = page.locator('section.feature');
+  await expect(feature).toHaveCSS('background-color', colors.none);
+  await expect(feature).not.toHaveClass(/band--/);
+  await expect(feature.locator('h2')).toHaveCSS('color', colors.blue);
 
   const titles = await page.locator('main h3 a').allInnerTexts();
   expect(titles.length).toBeGreaterThan(30);
@@ -1417,6 +2967,21 @@ test('the publications list is set in one form', async ({ page }) => {
   const titles = await page.locator('[data-pub] .title').allInnerTexts();
   expect(titles.length).toBeGreaterThan(200);
   for (const title of titles) expect(title, title).not.toMatch(/[$\\{}]|\s{2,}|\.$/);
+  // Each year is a heading: the year, then how many papers it has, in ordinary type.
+  const years = await page.locator('.year-head').allInnerTexts();
+  expect(years.length).toBeGreaterThan(15);
+  for (const year of years) expect(year, year).toMatch(/^(19|20)\d\d \(\d+\)$/);
+  expect(years.map((year) => Number(year.slice(0, 4)))).toEqual(
+    years.map((year) => Number(year.slice(0, 4))).sort((a, b) => b - a),
+  );
+  // The count beside each year is the number of papers under it.
+  const counts = await page.locator('[data-year-group]').evaluateAll((groups) =>
+    groups.map((group) => ({
+      said: Number(group.querySelector('[data-year-count]')!.textContent),
+      listed: group.querySelectorAll('[data-pub]').length,
+    })),
+  );
+  for (const { said, listed } of counts) expect(said).toBe(listed);
   // Every link button says where it goes.
   await expect(page.locator('[data-pub] .links a', { hasText: /^link$/i })).toHaveCount(0);
   // A consortium paper names three authors and counts the rest; the search still finds them all.

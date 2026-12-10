@@ -49,9 +49,6 @@ const notes = [
   description="How to join the Corso Group at the University of Michigan as a Ph.D. student, and how to get in touch."
 >
   <PageHead label="Join">
-    <Fragment slot="title">
-      Work with <em>us</em>.
-    </Fragment>
     <p class="lead">
       For students who want to work on vision, language, and robotics for the physical world: how to
       join the group, and what to know before you write.
@@ -60,25 +57,22 @@ const notes = [
 
   <section class="section">
     <div class="container">
-      <div class="section-head" data-reveal>
-        <div>
-          <p class="label">Prospective Ph.D. students</p>
-          <h2 class="h2">How to apply</h2>
-        </div>
+      <div class="section-head">
+        <h2 class="h2">Prospective Ph.D. students</h2>
       </div>
-      <ol class="steps" data-reveal="stagger">
+      <ol class="thirds" aria-label="How to apply">
         {steps.map((step, i) => (
-          <li class="step ticks" data-spotlight>
-            <span class="step-num">{String(i + 1).padStart(2, '0')}</span>
-            <h3 class="h3">{step.title}</h3>
+          <li class="item">
+            <h3 class="h3">
+              {i + 1}. {step.title}
+            </h3>
             <p>{step.body}</p>
             {step.link && (
-              <a class="more" href={step.link.href} rel="noopener">
-                {step.link.label}{' '}
-                <span class="arrow" aria-hidden="true">
-                  &rarr;
-                </span>
-              </a>
+              <p>
+                <a class="link" href={step.link.href} rel="noopener">
+                  {step.link.label}
+                </a>
+              </p>
             )}
           </li>
         ))}
@@ -87,213 +81,99 @@ const notes = [
   </section>
 
   <section class="section">
-    <div class="container split" data-reveal="stagger">
-      <div>
-        <p class="label mark">Good to know</p>
-        <h2 class="h2">Before you write</h2>
-        <h3 class="label programs-label" id="programs">
-          Graduate programs
-        </h3>
-        <ul class="programs rows">
-          {programs.map((program) => (
-            <li>
-              <a href={program.href} rel="noopener">
-                {program.name}&nbsp;<span aria-hidden="true">&nearr;</span>
-              </a>
-            </li>
-          ))}
-        </ul>
+    <div class="container">
+      <div class="section-head">
+        <h2 class="h2">Good to know</h2>
       </div>
-      <dl class="notes rows">
+      <div class="thirds">
+        <div class="item">
+          <h3 class="h3" id="programs">
+            Graduate programs
+          </h3>
+          <ul class="programs">
+            {programs.map((program) => (
+              <li>
+                <a class="link" href={program.href} rel="noopener">
+                  {program.name}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
         {notes.map((note) => (
-          <div>
-            <dt>{note.q}</dt>
-            <dd>{note.a}</dd>
+          <div class="item">
+            <h3 class="h3">{note.q}</h3>
+            <p>{note.a}</p>
           </div>
         ))}
-      </dl>
+      </div>
     </div>
   </section>
 
   <section class="section">
     <div class="container">
-      <div class="contact ticks" data-reveal data-spotlight>
-        <div>
-          <p class="label label--accent">Contact</p>
-          <h2 class="h2">Get in touch</h2>
-        </div>
-        <dl class="contact-list">
-          <div>
-            <dt class="label">Email</dt>
-            <dd>
-              <a class="link" href={`mailto:${site.email}`}>
-                {site.email}
-              </a>
-            </dd>
-          </div>
-          <div>
-            <dt class="label">Location</dt>
-            <dd>University of Michigan, {site.location}</dd>
-          </div>
-          <div>
-            <dt class="label">Code</dt>
-            <dd>
-              {/* prettier-ignore */}
-              <a class="link" href={site.links.github} rel="noopener">github.com/<wbr />MichiganCOG</a>
-            </dd>
-          </div>
-        </dl>
+      <div class="section-head">
+        <h2 class="h2">Contact</h2>
       </div>
+      <dl class="thirds contact">
+        <div>
+          <dt class="label">Email</dt>
+          <dd>
+            <a class="link" href={`mailto:${site.email}`}>
+              {site.email}
+            </a>
+          </dd>
+        </div>
+        <div>
+          <dt class="label">Location</dt>
+          <dd>University of Michigan, {site.location}</dd>
+        </div>
+        <div>
+          <dt class="label">Code</dt>
+          <dd>
+            {/* prettier-ignore */}
+            <a class="link" href={site.links.github} rel="noopener">github.com/<wbr />MichiganCOG</a>
+          </dd>
+        </div>
+      </dl>
     </div>
   </section>
 </Base>
 
 <style>
-  .mark {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    margin-bottom: 1rem;
-  }
-
-  .mark::before {
-    content: '';
-    width: 0.5rem;
-    height: 0.5rem;
-    background: var(--maize);
-  }
-
-  .steps {
+  /* Every section of the page is set on the same three columns. */
+  .thirds {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: clamp(1rem, 2vw, 1.5rem);
+    gap: 2rem clamp(1.5rem, 3vw, 3rem);
     margin: 0;
-    padding: 0;
-    list-style: none;
   }
 
-  .step {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    padding: clamp(1.5rem, 2.6vw, 2.25rem);
-    background-color: var(--bg-2);
+  .item {
+    display: grid;
+    align-content: start;
+    gap: 0.6rem;
   }
 
-  .step-num {
-    margin-bottom: clamp(2rem, 4vw, 3.5rem);
-    font-family: var(--font-display);
-    font-stretch: 70%;
-    font-weight: 800;
-    font-size: 2.75rem;
-    line-height: 1;
-    color: var(--accent);
-  }
-
-  .step p {
-    margin-top: 0.75rem;
-    margin-bottom: 1.75rem;
-    font-size: 0.95rem;
-    color: var(--text-2);
+  .item p {
     text-wrap: pretty;
   }
 
-  .step .more {
-    margin-top: auto;
-    white-space: normal;
-  }
-
-  .split {
+  .programs {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
-    gap: 3rem clamp(2rem, 6vw, 6rem);
-    align-items: start;
+    gap: 0.3rem;
   }
 
-  .programs-label {
-    margin-block: 2.5rem 1rem;
-    /* The step above jumps here, and the header must not cover it. */
-    scroll-margin-top: calc(var(--header-h) + 1.5rem);
+  .contact dt {
+    margin-bottom: 0.25rem;
   }
 
-  .programs a {
-    display: flex;
-    justify-content: space-between;
-    gap: 1rem;
-    padding-block: 0.85rem;
-    font-size: 0.975rem;
-    transition: color 0.2s var(--ease);
-  }
-
-  .programs a span {
-    color: var(--text-3);
-    transition: color 0.2s var(--ease);
-  }
-
-  .programs a:hover span {
-    color: var(--accent);
-  }
-
-  .notes {
-    margin: 0;
-  }
-
-  .notes > div {
-    padding-block: 1.4rem;
-    border-bottom: 1px solid var(--line);
-  }
-
-  .notes dt {
-    font-family: var(--font-display);
-    font-stretch: 80%;
-    font-weight: 700;
-    font-size: 1.5rem;
-    line-height: 1.2;
-  }
-
-  .notes dd {
-    max-width: 38rem;
-    margin-top: 0.6rem;
-    color: var(--text-2);
-    text-wrap: pretty;
-  }
-
-  .contact {
-    --tick: 1.25rem;
-    --tick-color: var(--accent);
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
-    gap: 2.5rem clamp(2rem, 6vw, 6rem);
-    align-items: end;
-    padding: clamp(2rem, 6vw, 5rem);
-    background-color: var(--bg-2);
-  }
-
-  .contact .h2 {
-    margin-top: 1.25rem;
-  }
-
-  .contact-list {
-    display: grid;
-    gap: 1.25rem;
-    margin: 0;
-  }
-
-  .contact-list > div {
-    display: grid;
-    grid-template-columns: 6rem minmax(0, 1fr);
-    gap: 1rem;
-    align-items: baseline;
-  }
-
-  .contact-list dd {
+  .contact dd {
     overflow-wrap: anywhere;
   }
 
   @media (max-width: 56rem) {
-    .steps,
-    .split,
-    .contact {
+    .thirds {
       grid-template-columns: minmax(0, 1fr);
     }
   }

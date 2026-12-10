@@ -1,10 +1,14 @@
 ---
 import Base from '../layouts/Base.astro';
 import PageHead from '../components/PageHead.astro';
-import { getResources, type Resource } from '../lib/content';
-import { href, site } from '../lib/site';
+import { getAreas, getResources, type Resource } from '../lib/content';
+import { href, nav, site } from '../lib/site';
 
 const resources = await getResources();
+/** The page is named as the menu names it. */
+const name = nav.find((item) => item.path === '/resources/')!.label;
+/** The name of each research area, as the publications list shows it. */
+const areaNames = new Map((await getAreas()).map((area) => [area.id, area.data.short]));
 const groups: { id: Resource['data']['kind']; title: string; blurb: string }[] = [
   {
     id: 'dataset',
@@ -22,13 +26,10 @@ const groups: { id: Resource['data']['kind']; title: string; blurb: string }[] =
 ---
 
 <Base
-  title="Code & Data"
+  title={name}
   description="Open datasets and software from the Corso Group, including YouCook2, A2D, ActivityNet-Entities, SurgAtlas, ViP, and LIBSVX."
 >
-  <PageHead label="Code & Data">
-    <Fragment slot="title">
-      Built in the <em>open</em>.
-    </Fragment>
+  <PageHead label={name}>
     <!-- prettier-ignore -->
     <p class="lead">
       Datasets and software releases from the group. Code that accompanies a specific paper is also
@@ -42,27 +43,25 @@ const groups: { id: Resource['data']['kind']; title: string; blurb: string }[] =
     return (
       <section class="section" id={group.id}>
         <div class="container">
-          <div class="section-head" data-reveal>
+          <div class="section-head">
             <div>
               <h2 class="h2">{group.title}</h2>
               <p>{group.blurb}</p>
             </div>
           </div>
-          <ul class="grid fill-rows" data-reveal="stagger">
+          <ul class="grid fill-rows">
             {items.map((item) => (
-              <li class="card" id={item.id} data-spotlight data-topic={item.data.topics[0]}>
-                <div class="card-head">
-                  <ul class="card-topics" aria-label="Research areas">
-                    {item.data.topics.map((t) => (
-                      <li data-topic={t}>
-                        <span class="dot" />
-                        <span class="sr-only">{t}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <span class="label">{item.data.year}</span>
-                </div>
+              <li class="card" id={item.id}>
                 <h3 class="h3">{item.data.name}</h3>
+                <ul class="facts">
+                  <li>{item.data.year}</li>
+                  {item.data.topics.map((t) => (
+                    <li data-topic={t}>
+                      <span class="dot" />
+                      {areaNames.get(t) ?? t}
+                    </li>
+                  ))}
+                </ul>
                 <p class="summary">{item.data.summary}</p>
                 {item.data.awards.length > 0 && (
                   <ul class="awards">
@@ -75,11 +74,12 @@ const groups: { id: Resource['data']['kind']; title: string; blurb: string }[] =
                   {item.data.links.map((link) => (
                     <li>
                       <a
+                        class="link"
                         href={link.href}
                         rel="noopener"
                         aria-label={`${link.label}: ${item.data.name}`}
                       >
-                        {link.label}&nbsp;<span aria-hidden="true">&nearr;</span>
+                        {link.label}
                       </a>
                     </li>
                   ))}
@@ -95,7 +95,7 @@ const groups: { id: Resource['data']['kind']; title: string; blurb: string }[] =
 
 <style>
   /* Three cards to a row, with a last row that is always full (.fill-rows). Each cell draws its
-     own right and bottom border, and the grid the top and left ones. */
+     own right and bottom line, and the grid the top and left ones. */
   .grid {
     border-top: 1px solid var(--line);
     border-left: 1px solid var(--line);
@@ -104,78 +104,56 @@ const groups: { id: Resource['data']['kind']; title: string; blurb: string }[] =
   .card {
     display: flex;
     flex-direction: column;
-    padding: clamp(1.5rem, 2.4vw, 2rem);
+    padding: clamp(1.25rem, 2vw, 1.75rem);
     border-right: 1px solid var(--line);
     border-bottom: 1px solid var(--line);
-    scroll-margin-top: calc(var(--header-h) + 2rem);
   }
 
+  /* A card reached by a link from another page is marked. */
   .card:target {
     background: var(--bg-2);
-    box-shadow: inset 0 0 0 1px var(--accent);
   }
 
-  .card-head {
+  .facts,
+  .summary,
+  .awards,
+  .card-links {
+    font-size: 0.95rem;
+    line-height: 1.5;
+  }
+
+  /* The year, then each research area as its dot and its name. */
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.25rem;
+    margin-top: 0.35rem;
+    color: var(--text-2);
+  }
+
+  .facts li {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    margin-bottom: 1.5rem;
-  }
-
-  .card-topics {
-    display: flex;
-    gap: 0.3rem;
+    gap: 0.5rem;
+    white-space: nowrap;
   }
 
   .summary {
     margin-top: 0.75rem;
-    font-size: 0.95rem;
-    color: var(--text-2);
     text-wrap: pretty;
   }
 
   .awards {
-    display: grid;
-    gap: 0.35rem;
-    margin-top: 1rem;
-    font-size: 0.85rem;
-    color: var(--accent);
+    margin-top: 0.75rem;
+    font-weight: 600;
   }
 
-  .awards li {
-    display: flex;
-    gap: 0.5rem;
-  }
-
-  .awards li::before {
-    content: '\2605';
-    flex: none;
-  }
-
+  /* The links stand at the foot of the card, so they line up along a row of cards. */
   .card-links {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem 1.25rem;
+    gap: 0 1.25rem;
     margin-top: auto;
-    padding-top: 1.75rem;
-  }
-
-  .card-links a {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    font-weight: 500;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    padding-bottom: 0.25rem;
-    border-bottom: 1px solid var(--line-2);
-    transition: border-color 0.2s var(--ease);
-  }
-
-  .card-links a:hover {
-    border-color: var(--accent);
-  }
-
-  .card-links a span {
-    color: var(--text-3);
+    padding-top: 1.25rem;
   }
 </style>

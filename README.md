@@ -209,14 +209,14 @@ they are changed here, in the code.
 src/
   content.config.ts   The rules every entry of the content must meet
   lib/                Site config and content helpers
-  layouts/Base.astro  Page shell: head, fonts, theme, header, footer
+  layouts/Base.astro  Page shell: head, fonts, header, footer
   components/         Header, footer, publication row, figures, clips, charts
   pages/              One file per page
-  scripts/            Browser code: clips, publication filter, motion
+  scripts/            Browser code: clips, the clip wall, the publication filter
   styles/global.css   Design tokens and shared styles
 sample-content/       A frozen copy of the content, for building and testing the code
 scripts/              The content gate, and the tests of the gate and of the rules
-  review/             The monthly review: what it looks for, asks, and proposes
+  review/             The monthly review and the requests in plain words
 tests/
   publish.spec.ts     The checks every publish must pass, whatever the content says
   site.spec.ts        The tests of the design, written against the sample content
@@ -322,17 +322,24 @@ page at `/vigil/`.
 
 ## Design notes
 
-- **Identity** - built from the group's own mark and its university: maize and Michigan blue in
-  large flat fields, heavy condensed headlines (Archivo, using its width axis), square corners,
-  and solid rules. The page is light by default with a dark theme behind the
-  toggle; the tokens are at the top of `src/styles/global.css`.
-- **Logo** (`src/components/Logo.astro`, `src/lib/logo.ts`) - a vector redraw of the gear-and-eye
-  mark on the group's GitHub organization, measured from the original so it is sharp at any size.
-  Its eye follows the pointer, it blinks, and the gear turns as the page scrolls.
-- **Headings are calm.** The typeface is heavy, so the sizes are moderate: a page title is about
-  60 pixels on a desktop, a section heading about 44, and nothing on the site is larger than 84.
-  A test measures every piece of text on every page and fails if anything is. An earlier design
-  set headlines as large as the screen allowed, and it read as shouting.
+- **A plain university look.** The site is meant to look like a well-kept department site that
+  a person built. The page is white, text is nearly black, headings and links are Michigan blue,
+  and maize is a small accent: the line under the current menu item and the one main button.
+  Blue fields are the VIGIL band and the footer. Lines are 1 pixel. There are no textures,
+  gradients, or shadows, and there is one theme. The tokens are at the top of
+  `src/styles/global.css`. An earlier design (cream paper, condensed capital headlines, small
+  labels over every section, monospace details, arrows on links, sections that faded in) was
+  recognized on sight as made by an AI model, and was replaced in December 2026.
+- **Headings name what follows.** A page's title is the menu's name for it ("People",
+  "Publications"). A section's heading is a plain name ("Research areas", "Current members"), in
+  sentence case, with no final period, no highlighted word, and no label above it. A page title
+  is 40 pixels on a desktop, a section heading 28, a sub-heading 21.
+- **Links and buttons.** A link is underlined and says where it goes; there are no arrows. A
+  button is a plain rectangle with 4-pixel corners. What used to be chips are sentences or plain
+  lists.
+- **Logo** (`src/components/Logo.astro`) - a vector redraw of the gear-and-eye mark on the
+  group's GitHub organization, measured from the original so it is sharp at any size. It does
+  not move.
 - **Nothing that poses as data.** The home page has no rows of big statistics, no scrolling strip
   of venues, no numbers that count up, no frame counter on a figure, no coordinates in the
   footer. A fact worth stating is stated once, in a sentence, where it belongs. A video's summary
@@ -343,10 +350,17 @@ page at `/vigil/`.
   never as a profile, and a link to one term of a course sits on that term. And no running
   totals: a count of things that keep growing ("48 items in all") is left out unless the number
   is the point.
-- **The headline** on the home page is the title of Prof. Corso's 2026 talk. The thesis section
-  below it opens with his own summary of what an AI that guides people has to do: understand the
-  task, understand the human, and fill the gap, with its source linked. The Research page takes
-  its title from his Toyota Professorship lecture.
+- **The home page** opens with a wall of six clips of the group's own footage, three across and
+  two down, playing at once (`src/components/ClipWall.astro`). Nothing is written over it. One
+  line under it names each clip and links to the page that shows it in full, and one button
+  holds all six still. The clips are smaller copies, in `src/assets/clips/wall/`, of the clips
+  in `src/assets/clips/`, each with its first frame beside it. On a phone, and for visitors who
+  ask for reduced motion, only the stills are fetched (`src/scripts/clip-wall.ts`). Under the
+  wall, the heading is the title of Prof. Corso's 2026 talk, and the paragraph says what the
+  group is for.
+- **The thesis** opens the Research page: to guide a person, an AI has to understand the task,
+  understand the human, and fill the gap between them. The page's lead uses the words of
+  Prof. Corso's Toyota Professorship lecture.
 - **Real, never drawn.** The site shows the group's work with photographs, clips of its own
   footage, and figures cut from its papers. It has no drawn or animated illustrations: the owner
   had the dot-matrix animations removed in November 2026 because they were hard to understand
@@ -370,22 +384,20 @@ page at `/vigil/`.
   the heart, as four papers show it: a beating heart tracked in stereo video (2004), the tools of
   a surgical robot (2017), a surgeon's hands (2023), and a heart ultrasound (2026). Pictures of
   open surgery are left out on purpose.
-- **Type and texture.** Headlines are set at the heaviest weight and lead paragraphs at a light
-  one, so the two contrast instead of competing. Small labels use IBM Plex Mono.
-  No color field is a flat fill: maize carries a halftone of blue dots that gathers toward one
-  corner, blue carries a faint dot grid with a little maize light, and the page itself has a
-  faint grid, like a lab notebook. The tokens are at the top of `src/styles/global.css`.
+- **One typeface.** Open Sans, which Michigan Engineering's brand guidance names for the web,
+  in three weights and one italic, served from the site itself (the `fonts` block of
+  `astro.config.mjs`). Body text is 18 pixels on a 1.6 line. Nothing is set in capitals,
+  in a second typeface, or in monospace.
 - **What every picture has to pass.** One message a visitor can get at first glance, said in
   plain words in its caption. Labels avoid jargon ("camera", not "RGB-D"). A clip that moves for
   more than a few seconds can be paused.
 - **Spaces around links** are tidied by `src/middleware.ts` on every page. The formatter breaks
   long lines inside links, and in HTML those breaks are spaces: a space at the end of a link is
   underlined with it, and a space before a full stop shows as a gap. A test checks for both.
-- **Motion** - page-load intros, scroll reveals, rules that draw themselves, a
-  reading-progress bar, and cross-page transitions. All of it is switched off for visitors
-  who ask their system for reduced motion, and the page is fully readable without JavaScript.
-- **Fonts** - Archivo (variable, from `@fontsource-variable/archivo`) and IBM Plex Mono for
-  small labels, both self-hosted.
+- **Nothing moves by itself except real footage.** There are no reveals on scroll, no page-load
+  animation, and no pointer effects. Clips play muted, can be paused, and stay still for
+  visitors who ask their system for reduced motion. Every page is fully readable without
+  JavaScript.
 
 ## Publishing
 

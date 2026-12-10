@@ -23,7 +23,7 @@ const michigan = [
     <div class="top">
       <div class="about">
         <a class="brand" href={href('/')} aria-label={`${site.name} home`}>
-          <Logo size={88} />
+          <Logo size={72} />
         </a>
         <p>
           The {site.name} at the {site.university}. Computer vision, language, and robotics for the
@@ -47,30 +47,33 @@ const michigan = [
         </ul>
       </nav>
 
-      <div>
-        <h2 class="label">Elsewhere</h2>
-        <ul>
-          {external.map((item) => (
-            <li>
-              <a href={item.href} rel="noopener">
-                {item.label}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </div>
+      {/* The two short lists share a column, so that it ends where the long one beside it does. */}
+      <div class="outside">
+        <div>
+          <h2 class="label">Elsewhere</h2>
+          <ul>
+            {external.map((item) => (
+              <li>
+                <a href={item.href} rel="noopener">
+                  {item.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
 
-      <div>
-        <h2 class="label">Michigan</h2>
-        <ul>
-          {michigan.map((item) => (
-            <li>
-              <a href={item.href} rel="noopener">
-                {item.label}
-              </a>
-            </li>
-          ))}
-        </ul>
+        <div>
+          <h2 class="label">Michigan</h2>
+          <ul>
+            {michigan.map((item) => (
+              <li>
+                <a href={item.href} rel="noopener">
+                  {item.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </div>
   </div>
@@ -86,24 +89,31 @@ const michigan = [
 
 <style>
   .site-footer {
-    overflow: hidden;
-    font-size: 0.975rem;
+    font-size: 1rem;
   }
 
   .top {
     display: grid;
-    grid-template-columns: minmax(0, 2.2fr) repeat(3, minmax(0, 1fr));
-    gap: 3rem 2rem;
-    padding-block: clamp(3rem, 6vw, 5rem) clamp(2rem, 4vw, 3rem);
+    grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+    gap: 2.5rem 2rem;
+    padding-block: clamp(2.5rem, 5vw, 3.5rem) clamp(1.5rem, 3vw, 2rem);
   }
 
+  /* The mark has a margin of its own inside its square. This sets its gear on the text's edge. */
   .brand {
     display: inline-flex;
+    margin-left: -0.36rem;
+  }
+
+  .outside {
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
   }
 
   .about p {
     max-width: 24rem;
-    margin-top: 1.25rem;
+    margin-top: 1rem;
     color: var(--text-2);
   }
 
@@ -122,52 +132,28 @@ const michigan = [
   }
 
   .label {
-    margin-bottom: 1rem;
-    color: var(--maize);
+    margin-bottom: 0.6rem;
+    color: var(--text);
   }
 
   li + li {
-    margin-top: 0.55rem;
-  }
-
-  li a {
-    color: var(--text-2);
-    background: linear-gradient(var(--maize), var(--maize)) left bottom / 0 2px no-repeat;
-    transition:
-      color 0.2s var(--ease),
-      background-size 0.25s var(--ease-out);
-  }
-
-  li a:hover {
-    color: var(--text);
-    background-size: 100% 2px;
+    margin-top: 0.4rem;
   }
 
   .bottom {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 0.5rem 2rem;
-    margin-top: clamp(1.5rem, 3vw, 2.5rem);
     padding-block: 1.25rem;
     border-top: 1px solid var(--line);
-    font-size: 0.8125rem;
+    font-size: 0.9rem;
     color: var(--text-3);
   }
 
   @media (max-width: 52rem) {
     .top {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     .about {
       grid-column: 1 / -1;
-    }
-  }
-
-  @media (max-width: 34rem) {
-    .top {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 </style>
