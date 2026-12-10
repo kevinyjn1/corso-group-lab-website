@@ -193,18 +193,22 @@ const programName = (code: string) => PROGRAMS[code] ?? code;
               <p class="thesis-title">{person.data.thesis}</p>
               {person.data.note && <p class="thesis-note">{person.data.note}</p>}
             </div>
-            <dl class="thesis-where">
-              <div>
-                <dt class="label">After the Ph.D.</dt>
-                <dd>{person.data.firstPosition}</dd>
-              </div>
-              {person.data.currentPosition && (
-                <div>
-                  <dt class="label">Later</dt>
-                  <dd>{person.data.currentPosition}</dd>
-                </div>
-              )}
-            </dl>
+            {(person.data.firstPosition || person.data.currentPosition) && (
+              <dl class="thesis-where">
+                {person.data.firstPosition && (
+                  <div>
+                    <dt class="label">After the Ph.D.</dt>
+                    <dd>{person.data.firstPosition}</dd>
+                  </div>
+                )}
+                {person.data.currentPosition && (
+                  <div>
+                    <dt class="label">Later</dt>
+                    <dd>{person.data.currentPosition}</dd>
+                  </div>
+                )}
+              </dl>
+            )}
           </li>
         ))}
       </ul>
