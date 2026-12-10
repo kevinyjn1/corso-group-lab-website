@@ -1,0 +1,57 @@
+{
+  "status": "ok",
+  "message-type": "work",
+  "message-version": "1.0.0",
+  "message": {
+    "DOI": "10.1109/icassp55912.2026.11460749",
+    "type": "proceedings-article",
+    "title": ["DEEP TPC: Temporal-Prior Conditioning for Time Series Forecasting"],
+    "container-title": [
+      "ICASSP 2026 - 2026 IEEE International Conference on Acoustics, Speech and Signal Processing (ICASSP)"
+    ],
+    "short-container-title": [],
+    "publisher": "IEEE",
+    "page": "1331-1335",
+    "issued": {
+      "date-parts": [[2026, 5, 3]]
+    },
+    "event": {
+      "name": "ICASSP 2026 - 2026 IEEE International Conference on Acoustics, Speech and Signal Processing (ICASSP)",
+      "location": "Barcelona, Spain",
+      "start": {
+        "date-parts": [[2026, 5, 3]]
+      },
+      "end": {
+        "date-parts": [[2026, 5, 8]]
+      }
+    },
+    "author": [
+      {
+        "given": "Filippos",
+        "family": "Bellos",
+        "sequence": "first"
+      },
+      {
+        "given": "NaveenJohn",
+        "family": "Premkumar",
+        "sequence": "additional"
+      },
+      {
+        "given": "Yannis",
+        "family": "Avrithis",
+        "sequence": "additional"
+      },
+      {
+        "given": "Nam H.",
+        "family": "Nguyen",
+        "sequence": "additional"
+      },
+      {
+        "given": "Jason J.",
+        "family": "Corso",
+        "sequence": "additional"
+      }
+    ],
+    "URL": "https://doi.org/10.1109/icassp55912.2026.11460749"
+  }
+}

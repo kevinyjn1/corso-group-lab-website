@@ -130,16 +130,16 @@ test('every outside address in the entries is asked once, and a working one is n
   });
 });
 
-test('the settings of the editing tool, the README, and unknown folders are not read', async (t) => {
+test('a settings file, the README, and unknown folders are not read', async (t) => {
   const { content } = await workspace(t);
-  // The small content folder already has .pages.yml, README.md and drafts/, each with an address.
+  // The small content folder already has .tool.yml, README.md and drafts/, each with an address.
   await writeFile(join(content, 'publications', 'notes.txt'), 'https://example.org/a-text-file\n');
   await writeFile(join(content, 'publications', 'old.yml'), 'url: https://example.org/not-yaml\n');
   const { ask, asked } = fakeAsk();
   const result = await checkLinks({ content, today: TODAY, sources: {}, ask });
   assert.equal(result.counts.addresses, 11);
   assert.deepEqual(
-    asked.filter((url) => /pagescms|example\.org/.test(url)),
+    asked.filter((url) => /example\.org/.test(url)),
     [],
   );
 });

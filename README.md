@@ -35,8 +35,9 @@ The first test run needs a browser: `npx playwright install chromium`.
 The site's code is here. Its content (every paper, person, talk, release, course, and research
 area) is in a second repository,
 [corso-group-lab-website-content](https://github.com/kevinyjn1/corso-group-lab-website-content),
-where people who are not programmers edit it through forms. **That repository's README is the
-guide to editing and to managing the site.** This section is for whoever works on the code.
+where people who are not programmers change it: by asking in plain words, or by editing an
+entry's file in the browser. **That repository's README is the guide to changing and to managing
+the site.** This section is for whoever works on the code.
 
 ### Where the site reads content from
 
@@ -86,8 +87,8 @@ The site is static: no server, no logins, no forms, no cookies, no outside scrip
 wrong is that its content or its code is changed by someone who should not, so that is what the
 setup guards.
 
-- **The editor reaches the content and nothing else.** The editing tool (Pages CMS, an outside
-  service) is installed only on the content repository. It has no access to this one.
+- **No outside service can write to either repository.** Content is changed only by people who
+  were added to the content repository, and by its own workflows, whose drafts a person approves.
 - **Content is untrusted until checked.** Before a publish,
   [`scripts/content-gate.mjs`](scripts/content-gate.mjs) copies from the content repository only
   what it recognizes (the six folders, plain `.yaml` files with simple names, one entry each, of a
@@ -102,19 +103,21 @@ setup guards.
 - **Publishing happens in one place.** The content repository's workflow builds with the code at
   this repository's `release` branch, which CI moves only to a commit that has passed every
   check, and it publishes only from that repository's `main` branch.
-- **One key is stored, and one step can use it.** The monthly review (below) asks an AI model a
-  few questions, so the content repository holds a key for that service as a secret. Only the step
-  that sends the request is given it. That step runs this repository's tested code, reads no
-  content but what the gate let through, and has no right to change either repository. Nothing
-  else, in either repository, is a secret.
+- **No key is stored.** The monthly review and the plain-words requests (below) ask an AI model.
+  The one job that sends the request signs in through GitHub: GitHub vouches that the run is the
+  content repository's `main` branch, and the Claude API, which was told once to trust exactly
+  that, returns a pass that lasts ten minutes
+  ([`ask.mjs`](scripts/review/ask.mjs)). That job runs this repository's tested code, reads no
+  content but what the gate let through, and has no right to change either repository. Nothing,
+  in either repository, is a secret.
 
 `npm run test:content` runs the tests of the gate, of the rules, and of the monthly review: what
 each lets through and what each stops.
 
 ## The monthly review
 
-Entries reach the site when someone adds them in the editor. The monthly review is the net under
-that: on the first of each month it looks for what the site is missing or has let go out of
+Entries reach the site when someone adds them (see "Requests in plain words" below). The monthly
+review is the net under that: on the first of each month it looks for what the site is missing or has let go out of
 date, and proposes the changes. A person approves them. It never publishes.
 
 It is the content repository's
@@ -158,7 +161,7 @@ in them, the sites that refuse robots, and the ages that count as stale are in
 [`scripts/review/sources/`](scripts/review/sources/).
 
 - `npm run review` runs the first step here, against `content/`, and writes what it finds to
-  `.review/findings.json`. It needs no key and changes nothing.
+  `.review/findings.json`. It asks no model and changes nothing.
 - The model is named in [`ask.mjs`](scripts/review/ask.mjs). Models are retired after a few
   years; when this one is, the proposal says the model could not be asked and why, and that
   line (or the repository variable `REVIEW_MODEL`) is what to change.
@@ -173,6 +176,32 @@ in them, the sites that refuse robots, and the ages that count as stale are in
   ([`rehearse.mjs`](scripts/review/rehearse.mjs)). It hides the four newest papers from the
   review's own copy of the content and reports, as an issue, whether the review found them
   again and how its drafts differ from the entries a person wrote. It proposes nothing.
+
+## Requests in plain words
+
+The everyday way to change the site's content needs no file and no form. Someone with write
+access to the content repository opens an issue there from "Ask for a change to the website" and
+writes what should change ("add this paper: <its arXiv link>", "Jane graduated in May and is now
+at ..."). The content repository's
+[Request workflow](https://github.com/kevinyjn1/corso-group-lab-website-content/actions/workflows/request.yml)
+answers with a pull request, running [`request.mjs`](scripts/review/request.mjs):
+
+1. **Look up.** The script finds the arXiv ids and DOIs in the request and fetches their public
+   records (arXiv, Crossref). No AI.
+2. **Draft.** The model is asked twice, with no tools ([`ask.mjs`](scripts/review/ask.mjs),
+   instructions in [`request-guide.md`](scripts/review/request-guide.md)): first which existing
+   entries the request is about, then for the whole entries after the change, in a fixed form.
+   It is told to use only what the request and the records say, to keep every line the request
+   does not mention, and to ask rather than guess.
+3. **Apply.** Nothing in the answer is trusted. A change is kept only if it is one whole entry
+   in one of the six folders with a simple name, and the content still passes the gate and the
+   rules with it. The rest is dropped with the reason. What is kept is opened as a pull request
+   that lists each change, what was dropped, and the model's questions; with nothing to keep,
+   the reasons are posted on the issue.
+
+A request is drafted only when the person asking has write access to the content repository, so
+a stranger's issue cannot make the model work. Design, page text and pictures are not content:
+they are changed here, in the code.
 
 ## Structure
 

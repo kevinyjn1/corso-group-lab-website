@@ -8,7 +8,7 @@ import { z } from 'astro/zod';
  * Where the content is read from. Each entry (a paper, a person, a talk) is one small YAML file,
  * named by its id, in a folder per kind.
  *
- * The live content is kept in its own repository, which the editing tool writes to; the publishing
+ * The live content is kept in its own repository; the publishing
  * workflow checks it and passes its place in CONTENT_DIR. Without that, the site is built from
  * `sample-content/`, a frozen copy that the tests are written against.
  */

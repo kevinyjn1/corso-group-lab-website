@@ -3,7 +3,7 @@
  * named after the video's YouTube id.
  *
  * A video is shown as a card that plays in place only when the site has its thumbnail. A video
- * added through the editor has none until one is added here, and until then it is listed like any
+ * added to the content has none until one is added here, and until then it is listed like any
  * other item, with a link: a card with no picture would break the row it sits in.
  */
 import type { ImageMetadata } from 'astro';

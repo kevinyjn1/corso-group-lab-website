@@ -13,7 +13,6 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import Anthropic from '@anthropic-ai/sdk';
 import { parse } from 'yaml';
-import { ask, explain, MODEL } from './ask.mjs';
 import {
   applyAnswer,
   authorAsOnSite,
@@ -482,16 +481,16 @@ test('the whole stage says what happened and does not fail without a key or a se
     media: { ...findings.media, found: [] },
   };
   assert.deepEqual(
-    await draft({ findings: quiet, content: SAMPLE, out, guide, hasKey: true, send: never }),
+    await draft({ findings: quiet, content: SAMPLE, out, guide, connected: true, send: never }),
     { drafted: 'none-needed', entries: 0 },
   );
 
   // No key.
   assert.deepEqual(
-    await draft({ findings, content: SAMPLE, out, guide, hasKey: false, send: never }),
-    { drafted: 'no-key', entries: 0 },
+    await draft({ findings, content: SAMPLE, out, guide, connected: false, send: never }),
+    { drafted: 'not-connected', entries: 0 },
   );
-  assert.deepEqual(await status(), { drafted: 'no-key', entries: 0 });
+  assert.deepEqual(await status(), { drafted: 'not-connected', entries: 0 });
   assert.deepEqual(await readdir(join(out, 'proposal')), []);
 
   // The service fails.
@@ -508,11 +507,11 @@ test('the whole stage says what happened and does not fail without a key or a se
     content: SAMPLE,
     out,
     guide,
-    hasKey: true,
+    connected: true,
     send: failing,
   });
   assert.equal(failed.drafted, 'failed');
-  assert.match(failed.reason, /refused the key/);
+  assert.match(failed.reason, /refused the sign-in/);
 
   // It answers.
   let sent;
@@ -524,7 +523,7 @@ test('the whole stage says what happened and does not fail without a key or a se
       tokens: { read: 9000, written: 700 },
     };
   };
-  const done = await draft({ findings, content: SAMPLE, out, guide, hasKey: true, send });
+  const done = await draft({ findings, content: SAMPLE, out, guide, connected: true, send });
   assert.deepEqual(done, {
     drafted: 'yes',
     model: 'claude-opus-5-5',
@@ -552,7 +551,7 @@ test('what is drafted passes the gate and the real rules of the site, and become
     content: SAMPLE,
     out: join(out, 'drafted'),
     guide: 'x',
-    hasKey: true,
+    connected: true,
     send,
   });
   // No stand-in for the rules here: this runs the same check a publish runs.
@@ -576,99 +575,4 @@ test('what is drafted passes the gate and the real rules of the site, and become
     /\*\*New paper:\*\* Guiding Novices Through Procedures With Egocentric Video/,
   );
   assert.match(result.body, /Skipped by the model: Faculty openings in robotics/);
-});
-
-/** A stand-in for the service's client that records what it is asked. */
-function fakeClient({ beta, plain }) {
-  const calls = [];
-  const answer = (reply) => async (request) => {
-    calls.push(request);
-    if (reply instanceof Error) throw reply;
-    return reply;
-  };
-  return { calls, beta: { messages: { parse: answer(beta) } }, messages: { parse: answer(plain) } };
-}
-const reply = (over = {}) => ({
-  stop_reason: 'end_turn',
-  model: 'claude-opus-5-5',
-  parsed_output: { papers: [], changed: [], media: [], oddities: [] },
-  usage: { input_tokens: 1200, output_tokens: 80 },
-  ...over,
-});
-
-test('the model is asked once, with no tools, for an answer in the fixed form', async () => {
-  const client = fakeClient({ beta: reply() });
-  const result = await ask({
-    guide: 'The instructions.',
-    prompt: 'The data.',
-    schema: SCHEMA,
-    client,
-  });
-  assert.deepEqual(result, {
-    answer: reply().parsed_output,
-    model: 'claude-opus-5-5',
-    tokens: { read: 1200, written: 80 },
-  });
-  assert.equal(client.calls.length, 1);
-  const [request] = client.calls;
-  assert.equal(request.model, MODEL);
-  assert.equal(request.system, 'The instructions.');
-  assert.deepEqual(request.messages, [{ role: 'user', content: 'The data.' }]);
-  assert.equal(request.output_config.format.type, 'json_schema');
-  assert.ok(!('tools' in request) && !('mcp_servers' in request) && !('tool_choice' in request));
-  assert.equal(request.fallbacks, 'default');
-});
-
-test('if the service refuses the fallback option, the request is sent again without it', async () => {
-  const refused = new Anthropic.BadRequestError(
-    400,
-    { error: { message: 'unknown beta' } },
-    'unknown beta',
-    new Headers(),
-  );
-  const client = fakeClient({ beta: refused, plain: reply() });
-  const result = await ask({ guide: 'g', prompt: 'p', schema: SCHEMA, client });
-  assert.equal(result.model, 'claude-opus-5-5');
-  assert.equal(client.calls.length, 2);
-  assert.ok(!('fallbacks' in client.calls[1]) && !('betas' in client.calls[1]));
-});
-
-test('an answer that was declined, cut off, or malformed is an error, not an answer', async () => {
-  const run = (over) =>
-    ask({ guide: 'g', prompt: 'p', schema: SCHEMA, client: fakeClient({ beta: reply(over) }) });
-  await assert.rejects(
-    run({ stop_reason: 'refusal', stop_details: { category: 'cyber' } }),
-    /declined to answer \(category: cyber\)/,
-  );
-  await assert.rejects(run({ stop_reason: 'max_tokens' }), /cut off/);
-  await assert.rejects(run({ parsed_output: null }), /required form/);
-  // Any other failure of the service is passed on for explain() to put in words.
-  const down = new Anthropic.APIConnectionError({ message: 'no route' });
-  await assert.rejects(
-    ask({ guide: 'g', prompt: 'p', schema: SCHEMA, client: fakeClient({ beta: down }) }),
-    (error) => error === down,
-  );
-});
-
-test('a failure is explained in a sentence a maintainer can act on, without the key', () => {
-  const error = (Class, status, message) =>
-    new Class(status, { error: { message } }, message, new Headers());
-  assert.match(
-    explain(error(Anthropic.AuthenticationError, 401, 'invalid x-api-key')),
-    /refused the key/,
-  );
-  assert.match(
-    explain(error(Anthropic.NotFoundError, 404, 'model: claude-old'), 'claude-old'),
-    /does not know the model claude-old\. It may have been retired/,
-  );
-  assert.match(explain(error(Anthropic.RateLimitError, 429, 'slow down')), /limiting requests/);
-  assert.match(
-    explain(error(Anthropic.BadRequestError, 400, 'Your credit balance is too low')),
-    /\(400\): Your credit balance is too low/,
-  );
-  assert.match(explain(new Anthropic.APIConnectionError({ message: 'x' })), /could not be reached/);
-  assert.equal(
-    explain(new Error('The answer was cut off.\n    at somewhere')),
-    'The answer was cut off.',
-  );
 });

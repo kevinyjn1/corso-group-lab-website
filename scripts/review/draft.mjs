@@ -27,10 +27,10 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stringify } from 'yaml';
-import { ask, explain, MODEL } from './ask.mjs';
+import { ask, canSignIn, explain, MODEL } from './ask.mjs';
 import { readEntries } from './lib.mjs';
 
-/** Entries are written as the editor writes them: one line per value, single quotes where quotes are needed. */
+/** Entries are written the way the site's own are: one line per value, single quotes where quotes are needed. */
 const YAML_STYLE = { lineWidth: 0, singleQuote: true };
 
 export const TOPICS = ['video', 'language', 'robotics', 'human', 'health', 'learning'];
@@ -581,7 +581,7 @@ async function writeDraft(folder, { files, report }) {
 /**
  * The whole stage: build the request, ask the model, apply its answer. It never throws for want
  * of a key or of the service: it says in its status what happened, and the review goes on.
- * @returns {Promise<{ drafted: 'yes' | 'none-needed' | 'no-key' | 'failed', reason?: string, model?: string, tokens?: { read: number, written: number }, entries: number }>}
+ * @returns {Promise<{ drafted: 'yes' | 'none-needed' | 'not-connected' | 'failed', reason?: string, model?: string, tokens?: { read: number, written: number }, entries: number }>}
  */
 export async function draft({
   findings,
@@ -589,7 +589,7 @@ export async function draft({
   out,
   guide,
   model = process.env.REVIEW_MODEL || MODEL,
-  hasKey = Boolean(process.env.ANTHROPIC_API_KEY),
+  connected = canSignIn(),
   send = ask,
 }) {
   await rm(out, { recursive: true, force: true });
@@ -601,7 +601,7 @@ export async function draft({
 
   const { prompt, schema, count } = await buildRequest({ findings, content });
   if (count === 0) return finish({ drafted: 'none-needed', entries: 0 });
-  if (!hasKey) return finish({ drafted: 'no-key', entries: 0 });
+  if (!connected) return finish({ drafted: 'not-connected', entries: 0 });
   try {
     const { answer, model: answeredBy, tokens } = await send({ guide, prompt, schema, model });
     const result = await applyAnswer({ answer, findings, content });
@@ -638,7 +638,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     const said = {
       yes: `Drafted ${status.entries} entr${status.entries === 1 ? 'y' : 'ies'} with ${status.model}.`,
       'none-needed': 'Nothing new was found, so the model was not asked.',
-      'no-key': 'No key is set (ANTHROPIC_API_KEY), so nothing was drafted.',
+      'not-connected': 'The review is not connected to the Claude API, so nothing was drafted.',
       failed: `The model was not asked successfully: ${status.reason}`,
     };
     console.log(said[status.drafted]);

@@ -1,0 +1,4 @@
+# Some tool's settings file. The link check must not read addresses from here.
+media:
+  input: https://settings.example.org/not-an-entry
+content: []

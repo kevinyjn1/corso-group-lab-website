@@ -59,7 +59,7 @@ const ROOT = fileURLToPath(new URL('../../', import.meta.url));
  * @param {string} [options.proposal] The folder the drafting stage wrote into.
  * @param {Record<string, any>} options.findings What find.mjs gathered.
  * @param {string} options.out Where to write `files/`, `body.md`, `title.txt` and `kind.txt`.
- * @param {{ drafted: 'yes' | 'none-needed' | 'no-key' | 'failed', reason?: string, model?: string, tokens?: { read: number, written: number } }} [options.status]
+ * @param {{ drafted: 'yes' | 'none-needed' | 'not-connected' | 'failed', reason?: string, model?: string, tokens?: { read: number, written: number } }} [options.status]
  *   What the drafting stage said of itself (its status.json).
  * @param {string} [options.run] The address of the workflow run, for the reader.
  * @param {string} [options.rehearsal] The folder of a rehearsal (see rehearse.mjs). With papers
@@ -240,7 +240,7 @@ async function keepSound({ taken, merged, content, clean, dropped, check }) {
  * The content rules, as a build applies them: sync the site's content from `dir`.
  * @returns {Promise<null | { entry?: string, message: string }>}
  */
-function contentRules(dir) {
+export function contentRules(dir) {
   return new Promise((done) => {
     execFile(
       process.execPath,
@@ -366,7 +366,7 @@ const listed = (lines, max = 40) =>
 
 /** The sections of the proposal, and how many things in them wait on a person. */
 function bodySections({ changes, report, findings, dropped, status, run, rehearsed }) {
-  const drafted = ['yes', 'none-needed', 'no-key', 'failed'].includes(status?.drafted)
+  const drafted = ['yes', 'none-needed', 'not-connected', 'failed'].includes(status?.drafted)
     ? status.drafted
     : 'failed';
   const text = [];
@@ -399,20 +399,20 @@ function bodySections({ changes, report, findings, dropped, status, run, rehears
   }
 
   // Found by the checks but not drafted, because there is no key or the model could not be asked.
-  const undrafted = ['no-key', 'failed'].includes(drafted)
+  const undrafted = ['not-connected', 'failed'].includes(drafted)
     ? [...(papers.found ?? []), ...(media.found ?? [])]
     : [];
   if (undrafted.length > 0) {
     attention += undrafted.length;
     const why =
-      drafted === 'no-key'
-        ? 'No AI key is set for this repository'
+      drafted === 'not-connected'
+        ? 'The review is not connected to the Claude API'
         : 'The AI model could not be asked';
     const lines = undrafted.map(
       (item) => `- ${plain(item.title, 200)} ${link(item.sourceUrl ?? item.url)}`,
     );
     text.push(
-      `## Found, not drafted (${undrafted.length})\n\n${why}, so these were found but no entry was written for them. A person can add them in the editor.\n\n${listed(lines)}`,
+      `## Found, not drafted (${undrafted.length})\n\n${why}, so these were found but no entry was written for them. A person can add them: open an issue that asks for it, in plain words.\n\n${listed(lines)}`,
     );
   }
   if (report.undecided.length > 0) {
@@ -523,8 +523,8 @@ function bodySections({ changes, report, findings, dropped, status, run, rehears
     {
       yes: `- Drafting: an AI model (${plain(status?.model ?? 'not named', 60)}) chose the research areas, matched each venue to the site's own name for it, judged which items are about the lab, and wrote the one-sentence summaries. It was given this month's findings and had no tools: it cannot open a web page, read a file, or run anything. Every fact in an entry (title, authors, date, links) was copied from the source by a script, not by the model.${spent}`,
       'none-needed': '- Drafting: nothing new was found, so no AI model was asked this month.',
-      'no-key':
-        '- Drafting: no AI key is set for this repository (the secret `ANTHROPIC_API_KEY`), so no entries were drafted.',
+      'not-connected':
+        '- Drafting: the review is not connected to the Claude API (the repository variables `ANTHROPIC_FEDERATION_RULE_ID` and `ANTHROPIC_ORGANIZATION_ID` are not set), so no entries were drafted. The guide in this repository says how to connect it.',
       failed: `- Drafting: the AI model could not be asked, so no entries were drafted. ${plain(status?.reason ?? 'No reason was recorded.', 300)}`,
     }[drafted],
   );
@@ -544,7 +544,7 @@ function bodySections({ changes, report, findings, dropped, status, run, rehears
   text.push(
     changes.length > 0
       ? '## To accept\n\nOpen "Files changed", read each entry against its source, and correct what is wrong with the pencil on that file. Then press **Merge pull request**: the site publishes itself within about three minutes. To decline, close the pull request. Nothing is published either way until then.'
-      : '## What to do\n\nNothing here changes the site. Fix what is worth fixing in the editor, then close this issue.',
+      : '## What to do\n\nNothing here changes the site. To fix something, open an issue that says what to change, in plain words, or edit the entry on GitHub. Then close this issue.',
   );
   return { text, attention };
 }

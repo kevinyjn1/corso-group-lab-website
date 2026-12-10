@@ -1,0 +1,50 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<feed xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:arxiv="http://arxiv.org/schemas/atom" xmlns="http://www.w3.org/2005/Atom">
+  <id>https://arxiv.org/api/l+w1VbSmuDDkOQrpt0BOynIwi7o</id>
+  <title>arXiv Query: search_query=&amp;id_list=2611.19559,cs/0501001,2611.99999&amp;start=0&amp;max_results=3</title>
+  <updated>2026-12-10T22:04:00Z</updated>
+  <link href="https://arxiv.org/api/query?search_query=&amp;start=0&amp;max_results=3&amp;id_list=2611.19559,cs/0501001,2611.99999" type="application/atom+xml"/>
+  <opensearch:itemsPerPage>3</opensearch:itemsPerPage>
+  <opensearch:totalResults>2</opensearch:totalResults>
+  <opensearch:startIndex>0</opensearch:startIndex>
+  <entry>
+    <id>http://arxiv.org/abs/2611.19559v1</id>
+    <title>ResWAM: Learning What Changes, Not What Stays, for World-Action Models</title>
+    <updated>2026-11-14T18:42:57Z</updated>
+    <link href="https://arxiv.org/abs/2611.19559v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2611.19559v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>World-action models (WAMs) augment vision-language-action policies (VLAs) with future prediction so that the policy can anticipate how its actions will affect the physical world. Existing WAMs supervise complete future observations. However, observations typically change little over an action chunk, so the future loss is dominated by copying static background content rather than learning task-relevant robot and object motion, limiting policy learning. Moreover, existing WAMs rely on large video generation models or separate world models, incurring heavy training and inference compute that hinders closed-loop deployment. To improve policy performance, we propose visual residual learning, supervising only the feature change from the current frame to the future frame in a frozen DINOv3 space. Compared with complete future features, this residual learning target yields a higher feature rank with richer and more diverse representations of scene changes, and spatially concentrates on the robot arm and manipulated objects rather than the background. To further improve computational efficiency, we present ResWAM, a residual world-action model with 2.3B parameters in total, including a lightweight 0.5B dual-branch DiT that jointly trains an action branch and a residual branch via conditional flow matching. Without robot pretraining (i.e., pretraining on external robot action trajectories beyond the benchmark demonstrations), ResWAM achieves top average success rates on LIBERO-Plus (81.1%), RoboTwin 2.0 (93.8%), and RoboDojo (9.40% success, 13.41 score) at the lowest training (2.7-4.0 TFLOPs) and inference compute (1.0-1.4 TFLOPs), and leads real-robot Open, Put, and Stack (80.0% average, +10.0% over $π_{0.5}$) at 92.7 ms latency.</summary>
+    <category term="cs.RO" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-11-14T18:42:57Z</published>
+    <arxiv:primary_category term="cs.RO"/>
+    <author>
+      <name>Chongyu Fan</name>
+    </author>
+    <author>
+      <name>Gaowen Liu</name>
+    </author>
+    <author>
+      <name>Ramana Rao Kompella</name>
+    </author>
+    <author>
+      <name>Jason Corso</name>
+    </author>
+    <author>
+      <name>Sijia Liu</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/cs/0501001v1</id>
+    <title>A Survey of Distributed Intrusion Detection Approaches</title>
+    <updated>2005-01-01T03:14:14Z</updated>
+    <link href="https://arxiv.org/abs/cs/0501001v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/cs/0501001v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>  Distributed intrustion detection systems detect attacks on computer systems by analyzing data aggregated from distributed sources. The distributed nature of the data sources allows patterns in the data to be seen that might not be detectable if each of the sources were examined individually. This paper describes the various approaches that have been developed to share and analyze data in such systems, and discusses some issues that must be addressed before fully decentralized distributed intrusion detection systems can be made viable.</summary>
+    <category term="cs.CR" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2005-01-01T03:14:14Z</published>
+    <arxiv:primary_category term="cs.CR"/>
+    <author>
+      <name>Michael Treaster</name>
+    </author>
+  </entry>
+</feed>

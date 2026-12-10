@@ -262,7 +262,7 @@ function readSettings(sources) {
 
 /**
  * Every outside address in the content, with the entries that use it. Only the entries in the
- * content's own folders are read: not the editing tool's settings, the README, or anything else.
+ * content's own folders are read: not a tool's settings file, the README, or anything else.
  * @param {string} content
  * @param {string[]} notes A sentence is added for each folder that cannot be read.
  * @returns {Promise<Map<string, string[]>>} From each address to the files it appears in.

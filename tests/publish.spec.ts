@@ -151,7 +151,7 @@ test('every address on every page is an ordinary one: the site, the web, or mail
 });
 
 test('every video shown as a card has its picture and can be played', async ({ page }) => {
-  // A video the site has no thumbnail for (one just added through the editor, say) is listed as
+  // A video the site has no thumbnail for (one just added to the content, say) is listed as
   // an ordinary row with a link. A card with no picture would leave a hole in its row.
   for (const path of ['/media/', '/vigil/']) {
     await page.goto(at(path));

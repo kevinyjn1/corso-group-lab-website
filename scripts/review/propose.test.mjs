@@ -232,7 +232,7 @@ test('more than a month of entries is cut off', async (t) => {
   assert.match(result.dropped[0].reason, /left for next time/);
 });
 
-test('with no AI key, what was found is listed for a person, as an issue', async (t) => {
+test('when not connected to the model, what was found is listed for a person, as an issue', async (t) => {
   const { content, out } = await workspace(t);
   const found = {
     ...findings,
@@ -245,15 +245,18 @@ test('with no AI key, what was found is listed for a person, as an issue', async
     content,
     findings: found,
     out,
-    status: { drafted: 'no-key' },
+    status: { drafted: 'not-connected' },
     check: passes,
   });
   assert.equal(result.kind, 'issue');
   assert.deepEqual(result.changes, []);
   assert.equal(result.title, 'Monthly review, December 2026: nothing to add, 3 things to look at');
-  assert.match(result.body, /No AI key is set for this repository/);
+  assert.match(result.body, /The review is not connected to the Claude API, so these were found/);
   assert.match(result.body, /A paper nobody drafted \[openalex\.org\]/);
-  assert.match(result.body, /the secret `ANTHROPIC_API_KEY`\), so no entries were drafted/);
+  assert.match(
+    result.body,
+    /`ANTHROPIC_ORGANIZATION_ID` are not set\), so no entries were drafted/,
+  );
   assert.match(result.body, /Nothing here changes the site/);
 });
 

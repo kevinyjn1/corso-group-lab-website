@@ -50,7 +50,7 @@ test('the sample content passes, and the clean copy is the same content', async 
 test('anything outside the known folders is left behind, not copied and not run', async (t) => {
   const { incoming, out } = await workspace(t);
   await writeFile(join(incoming, 'README.md'), '# notes');
-  await writeFile(join(incoming, '.pages.yml'), 'content: []');
+  await writeFile(join(incoming, '.tool.yml'), 'content: []');
   await writeFile(join(incoming, 'package.json'), '{"scripts":{"postinstall":"echo owned"}}');
   await mkdir(join(incoming, '.github', 'workflows'), { recursive: true });
   await writeFile(join(incoming, '.github', 'workflows', 'evil.yml'), 'on: push');
@@ -98,7 +98,7 @@ test('file names are lower-case letters, digits, and hyphens, ending in .yaml', 
   const { problems } = await gate(incoming, out);
   assert.equal(problems.length, bad.length, problems.join('\n'));
   for (const problem of problems) assert.match(problem, /a file name may use only/);
-  // The message offers the name the editor probably meant.
+  // The message offers the name the writer probably meant.
   assert.ok(problems.some((problem) => problem.includes('"jane-doe.yaml"')));
 });
 

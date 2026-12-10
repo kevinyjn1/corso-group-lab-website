@@ -2,14 +2,14 @@
  * The content gate: the check every change to the site's content passes before it is published.
  *
  * The content (one small YAML file per paper, person, talk, and so on) is kept in its own
- * repository and edited by people who are not programmers, through an outside editing tool.
- * Nothing in that repository is trusted. This script, which lives with the site's code, reads the
+ * repository, where it is changed by people who are not programmers and by workflows that draft
+ * entries with an AI model. Nothing in that repository is trusted. This script, which lives with the site's code, reads the
  * incoming content, takes only what it recognizes, and writes a clean copy for the build to use.
  * It never runs anything it reads.
  *
  * What it lets through:
- * - files in the folders named below, and nothing else (a README, the editing tool's own
- *   settings, or anything unexpected is left behind);
+ * - files in the folders named below, and nothing else (a README, a tool's settings file, or
+ *   anything unexpected is left behind);
  * - plain files only: no links to other places on the disk, no folders inside an entry folder;
  * - names made of lower-case letters, digits, and hyphens, ending in `.yaml`;
  * - YAML that is one entry (a set of named fields), of a sane size, with no tricks that expand
@@ -179,7 +179,7 @@ function entryProblem(text) {
   return null;
 }
 
-/** A name the editor could have meant: lower case, with hyphens for everything else. */
+/** A name the writer could have meant: lower case, with hyphens for everything else. */
 function suggest(name) {
   const stem = name
     .replace(/\.[^.]*$/, '')
