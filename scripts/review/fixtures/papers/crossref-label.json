@@ -1,0 +1,148 @@
+{
+  "status": "ok",
+  "message-type": "work",
+  "message-version": "1.0.0",
+  "message": {
+    "DOI": "10.1007/978-3-032-37577-3_3",
+    "type": "book-chapter",
+    "title": ["The Label Imitation Game:Turing Test Network for Zero-Shot Pseudo-Label Pruning"],
+    "container-title": ["Lecture Notes in Computer Science", "Computer Vision – ECCV 2026"],
+    "short-container-title": [],
+    "publisher": "Springer Nature Switzerland",
+    "publisher-location": "Cham",
+    "ISBN": ["9783032375766", "9783032375773"],
+    "ISSN": ["0302-9743", "1611-3349"],
+    "page": "37-55",
+    "issued": {
+      "date-parts": [[2026]]
+    },
+    "published-online": {
+      "date-parts": [[2026, 9, 10]]
+    },
+    "assertion": [
+      {
+        "value": "10 September 2026",
+        "order": 1,
+        "name": "first_online",
+        "label": "First Online",
+        "group": {
+          "name": "ChapterHistory",
+          "label": "Chapter History"
+        }
+      },
+      {
+        "value": "ECCV",
+        "order": 1,
+        "name": "conference_acronym",
+        "label": "Conference Acronym",
+        "group": {
+          "name": "ConferenceInfo",
+          "label": "Conference Information"
+        }
+      },
+      {
+        "value": "European Conference on Computer Vision",
+        "order": 2,
+        "name": "conference_name",
+        "label": "Conference Name",
+        "group": {
+          "name": "ConferenceInfo",
+          "label": "Conference Information"
+        }
+      },
+      {
+        "value": "Malmö",
+        "order": 3,
+        "name": "conference_city",
+        "label": "Conference City",
+        "group": {
+          "name": "ConferenceInfo",
+          "label": "Conference Information"
+        }
+      },
+      {
+        "value": "Sweden",
+        "order": 4,
+        "name": "conference_country",
+        "label": "Conference Country",
+        "group": {
+          "name": "ConferenceInfo",
+          "label": "Conference Information"
+        }
+      },
+      {
+        "value": "2026",
+        "order": 5,
+        "name": "conference_year",
+        "label": "Conference Year",
+        "group": {
+          "name": "ConferenceInfo",
+          "label": "Conference Information"
+        }
+      },
+      {
+        "value": "8 September 2026",
+        "order": 7,
+        "name": "conference_start_date",
+        "label": "Conference Start Date",
+        "group": {
+          "name": "ConferenceInfo",
+          "label": "Conference Information"
+        }
+      },
+      {
+        "value": "12 September 2026",
+        "order": 8,
+        "name": "conference_end_date",
+        "label": "Conference End Date",
+        "group": {
+          "name": "ConferenceInfo",
+          "label": "Conference Information"
+        }
+      },
+      {
+        "value": "19",
+        "order": 9,
+        "name": "conference_number",
+        "label": "Conference Number",
+        "group": {
+          "name": "ConferenceInfo",
+          "label": "Conference Information"
+        }
+      },
+      {
+        "value": "eccv2026",
+        "order": 10,
+        "name": "conference_id",
+        "label": "Conference ID",
+        "group": {
+          "name": "ConferenceInfo",
+          "label": "Conference Information"
+        }
+      },
+      {
+        "value": "https://eccv.ecva.net/",
+        "order": 11,
+        "name": "conference_url",
+        "label": "Conference URL",
+        "group": {
+          "name": "ConferenceInfo",
+          "label": "Conference Information"
+        }
+      }
+    ],
+    "author": [
+      {
+        "given": "Brent A.",
+        "family": "Griffin",
+        "sequence": "first"
+      },
+      {
+        "given": "Jason J.",
+        "family": "Corso",
+        "sequence": "additional"
+      }
+    ],
+    "URL": "https://doi.org/10.1007/978-3-032-37577-3_3"
+  }
+}

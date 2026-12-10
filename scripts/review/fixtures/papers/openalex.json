@@ -1,0 +1,686 @@
+{
+  "meta": {
+    "count": 5,
+    "db_response_time_ms": 117,
+    "page": 1,
+    "per_page": 100
+  },
+  "results": [
+    {
+      "id": "https://openalex.org/W7235774163",
+      "doi": "https://doi.org/10.48550/arxiv.2611.19559",
+      "title": "ResWAM: Learning What Changes, Not What Stays, for World-Action Models",
+      "publication_date": "2026-11-14",
+      "type": "preprint",
+      "authorships": [
+        {
+          "author_position": "first",
+          "author": {
+            "id": "https://openalex.org/A5162530753",
+            "display_name": "Chongyu Fan",
+            "orcid": null
+          },
+          "is_corresponding": false,
+          "raw_author_name": "Fan, Chongyu"
+        },
+        {
+          "author_position": "middle",
+          "author": {
+            "id": "https://openalex.org/A5162598054",
+            "display_name": "Gaowen Liu",
+            "orcid": null
+          },
+          "is_corresponding": false,
+          "raw_author_name": "Liu, Gaowen"
+        },
+        {
+          "author_position": "middle",
+          "author": {
+            "id": "https://openalex.org/A5071146373",
+            "display_name": "Ramana Rao Kompella",
+            "orcid": "https://orcid.org/0000-0002-7559-8997"
+          },
+          "is_corresponding": false,
+          "raw_author_name": "Kompella, Ramana Rao"
+        },
+        {
+          "author_position": "middle",
+          "author": {
+            "id": "https://openalex.org/A5079301873",
+            "display_name": "Jason J. Corso",
+            "orcid": "https://orcid.org/0000-0001-6454-9594"
+          },
+          "is_corresponding": false,
+          "raw_author_name": "Corso, Jason"
+        },
+        {
+          "author_position": "last",
+          "author": {
+            "id": "https://openalex.org/A5162453736",
+            "display_name": "Sijia Liu",
+            "orcid": null
+          },
+          "is_corresponding": false,
+          "raw_author_name": "Liu, Sijia"
+        }
+      ],
+      "primary_location": {
+        "id": "pmh:oai:arXiv.org:2611.19559",
+        "doi": "https://doi.org/10.48550/arxiv.2611.19559",
+        "is_oa": true,
+        "landing_page_url": "https://arxiv.org/abs/2611.19559",
+        "pdf_url": "https://arxiv.org/pdf/2611.19559",
+        "source": {
+          "id": "https://openalex.org/S4306400194",
+          "display_name": "arXiv",
+          "issn_l": "2331-8422",
+          "host_organization_name": "arXiv",
+          "type": "repository"
+        },
+        "version": "submittedVersion",
+        "raw_source_name": null,
+        "raw_type": "text"
+      },
+      "locations": [
+        {
+          "id": "pmh:oai:arXiv.org:2611.19559",
+          "doi": "https://doi.org/10.48550/arxiv.2611.19559",
+          "is_oa": true,
+          "landing_page_url": "https://arxiv.org/abs/2611.19559",
+          "pdf_url": "https://arxiv.org/pdf/2611.19559",
+          "source": {
+            "id": "https://openalex.org/S4306400194",
+            "display_name": "arXiv",
+            "issn_l": "2331-8422",
+            "host_organization_name": "arXiv",
+            "type": "repository"
+          },
+          "version": "submittedVersion",
+          "raw_source_name": null,
+          "raw_type": "text"
+        }
+      ],
+      "ids": {
+        "openalex": "https://openalex.org/W7235774163",
+        "doi": "https://doi.org/10.48550/arxiv.2611.19559",
+        "arxiv": "https://arxiv.org/abs/2611.19559"
+      },
+      "abstract_inverted_index": {
+        "World-action": [0],
+        "models": [1],
+        "(WAMs)": [2],
+        "augment": [3],
+        "vision-language-action": [4],
+        "policies": [5],
+        "(VLAs)": [6],
+        "with": [7],
+        "future": [8, 28, 41],
+        "prediction": [9],
+        "so": [10, 39],
+        "that": [11],
+        "the": [12, 21, 40],
+        "policy": [13],
+        "can": [14],
+        "anticipate": [15],
+        "how": [16],
+        "its": [17],
+        "actions": [18],
+        "will": [19],
+        "affect": [20],
+        "physical": [22],
+        "world.": [23],
+        "Existing": [24],
+        "WAMs": [25],
+        "supervise": [26],
+        "complete": [27],
+        "observations.": [29],
+        "However,": [30],
+        "observations": [31],
+        "typically": [32],
+        "change": [33],
+        "little": [34],
+        "over": [35],
+        "an": [36],
+        "action": [37],
+        "chunk,": [38],
+        "loss": [42],
+        "is": [43],
+        "dominated": [44]
+      }
+    },
+    {
+      "id": "https://openalex.org/W7172541928",
+      "doi": "https://doi.org/10.1007/978-3-032-37135-5_20",
+      "title": "Attention Is Case-Sensitive",
+      "publication_date": "2026-10-01",
+      "type": "conference-paper",
+      "authorships": [
+        {
+          "author_position": "first",
+          "author": {
+            "id": "https://openalex.org/A5096521945",
+            "display_name": "Maximilian Dillitzer",
+            "orcid": null
+          },
+          "is_corresponding": true,
+          "raw_author_name": "Maximilian Dillitzer"
+        },
+        {
+          "author_position": "middle",
+          "author": {
+            "id": "https://openalex.org/A5104242957",
+            "display_name": "Tin Stribor Sohn",
+            "orcid": "https://orcid.org/0009-0003-4228-3205"
+          },
+          "is_corresponding": false,
+          "raw_author_name": "Tin Stribor Sohn"
+        },
+        {
+          "author_position": "middle",
+          "author": {
+            "id": "https://openalex.org/A5079301873",
+            "display_name": "Jason J. Corso",
+            "orcid": "https://orcid.org/0000-0001-6454-9594"
+          },
+          "is_corresponding": false,
+          "raw_author_name": "Jason Corso"
+        },
+        {
+          "author_position": "last",
+          "author": {
+            "id": "https://openalex.org/A5102082779",
+            "display_name": "Michael Auerbach",
+            "orcid": null
+          },
+          "is_corresponding": false,
+          "raw_author_name": "Michael Auerbach"
+        }
+      ],
+      "primary_location": {
+        "id": "doi:10.1007/978-3-032-37135-5_20",
+        "doi": "https://doi.org/10.1007/978-3-032-37135-5_20",
+        "is_oa": false,
+        "landing_page_url": "https://doi.org/10.1007/978-3-032-37135-5_20",
+        "pdf_url": null,
+        "source": {
+          "id": "https://openalex.org/S106296714",
+          "display_name": "Lecture notes in computer science",
+          "issn_l": "0302-9743",
+          "host_organization_name": "Springer Science+Business Media",
+          "type": "book series"
+        },
+        "version": "publishedVersion",
+        "raw_source_name": "Lecture Notes in Computer Science",
+        "raw_type": "book-chapter"
+      },
+      "locations": [
+        {
+          "id": "doi:10.1007/978-3-032-37135-5_20",
+          "doi": "https://doi.org/10.1007/978-3-032-37135-5_20",
+          "is_oa": false,
+          "landing_page_url": "https://doi.org/10.1007/978-3-032-37135-5_20",
+          "pdf_url": null,
+          "source": {
+            "id": "https://openalex.org/S106296714",
+            "display_name": "Lecture notes in computer science",
+            "issn_l": "0302-9743",
+            "host_organization_name": "Springer Science+Business Media",
+            "type": "book series"
+          },
+          "version": "publishedVersion",
+          "raw_source_name": "Lecture Notes in Computer Science",
+          "raw_type": "book-chapter"
+        },
+        {
+          "id": "pmh:oai:arXiv.org:2608.03711",
+          "doi": "https://doi.org/10.48550/arxiv.2608.03711",
+          "is_oa": true,
+          "landing_page_url": "https://arxiv.org/abs/2608.03711",
+          "pdf_url": "https://arxiv.org/pdf/2608.03711",
+          "source": {
+            "id": "https://openalex.org/S4306400194",
+            "display_name": "arXiv",
+            "issn_l": "2331-8422",
+            "host_organization_name": "arXiv",
+            "type": "repository"
+          },
+          "version": "submittedVersion",
+          "raw_source_name": null,
+          "raw_type": "text"
+        }
+      ],
+      "ids": {
+        "openalex": "https://openalex.org/W7172541928",
+        "doi": "https://doi.org/10.1007/978-3-032-37135-5_20",
+        "arxiv": "https://arxiv.org/abs/2608.03711"
+      },
+      "abstract_inverted_index": null
+    },
+    {
+      "id": "https://openalex.org/W7166841227",
+      "doi": "https://doi.org/10.1007/978-3-032-37577-3_3",
+      "title": "The Label Imitation Game:Turing Test Network for Zero-Shot Pseudo-Label Pruning",
+      "publication_date": "2026-09-10",
+      "type": "conference-paper",
+      "authorships": [
+        {
+          "author_position": "first",
+          "author": {
+            "id": "https://openalex.org/A5000471874",
+            "display_name": "Brent Griffin",
+            "orcid": null
+          },
+          "is_corresponding": true,
+          "raw_author_name": "Brent A. Griffin"
+        },
+        {
+          "author_position": "last",
+          "author": {
+            "id": "https://openalex.org/A5079301873",
+            "display_name": "Jason J. Corso",
+            "orcid": "https://orcid.org/0000-0001-6454-9594"
+          },
+          "is_corresponding": false,
+          "raw_author_name": "Jason J. Corso"
+        }
+      ],
+      "primary_location": {
+        "id": "doi:10.1007/978-3-032-37577-3_3",
+        "doi": "https://doi.org/10.1007/978-3-032-37577-3_3",
+        "is_oa": false,
+        "landing_page_url": "https://doi.org/10.1007/978-3-032-37577-3_3",
+        "pdf_url": null,
+        "source": {
+          "id": "https://openalex.org/S106296714",
+          "display_name": "Lecture notes in computer science",
+          "issn_l": "0302-9743",
+          "host_organization_name": "Springer Science+Business Media",
+          "type": "book series"
+        },
+        "version": "publishedVersion",
+        "raw_source_name": "Lecture Notes in Computer Science",
+        "raw_type": "book-chapter"
+      },
+      "locations": [
+        {
+          "id": "doi:10.1007/978-3-032-37577-3_3",
+          "doi": "https://doi.org/10.1007/978-3-032-37577-3_3",
+          "is_oa": false,
+          "landing_page_url": "https://doi.org/10.1007/978-3-032-37577-3_3",
+          "pdf_url": null,
+          "source": {
+            "id": "https://openalex.org/S106296714",
+            "display_name": "Lecture notes in computer science",
+            "issn_l": "0302-9743",
+            "host_organization_name": "Springer Science+Business Media",
+            "type": "book series"
+          },
+          "version": "publishedVersion",
+          "raw_source_name": "Lecture Notes in Computer Science",
+          "raw_type": "book-chapter"
+        },
+        {
+          "id": "pmh:oai:arXiv.org:2606.30875",
+          "doi": "https://doi.org/10.48550/arxiv.2606.30875",
+          "is_oa": true,
+          "landing_page_url": "https://arxiv.org/abs/2606.30875",
+          "pdf_url": "https://arxiv.org/pdf/2606.30875",
+          "source": {
+            "id": "https://openalex.org/S4306400194",
+            "display_name": "arXiv",
+            "issn_l": "2331-8422",
+            "host_organization_name": "arXiv",
+            "type": "repository"
+          },
+          "version": "submittedVersion",
+          "raw_source_name": null,
+          "raw_type": "text"
+        }
+      ],
+      "ids": {
+        "openalex": "https://openalex.org/W7166841227",
+        "doi": "https://doi.org/10.1007/978-3-032-37577-3_3",
+        "arxiv": "https://arxiv.org/abs/2606.30875"
+      },
+      "abstract_inverted_index": null
+    },
+    {
+      "id": "https://openalex.org/W4417530374",
+      "doi": "https://doi.org/10.1007/978-3-032-37044-0_16",
+      "title": "SNOW: Spatio-Temporal Scene Understanding with World Knowledge for Open-World Embodied Reasoning",
+      "publication_date": "2026-09-09",
+      "type": "conference-paper",
+      "authorships": [
+        {
+          "author_position": "first",
+          "author": {
+            "id": "https://openalex.org/A5104242957",
+            "display_name": "Tin Stribor Sohn",
+            "orcid": "https://orcid.org/0009-0003-4228-3205"
+          },
+          "is_corresponding": true,
+          "raw_author_name": "Tin Stribor Sohn"
+        },
+        {
+          "author_position": "middle",
+          "author": {
+            "id": "https://openalex.org/A5096521945",
+            "display_name": "Maximilian Dillitzer",
+            "orcid": null
+          },
+          "is_corresponding": false,
+          "raw_author_name": "Maximilian Dillitzer"
+        },
+        {
+          "author_position": "middle",
+          "author": {
+            "id": "https://openalex.org/A5079301873",
+            "display_name": "Jason J. Corso",
+            "orcid": "https://orcid.org/0000-0001-6454-9594"
+          },
+          "is_corresponding": false,
+          "raw_author_name": "Jason Corso"
+        },
+        {
+          "author_position": "middle",
+          "author": {
+            "id": "https://openalex.org/A5070241178",
+            "display_name": "Johannes Bach",
+            "orcid": null
+          },
+          "is_corresponding": false,
+          "raw_author_name": "Johannes Bach"
+        },
+        {
+          "author_position": "last",
+          "author": {
+            "id": "https://openalex.org/A5080457302",
+            "display_name": "Eric Sax",
+            "orcid": "https://orcid.org/0000-0003-2567-2340"
+          },
+          "is_corresponding": false,
+          "raw_author_name": "Eric Sax"
+        }
+      ],
+      "primary_location": {
+        "id": "doi:10.1007/978-3-032-37044-0_16",
+        "doi": "https://doi.org/10.1007/978-3-032-37044-0_16",
+        "is_oa": false,
+        "landing_page_url": "https://doi.org/10.1007/978-3-032-37044-0_16",
+        "pdf_url": null,
+        "source": {
+          "id": "https://openalex.org/S106296714",
+          "display_name": "Lecture notes in computer science",
+          "issn_l": "0302-9743",
+          "host_organization_name": "Springer Science+Business Media",
+          "type": "book series"
+        },
+        "version": "publishedVersion",
+        "raw_source_name": "Lecture Notes in Computer Science",
+        "raw_type": "book-chapter"
+      },
+      "locations": [
+        {
+          "id": "doi:10.1007/978-3-032-37044-0_16",
+          "doi": "https://doi.org/10.1007/978-3-032-37044-0_16",
+          "is_oa": false,
+          "landing_page_url": "https://doi.org/10.1007/978-3-032-37044-0_16",
+          "pdf_url": null,
+          "source": {
+            "id": "https://openalex.org/S106296714",
+            "display_name": "Lecture notes in computer science",
+            "issn_l": "0302-9743",
+            "host_organization_name": "Springer Science+Business Media",
+            "type": "book series"
+          },
+          "version": "publishedVersion",
+          "raw_source_name": "Lecture Notes in Computer Science",
+          "raw_type": "book-chapter"
+        },
+        {
+          "id": "pmh:oai:arXiv.org:2512.16461",
+          "doi": "https://doi.org/10.48550/arxiv.2512.16461",
+          "is_oa": true,
+          "landing_page_url": "http://arxiv.org/abs/2512.16461",
+          "pdf_url": "https://arxiv.org/pdf/2512.16461",
+          "source": {
+            "id": "https://openalex.org/S4306400194",
+            "display_name": "arXiv",
+            "issn_l": "2331-8422",
+            "host_organization_name": "arXiv",
+            "type": "repository"
+          },
+          "version": "submittedVersion",
+          "raw_source_name": null,
+          "raw_type": "text"
+        }
+      ],
+      "ids": {
+        "openalex": "https://openalex.org/W4417530374",
+        "doi": "https://doi.org/10.1007/978-3-032-37044-0_16",
+        "arxiv": "https://arxiv.org/abs/2512.16461"
+      },
+      "abstract_inverted_index": null
+    },
+    {
+      "id": "https://openalex.org/W7161890907",
+      "doi": "https://doi.org/10.1109/isbi61048.2026.11515776",
+      "title": "Follow Your Heart: Landmark-Guided Transducer Pose Scoring for Point-of-Care Echocardiography",
+      "publication_date": "2026-04-08",
+      "type": "conference-paper",
+      "authorships": [
+        {
+          "author_position": "first",
+          "author": {
+            "id": "https://openalex.org/A5122771804",
+            "display_name": "Zaiyang Guo",
+            "orcid": null
+          },
+          "is_corresponding": false,
+          "raw_author_name": "Zaiyang Guo"
+        },
+        {
+          "author_position": "middle",
+          "author": {
+            "id": "https://openalex.org/A5114514526",
+            "display_name": "Jinmao Dong",
+            "orcid": "https://orcid.org/0009-0001-7752-2742"
+          },
+          "is_corresponding": false,
+          "raw_author_name": "Jessie N. Dong"
+        },
+        {
+          "author_position": "middle",
+          "author": {
+            "id": "https://openalex.org/A5115647460",
+            "display_name": "Filippos Bellos",
+            "orcid": null
+          },
+          "is_corresponding": false,
+          "raw_author_name": "Filippos Bellos"
+        },
+        {
+          "author_position": "middle",
+          "author": {
+            "id": "https://openalex.org/A5033686761",
+            "display_name": "Jilei Hao",
+            "orcid": null
+          },
+          "is_corresponding": false,
+          "raw_author_name": "Jilei Hao"
+        },
+        {
+          "author_position": "middle",
+          "author": {
+            "id": "https://openalex.org/A5073645039",
+            "display_name": "Emily J. MacKay",
+            "orcid": "https://orcid.org/0000-0001-9865-419X"
+          },
+          "is_corresponding": false,
+          "raw_author_name": "Emily J. MacKay"
+        },
+        {
+          "author_position": "middle",
+          "author": {
+            "id": "https://openalex.org/A5124110850",
+            "display_name": "Trevor J. Chan",
+            "orcid": "https://orcid.org/0000-0003-2327-5050"
+          },
+          "is_corresponding": false,
+          "raw_author_name": "Trevor Chan"
+        },
+        {
+          "author_position": "middle",
+          "author": {
+            "id": "https://openalex.org/A5114596868",
+            "display_name": "Shir Goldfinger",
+            "orcid": "https://orcid.org/0009-0007-6347-5272"
+          },
+          "is_corresponding": false,
+          "raw_author_name": "Shir Goldfinger"
+        },
+        {
+          "author_position": "middle",
+          "author": {
+            "id": "https://openalex.org/A5153530562",
+            "display_name": "Sethu Reddy",
+            "orcid": null
+          },
+          "is_corresponding": false,
+          "raw_author_name": "Sethu Reddy"
+        },
+        {
+          "author_position": "middle",
+          "author": {
+            "id": "https://openalex.org/A5136554992",
+            "display_name": "Steven Vance",
+            "orcid": null
+          },
+          "is_corresponding": false,
+          "raw_author_name": "Steven Vance"
+        },
+        {
+          "author_position": "middle",
+          "author": {
+            "id": "https://openalex.org/A5079301873",
+            "display_name": "Jason J. Corso",
+            "orcid": "https://orcid.org/0000-0001-6454-9594"
+          },
+          "is_corresponding": false,
+          "raw_author_name": "Jason J. Corso"
+        },
+        {
+          "author_position": "last",
+          "author": {
+            "id": "https://openalex.org/A5073734860",
+            "display_name": "Alison M. Pouch",
+            "orcid": "https://orcid.org/0000-0001-8854-5301"
+          },
+          "is_corresponding": false,
+          "raw_author_name": "Alison M. Pouch"
+        }
+      ],
+      "primary_location": {
+        "id": "doi:10.1109/isbi61048.2026.11515776",
+        "doi": "https://doi.org/10.1109/isbi61048.2026.11515776",
+        "is_oa": false,
+        "landing_page_url": "https://doi.org/10.1109/isbi61048.2026.11515776",
+        "pdf_url": null,
+        "source": {
+          "id": "https://openalex.org/S4363605129",
+          "display_name": "IEEE International Symposium on Biomedical Imaging (ISBI)",
+          "issn_l": null,
+          "host_organization_name": "Institute of Electrical and Electronics Engineers",
+          "type": "conference"
+        },
+        "version": "publishedVersion",
+        "raw_source_name": "2026 IEEE 23rd International Symposium on Biomedical Imaging (ISBI)",
+        "raw_type": "proceedings-article"
+      },
+      "locations": [
+        {
+          "id": "doi:10.1109/isbi61048.2026.11515776",
+          "doi": "https://doi.org/10.1109/isbi61048.2026.11515776",
+          "is_oa": false,
+          "landing_page_url": "https://doi.org/10.1109/isbi61048.2026.11515776",
+          "pdf_url": null,
+          "source": {
+            "id": "https://openalex.org/S4363605129",
+            "display_name": "IEEE International Symposium on Biomedical Imaging (ISBI)",
+            "issn_l": null,
+            "host_organization_name": "Institute of Electrical and Electronics Engineers",
+            "type": "conference"
+          },
+          "version": "publishedVersion",
+          "raw_source_name": "2026 IEEE 23rd International Symposium on Biomedical Imaging (ISBI)",
+          "raw_type": "proceedings-article"
+        },
+        {
+          "id": "pmh:oai:arXiv.org:2603.27143",
+          "doi": "https://doi.org/10.48550/arxiv.2603.27143",
+          "is_oa": true,
+          "landing_page_url": "http://arxiv.org/abs/2603.27143",
+          "pdf_url": "https://arxiv.org/pdf/2603.27143",
+          "source": {
+            "id": "https://openalex.org/S4306400194",
+            "display_name": "arXiv",
+            "issn_l": "2331-8422",
+            "host_organization_name": "arXiv",
+            "type": "repository"
+          },
+          "version": "submittedVersion",
+          "raw_source_name": null,
+          "raw_type": "text"
+        }
+      ],
+      "ids": {
+        "openalex": "https://openalex.org/W7161890907",
+        "doi": "https://doi.org/10.1109/isbi61048.2026.11515776",
+        "arxiv": "https://arxiv.org/abs/2603.27143"
+      },
+      "abstract_inverted_index": {
+        "Point-of-care": [0],
+        "transthoracic": [1],
+        "echocardiography": [2],
+        "(TTE)": [3],
+        "makes": [4],
+        "it": [5],
+        "possible": [6],
+        "to": [7, 35],
+        "assess": [8],
+        "a": [9],
+        "patient's": [10],
+        "cardiac": [11],
+        "function": [12],
+        "in": [13, 20],
+        "almost": [14],
+        "any": [15],
+        "setting.": [16],
+        "A": [17],
+        "critical": [18],
+        "step": [19],
+        "the": [21, 27],
+        "TTE": [22],
+        "exam": [23],
+        "is": [24, 33],
+        "acquisition": [25],
+        "of": [26],
+        "apical": [28],
+        "4-chamber": [29],
+        "(A4CH)": [30],
+        "view,": [31],
+        "which": [32],
+        "used": [34],
+        "evaluate": [36],
+        "clinically": [37],
+        "impactful": [38],
+        "measurements": [39],
+        "such": [40],
+        "as": [41],
+        "left": [42],
+        "ventricular": [43],
+        "ejection": [44]
+      }
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "perHost": 2,
+  "concurrency": 12,
+  "timeoutSeconds": 20,
+  "minutes": 6,
+  "maxRedirects": 10,
+  "ignoreHosts": ["linkedin.com", "www.linkedin.com", "medium.com", "blog.startupstash.com"]
+}

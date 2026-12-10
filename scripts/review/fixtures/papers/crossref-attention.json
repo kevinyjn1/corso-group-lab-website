@@ -1,0 +1,158 @@
+{
+  "status": "ok",
+  "message-type": "work",
+  "message-version": "1.0.0",
+  "message": {
+    "DOI": "10.1007/978-3-032-37135-5_20",
+    "type": "book-chapter",
+    "title": ["Attention Is Case-Sensitive"],
+    "container-title": ["Lecture Notes in Computer Science", "Computer Vision – ECCV 2026"],
+    "short-container-title": [],
+    "publisher": "Springer Nature Switzerland",
+    "publisher-location": "Cham",
+    "ISBN": ["9783032371348", "9783032371355"],
+    "ISSN": ["0302-9743", "1611-3349"],
+    "page": "356-374",
+    "issued": {
+      "date-parts": [[2026]]
+    },
+    "published-online": {
+      "date-parts": [[2026, 10, 1]]
+    },
+    "assertion": [
+      {
+        "value": "1 October 2026",
+        "order": 1,
+        "name": "first_online",
+        "label": "First Online",
+        "group": {
+          "name": "ChapterHistory",
+          "label": "Chapter History"
+        }
+      },
+      {
+        "value": "ECCV",
+        "order": 1,
+        "name": "conference_acronym",
+        "label": "Conference Acronym",
+        "group": {
+          "name": "ConferenceInfo",
+          "label": "Conference Information"
+        }
+      },
+      {
+        "value": "European Conference on Computer Vision",
+        "order": 2,
+        "name": "conference_name",
+        "label": "Conference Name",
+        "group": {
+          "name": "ConferenceInfo",
+          "label": "Conference Information"
+        }
+      },
+      {
+        "value": "Malmö",
+        "order": 3,
+        "name": "conference_city",
+        "label": "Conference City",
+        "group": {
+          "name": "ConferenceInfo",
+          "label": "Conference Information"
+        }
+      },
+      {
+        "value": "Sweden",
+        "order": 4,
+        "name": "conference_country",
+        "label": "Conference Country",
+        "group": {
+          "name": "ConferenceInfo",
+          "label": "Conference Information"
+        }
+      },
+      {
+        "value": "2026",
+        "order": 5,
+        "name": "conference_year",
+        "label": "Conference Year",
+        "group": {
+          "name": "ConferenceInfo",
+          "label": "Conference Information"
+        }
+      },
+      {
+        "value": "8 September 2026",
+        "order": 7,
+        "name": "conference_start_date",
+        "label": "Conference Start Date",
+        "group": {
+          "name": "ConferenceInfo",
+          "label": "Conference Information"
+        }
+      },
+      {
+        "value": "12 September 2026",
+        "order": 8,
+        "name": "conference_end_date",
+        "label": "Conference End Date",
+        "group": {
+          "name": "ConferenceInfo",
+          "label": "Conference Information"
+        }
+      },
+      {
+        "value": "19",
+        "order": 9,
+        "name": "conference_number",
+        "label": "Conference Number",
+        "group": {
+          "name": "ConferenceInfo",
+          "label": "Conference Information"
+        }
+      },
+      {
+        "value": "eccv2026",
+        "order": 10,
+        "name": "conference_id",
+        "label": "Conference ID",
+        "group": {
+          "name": "ConferenceInfo",
+          "label": "Conference Information"
+        }
+      },
+      {
+        "value": "https://eccv.ecva.net/",
+        "order": 11,
+        "name": "conference_url",
+        "label": "Conference URL",
+        "group": {
+          "name": "ConferenceInfo",
+          "label": "Conference Information"
+        }
+      }
+    ],
+    "author": [
+      {
+        "given": "Maximilian",
+        "family": "Dillitzer",
+        "sequence": "first"
+      },
+      {
+        "given": "Tin Stribor",
+        "family": "Sohn",
+        "sequence": "additional"
+      },
+      {
+        "given": "Jason",
+        "family": "Corso",
+        "sequence": "additional"
+      },
+      {
+        "given": "Michael",
+        "family": "Auerbach",
+        "sequence": "additional"
+      }
+    ],
+    "URL": "https://doi.org/10.1007/978-3-032-37135-5_20"
+  }
+}

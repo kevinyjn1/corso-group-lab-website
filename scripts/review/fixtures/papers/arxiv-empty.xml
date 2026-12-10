@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<feed xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:arxiv="http://arxiv.org/schemas/atom" xmlns="http://www.w3.org/2005/Atom">
+  <id>https://arxiv.org/api/ixFPxoYpqXbVnuaLZF/Y6KOpSN8</id>
+  <title>arXiv Query: search_query=au:"Jason Corso" AND submittedDate:"202612090000 TO 202612102359"&amp;id_list=&amp;start=0&amp;max_results=100</title>
+  <updated>2026-12-10T20:04:03Z</updated>
+  <link href="https://arxiv.org/api/query?search_query=au:%22Jason+Corso%22+AND+submittedDate:%22202612090000+TO+202612102359%22&amp;start=0&amp;max_results=100&amp;id_list=" type="application/atom+xml"/>
+  <opensearch:itemsPerPage>100</opensearch:itemsPerPage>
+  <opensearch:totalResults>0</opensearch:totalResults>
+  <opensearch:startIndex>0</opensearch:startIndex>
+</feed>

@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"
+	xmlns:content="http://purl.org/rss/1.0/modules/content/"
+	xmlns:wfw="http://wellformedweb.org/CommentAPI/"
+	xmlns:dc="http://purl.org/dc/elements/1.1/"
+	xmlns:atom="http://www.w3.org/2005/Atom"
+	xmlns:sy="http://purl.org/rss/1.0/modules/syndication/"
+	xmlns:slash="http://purl.org/rss/1.0/modules/slash/"
+	>
+
+<channel>
+	<title>MIDAS</title>
+	<atom:link href="https://midas.umich.edu/feed/" rel="self" type="application/rss+xml" />
+	<link>https://midas.umich.edu</link>
+	<description></description>
+	<lastBuildDate>Mon, 23 Nov 2026 15:52:37 +0000</lastBuildDate>
+	<language>en-US</language>
+	<generator>https://wordpress.org/?v=7.1.5</generator>
+
+<image>
+	<url>https://midas.umich.edu/wp-content/uploads/sites/2/2024/06/cropped-Block_M-Hex-32x32.png</url>
+	<title>MIDAS</title>
+	<link>https://midas.umich.edu</link>
+	<width>32</width>
+	<height>32</height>
+</image>
+	<item>
+		<title>U-M conference weighs promise and risks of AI in mental health care</title>
+		<link>https://midas.umich.edu/u-m-conference-weighs-promise-and-risks-of-ai-in-mental-health-care/?utm_source=rss&#038;utm_medium=rss&#038;utm_campaign=u-m-conference-weighs-promise-and-risks-of-ai-in-mental-health-care</link>
+
+		<dc:creator><![CDATA[dlorens]]></dc:creator>
+		<pubDate>Thu, 19 Nov 2026 18:34:55 +0000</pubDate>
+				<category><![CDATA[News]]></category>
+		<guid isPermaLink="false">https://midas.umich.edu/?p=31198</guid>
+
+					<description><![CDATA[ANN ARBOR, Mich. &#8212; As more Americans turn to artificial intelligence for emotional support, the University of Michigan brought researchers, clinicians and neighbors together Oct. 5 to ask: What is AI doing to mental health, and what should ... <a title="U-M conference weighs promise and risks of AI in mental health care" class="read-more" href="https://midas.umich.edu/u-m-conference-weighs-promise-and-risks-of-ai-in-mental-health-care/" aria-label="Read more about U-M conference weighs promise and risks of AI in mental health care">Read more</a>]]></description>
+										<content:encoded><![CDATA[<div class="gb-container gb-container-355e632c container-padded">
+
+<p class="wp-block-paragraph"><em>By Justin Varney</em></p>
+
+
+
+<p class="wp-block-paragraph">ANN ARBOR, Mich. &#8212; As more Americans turn to artificial intelligence for emotional support, the University of Michigan brought researchers, clinicians and neighbors together Oct. 5.</p>
+</div>]]></content:encoded>
+
+
+
+			</item>
+		<item>
+		<title>MIDAS AI DIGEST: AI Sandbox Kiosks &#124; AI Agents Biological Discovery &#124; Vision AI Models &#124; More</title>
+		<link>https://mailchi.mp/umich/midas-ai-digest-ai-sandbox-kiosks-ai-agents-biological-discovery-vision-ai-models-more#asenha_ep?utm_source=rss&#038;utm_medium=rss&#038;utm_campaign=midas-ai-digest-ai-sandbox-kiosks-ai-agents-biological-discovery-vision-ai-models-more</link>
+
+		<dc:creator><![CDATA[anikami]]></dc:creator>
+		<pubDate>Thu, 19 Nov 2026 15:52:00 +0000</pubDate>
+				<category><![CDATA[AI Digest]]></category>
+		<guid isPermaLink="false">https://midas.umich.edu/?p=31270</guid>
+
+					<description><![CDATA[]]></description>
+										<content:encoded><![CDATA[]]></content:encoded>
+
+
+
+			</item>
+	</channel>
+</rss>

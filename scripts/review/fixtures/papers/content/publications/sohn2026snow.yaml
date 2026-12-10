@@ -1,0 +1,17 @@
+title: 'SNOW: Scene Understanding with World Knowledge'
+authors:
+  - T. S. Sohn
+  - M. Dillitzer
+  - J. J. Corso
+  - E. Sax
+year: 2026
+date: 2026-09
+type: conference
+venue: European Conference on Computer Vision
+venueShort: ECCV
+topics:
+  - robotics
+  - video
+  - language
+links:
+  pdf: https://arxiv.org/pdf/2512.16461v2

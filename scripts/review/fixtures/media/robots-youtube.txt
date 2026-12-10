@@ -1,0 +1,16 @@
+# robots.txt file for YouTube
+
+User-agent: Mediapartners-Google*
+Disallow:
+
+User-agent: *
+Disallow: /api/
+Disallow: /comment
+Disallow: /feeds/videos.xml
+Disallow: /get_video
+Disallow: /login
+Disallow: /results
+Disallow: /watch_popup
+Disallow: /youtubei/
+
+Sitemap: https://www.youtube.com/sitemaps/sitemap.xml

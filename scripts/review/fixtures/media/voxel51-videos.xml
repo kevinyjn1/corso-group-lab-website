@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns:media="http://search.yahoo.com/mrss/" xmlns="http://www.w3.org/2005/Atom">
+ <link rel="self" href="http://www.youtube.com/feeds/videos.xml?channel_id=UC9GWqiVDwPdQrW70_v4VtlQ"/>
+ <id>yt:channel:9GWqiVDwPdQrW70_v4VtlQ</id>
+ <yt:channelId>9GWqiVDwPdQrW70_v4VtlQ</yt:channelId>
+ <title>Voxel51</title>
+ <link rel="alternate" href="https://www.youtube.com/channel/UC9GWqiVDwPdQrW70_v4VtlQ"/>
+ <author>
+  <name>Voxel51</name>
+  <uri>https://www.youtube.com/channel/UC9GWqiVDwPdQrW70_v4VtlQ</uri>
+ </author>
+ <published>2019-06-08T16:15:53+00:00</published>
+ <entry>
+  <id>yt:video:yycWoZncixc</id>
+  <yt:videoId>yycWoZncixc</yt:videoId>
+  <yt:channelId>UC9GWqiVDwPdQrW70_v4VtlQ</yt:channelId>
+  <title>How to Let Long-tail Guide Your 3D Annotation | Voxel51</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=yycWoZncixc"/>
+  <author>
+   <name>Voxel51</name>
+   <uri>https://www.youtube.com/channel/UC9GWqiVDwPdQrW70_v4VtlQ</uri>
+  </author>
+  <published>2026-12-09T17:51:37+00:00</published>
+  <updated>2026-12-10T05:33:03+00:00</updated>
+  <media:group>
+   <media:title>How to Let Long-tail Guide Your 3D Annotation | Voxel51</media:title>
+   <media:content url="https://www.youtube.com/v/yycWoZncixc?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i2.ytimg.com/vi/yycWoZncixc/hqdefault.jpg" width="480" height="360"/>
+   <media:description>How to let the long tail guide your 3D annotation: Eric Hofesmann, Founding Machine Learning Engineer at Voxel51, shows how to find rare driving scenarios, label LiDAR cuboids, and evaluate models in one data flywheel.</media:description>
+   <media:community>
+    <media:starRating count="3" average="5.00" min="1" max="5"/>
+    <media:statistics views="41"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:kwRKQKKe9m0</id>
+  <yt:videoId>kwRKQKKe9m0</yt:videoId>
+  <yt:channelId>UC9GWqiVDwPdQrW70_v4VtlQ</yt:channelId>
+  <title>Voxel51 x Nebius Physical AI Roadshow: 2026 Recap</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=kwRKQKKe9m0"/>
+  <author>
+   <name>Voxel51</name>
+   <uri>https://www.youtube.com/channel/UC9GWqiVDwPdQrW70_v4VtlQ</uri>
+  </author>
+  <published>2026-11-17T17:32:29+00:00</published>
+  <updated>2026-12-02T05:05:14+00:00</updated>
+  <media:group>
+   <media:title>Voxel51 x Nebius Physical AI Roadshow: 2026 Recap</media:title>
+   <media:content url="https://www.youtube.com/v/kwRKQKKe9m0?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i4.ytimg.com/vi/kwRKQKKe9m0/hqdefault.jpg" width="480" height="360"/>
+   <media:description>Voxel51 x Nebius Physical AI Roadshow 2026 recap: hands-on robotics data workshops in 15 cities, and why physical AI takes data, compute, and people.
+
+From September to November 2026, Voxel51 and Nebius brought physical AI workshops and meetups to 15 cities in North America and Europe, from Stuttgart to New York City. Dave Mekelburg describes Voxel51 as the data processing layer for physical AI. Jason Corso explains why robotics data is so expensive to get right.
+
+Try Voxel51 free: https://voxel51.com/get-started?utm_source=youtube&amp;utm_medium=video&amp;utm_campaign=voxel51-nebius-physical-ai-roadshow-2026-recap</media:description>
+   <media:community>
+    <media:starRating count="9" average="5.00" min="1" max="5"/>
+    <media:statistics views="310"/>
+   </media:community>
+  </media:group>
+ </entry>
+</feed>

@@ -1,0 +1,4 @@
+# The editing tool's own settings. The link check must not read addresses from here.
+media:
+  input: https://app.pagescms.org/not-an-entry
+content: []

@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns:media="http://search.yahoo.com/mrss/" xmlns="http://www.w3.org/2005/Atom">
+ <link rel="self" href="http://www.youtube.com/feeds/videos.xml?channel_id=UCBz9ZuNBEvTBZOn7p04fRMg"/>
+ <id>yt:channel:Bz9ZuNBEvTBZOn7p04fRMg</id>
+ <yt:channelId>Bz9ZuNBEvTBZOn7p04fRMg</yt:channelId>
+ <title>Jason Corso</title>
+ <link rel="alternate" href="https://www.youtube.com/channel/UCBz9ZuNBEvTBZOn7p04fRMg"/>
+ <author>
+  <name>Jason Corso</name>
+  <uri>https://www.youtube.com/channel/UCBz9ZuNBEvTBZOn7p04fRMg</uri>
+ </author>
+ <published>2020-09-29T16:58:51+00:00</published>
+ <entry>
+  <id>yt:video:qL46iG-To-I</id>
+  <yt:videoId>qL46iG-To-I</yt:videoId>
+  <yt:channelId>UCBz9ZuNBEvTBZOn7p04fRMg</yt:channelId>
+  <title>VIGIL AI in Rural Healthcare Outreach Project --- Nov 2025 Demo of Lower Limb DVT Use Case</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=qL46iG-To-I"/>
+  <author>
+   <name>Jason Corso</name>
+   <uri>https://www.youtube.com/channel/UCBz9ZuNBEvTBZOn7p04fRMg</uri>
+  </author>
+  <published>2025-12-01T16:38:20+00:00</published>
+  <updated>2026-11-18T19:53:43+00:00</updated>
+  <media:group>
+   <media:title>VIGIL AI in Rural Healthcare Outreach Project --- Nov 2025 Demo of Lower Limb DVT Use Case</media:title>
+   <media:content url="https://www.youtube.com/v/qL46iG-To-I?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i2.ytimg.com/vi/qL46iG-To-I/hqdefault.jpg" width="480" height="360"/>
+   <media:description>This video shows the intelligent task guidance for detecting deep vein thrombosis (blood clots) in the lower limb, emphasizing the potential to upskill medical practitioners for improving rural healthcare reach.
+
+We call this process &quot;upskilling&quot; the medical practitioner.</media:description>
+   <media:community>
+    <media:starRating count="4" average="5.00" min="1" max="5"/>
+    <media:statistics views="118"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:7-FjCJlS3gU</id>
+  <yt:videoId>7-FjCJlS3gU</yt:videoId>
+  <yt:channelId>UCBz9ZuNBEvTBZOn7p04fRMg</yt:channelId>
+  <title>VIGIL AI in Rural Healthcare Outreach Project --- Nov 2025 Intelligent Task Guidance</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=7-FjCJlS3gU"/>
+  <author>
+   <name>Jason Corso</name>
+   <uri>https://www.youtube.com/channel/UCBz9ZuNBEvTBZOn7p04fRMg</uri>
+  </author>
+  <published>2025-11-25T17:05:47+00:00</published>
+  <updated>2026-11-21T06:51:32+00:00</updated>
+  <media:group>
+   <media:title>VIGIL AI in Rural Healthcare Outreach Project --- Nov 2025 Intelligent Task Guidance</media:title>
+   <media:content url="https://www.youtube.com/v/7-FjCJlS3gU?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i4.ytimg.com/vi/7-FjCJlS3gU/hqdefault.jpg" width="480" height="360"/>
+   <media:description>Discover how our new AI-powered agents are transforming rural healthcare in our latest cardiac diagnostics use case! This video explores VIGIL, an intelligent assistant designed to guide rural medical practitioners in real-time using physically-grounded sensing (including RGB, depth cameras, and microphones).</media:description>
+   <media:community>
+    <media:starRating count="6" average="5.00" min="1" max="5"/>
+    <media:statistics views="512"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:Ck3ma6L4lug</id>
+  <yt:videoId>Ck3ma6L4lug</yt:videoId>
+  <yt:channelId>UCBz9ZuNBEvTBZOn7p04fRMg</yt:channelId>
+  <title>Curious Embeddings, Hazy Oracles, the Path to Safe Cooperative AI - Corso at Penn ASSET Center 12-24</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=Ck3ma6L4lug"/>
+  <author>
+   <name>Jason Corso</name>
+   <uri>https://www.youtube.com/channel/UCBz9ZuNBEvTBZOn7p04fRMg</uri>
+  </author>
+  <published>2024-12-20T15:57:27+00:00</published>
+  <updated>2026-11-20T07:18:56+00:00</updated>
+  <media:group>
+   <media:title>Curious Embeddings, Hazy Oracles, the Path to Safe Cooperative AI - Corso at Penn ASSET Center 12-24</media:title>
+   <media:content url="https://www.youtube.com/v/Ck3ma6L4lug?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i4.ytimg.com/vi/Ck3ma6L4lug/hqdefault.jpg" width="480" height="360"/>
+   <media:description>This is a recording of my invited seminar in December of 2024 at the University of Pennsylvania's ASSET Center for Safe, Explainable, and Trustworthy AI.
+
+I have cleaned up the talk to include question answers, fact-checking, and improve the audio.</media:description>
+   <media:community>
+    <media:starRating count="13" average="5.00" min="1" max="5"/>
+    <media:statistics views="224"/>
+   </media:community>
+  </media:group>
+ </entry>
+</feed>

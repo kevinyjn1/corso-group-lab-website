@@ -31,3 +31,6 @@ vault/
 
 # the live content: a checkout of the content repository (see README, "Content")
 /content/
+
+# What `npm run review` finds when run by hand
+.review/

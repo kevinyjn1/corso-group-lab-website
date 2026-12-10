@@ -17,7 +17,8 @@
     "test": "playwright test",
     "test:subpath": "BASE_PATH=/~jjcorso/ playwright test",
     "verify": "npm run format:check && npm run check && npm run test:content && npm run test && npm run test:subpath",
-    "test:content": "node --test --test-concurrency=1 'scripts/*.test.mjs'",
+    "test:content": "node --test --test-concurrency=1 'scripts/*.test.mjs' 'scripts/review/*.test.mjs'",
+    "review": "node scripts/review/find.mjs --content content --out .review/findings.json",
     "content": "git -C content pull --ff-only 2>/dev/null || git clone https://github.com/kevinyjn1/corso-group-lab-website-content.git content",
     "dev:live": "CONTENT_DIR=content astro dev",
     "publish": "gh workflow run publish.yml --repo kevinyjn1/corso-group-lab-website-content"
@@ -27,6 +28,7 @@
     "astro": "^7.4.12"
   },
   "devDependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
     "@astrojs/check": "^0.9.12",
     "@playwright/test": "^1.65.1",
     "@types/node": "^26.6.6",

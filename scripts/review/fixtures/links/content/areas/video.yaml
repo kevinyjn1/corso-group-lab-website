@@ -1,0 +1,10 @@
+order: 1
+title: Video Understanding
+short: Video
+summary: Recognizing, segmenting, and describing what happens in video.
+body:
+  - The group has studied video for two decades, from supervoxels to actors and their actions.
+threads:
+  - Actor and action understanding
+releases:
+  - a2d

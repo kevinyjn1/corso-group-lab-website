@@ -1,0 +1,157 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<feed xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:arxiv="http://arxiv.org/schemas/atom" xmlns="http://www.w3.org/2005/Atom">
+  <id>https://arxiv.org/api/R5uLzWlS4u1dQlN5Ib0en0XNfJo</id>
+  <title>arXiv Query: search_query=au:Corso AND submittedDate:"202603100000 TO 202612102359"&amp;id_list=&amp;start=0&amp;max_results=100</title>
+  <updated>2026-12-10T20:03:50Z</updated>
+  <link href="https://arxiv.org/api/query?search_query=au:Corso+AND+submittedDate:%22202603100000+TO+202612102359%22&amp;start=0&amp;max_results=100&amp;id_list=" type="application/atom+xml"/>
+  <opensearch:itemsPerPage>100</opensearch:itemsPerPage>
+  <opensearch:totalResults>6</opensearch:totalResults>
+  <opensearch:startIndex>0</opensearch:startIndex>
+  <entry>
+    <id>http://arxiv.org/abs/2611.40980v1</id>
+    <title>Ground-state energy is always convex in the number of electrons for one dimensional systems</title>
+    <updated>2026-11-30T11:52:39Z</updated>
+    <link href="https://arxiv.org/abs/2611.40980v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2611.40980v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>We prove that for one-dimensional fermions in the real line with a convex and non-increasing interaction potential, the ground-state energy is convex in the number of particles for arbitrary external potentials. As a consequence, we show that any external potential capable of binding $n$ fermions also binds $n-1$ fermions on the line. This settles a well-known conjecture in quantum chemistry in the simplified setting of one-dimensional systems.</summary>
+    <category term="math-ph" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="physics.chem-ph" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="quant-ph" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-11-30T11:52:39Z</published>
+    <arxiv:primary_category term="math-ph"/>
+    <author>
+      <name>Thiago Carvalho Corso</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2611.19559v1</id>
+    <title>ResWAM: Learning What Changes, Not What Stays, for World-Action Models</title>
+    <updated>2026-11-14T18:42:57Z</updated>
+    <link href="https://arxiv.org/abs/2611.19559v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2611.19559v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>World-action models (WAMs) augment vision-language-action policies (VLAs) with future prediction so that the policy can anticipate how its actions will affect the physical world. Existing WAMs supervise complete future observations. However, observations typically change little over an action chunk, so the future loss is dominated by copying static background content rather than learning task-relevant robot and object motion, limiting policy learning. Moreover, existing WAMs rely on large video generation models or separate world models, incurring heavy training and inference compute that hinders closed-loop deployment. To improve policy performance, we propose visual residual learning, supervising only the feature change from the current frame to the future frame in a frozen DINOv3 space. Compared with complete future features, this residual learning target yields a higher feature rank with richer and more diverse representations of scene changes, and spatially concentrates on the robot arm and manipulated objects rather than the background. To further improve computational efficiency, we present ResWAM, a residual world-action model with 2.3B parameters in total, including a lightweight 0.5B dual-branch DiT that jointly trains an action branch and a residual branch via conditional flow matching. Without robot pretraining (i.e., pretraining on external robot action trajectories beyond the benchmark demonstrations), ResWAM achieves top average success rates on LIBERO-Plus (81.1%), RoboTwin 2.0 (93.8%), and RoboDojo (9.40% success, 13.41 score) at the lowest training (2.7-4.0 TFLOPs) and inference compute (1.0-1.4 TFLOPs), and leads real-robot Open, Put, and Stack (80.0% average, +10.0% over $π_{0.5}$) at 92.7 ms latency.</summary>
+    <category term="cs.RO" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-11-14T18:42:57Z</published>
+    <arxiv:primary_category term="cs.RO"/>
+    <author>
+      <name>Chongyu Fan</name>
+    </author>
+    <author>
+      <name>Gaowen Liu</name>
+    </author>
+    <author>
+      <name>Ramana Rao Kompella</name>
+    </author>
+    <author>
+      <name>Jason Corso</name>
+    </author>
+    <author>
+      <name>Sijia Liu</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2608.03711v1</id>
+    <title>Attention is Case-Sensitive</title>
+    <updated>2026-08-04T14:16:06Z</updated>
+    <link href="https://arxiv.org/abs/2608.03711v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2608.03711v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>In human visual perception, uppercase lettering serves as a natural salience cue that captures attention within lowercase text. In this paper, we present a systematic empirical characterization study revealing that Large Language Models (LLMs) exhibit an analogous property: letter casing modulates internal attention allocation. Through analysis across 13 models, nine LLMs and four Vision-Language Models (VLMs), with diverse tokenization schemes, we show that formatting target information in alternating or uppercase against a lowercase context concentrates attention on those textual spans. In text this effect is universal, holding across every evaluated non-reasoning model. We frame it as a previously under-explored latent property of pretrained transformers rather than a prescriptive method. Our investigation reveals a central attention-performance divergence: while this "casing effect" robustly shifts attention, its impact on downstream accuracy is non-trivial, increased concentration does not inherently improve task accuracy and, in high-entropy contexts like alternating case, can degrade it. We further identify a boundary condition: the deliberative "thinking" phase in reasoning models acts as a semantic buffer that mitigates typographic sensitivity in text. Extending the study to VLMs, we find the effect transfers partially: the same prompt-side casing reorganizes cross-modal attention along two coupled axes, predominantly a macroscopic disengagement from the image toward the text prompt, and secondarily a concentration of the residual visual attention on the target region. By isolating casing as a zero-shot mechanism for attention steering that requires no model access or fine-tuning, we provide a new foundational understanding of how pretraining internalizes typographic emphasis.</summary>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-08-04T14:16:06Z</published>
+    <arxiv:comment>Accepted at ECCV 2026</arxiv:comment>
+    <arxiv:primary_category term="cs.CV"/>
+    <author>
+      <name>Maximilian Dillitzer</name>
+    </author>
+    <author>
+      <name>Tin Stribor Sohn</name>
+    </author>
+    <author>
+      <name>Jason J. Corso</name>
+    </author>
+    <author>
+      <name>Michael Auerbach</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2607.14547v1</id>
+    <title>AdaTurn: Budget-Aware Test-Time Scaling for Active Visual Perception Agents</title>
+    <updated>2026-07-16T04:07:22Z</updated>
+    <link href="https://arxiv.org/abs/2607.14547v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2607.14547v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Active visual agents solve fine-grained image tasks by interleaving reasoning with image-grounding actions across multiple turns. However, deployment-time rollout budgets are rarely fixed: some requests permit long rollouts, while others require the agent to act under a tight turn limit. Existing methods train the policy as if the rollout budget were hidden, so when the available budget is smaller than the trajectory the agent prefers, the interaction is often truncated before any valid answer is produced; we term this failure \emph{catastrophic truncation}. To overcome this challenge, we present AdaTurn, a budget-aware framework that conditions the agent on the allowed number of turns and explicitly trains the boundary behavior induced by the budget. Our key component, Forced-Answer DAPO (FA-DAPO), converts the over-budget event from a masked or penalized failure into a trainable final-decision step, teaching the model to synthesize partial evidence when further tool use is no longer possible. We further randomize rollout budgets during both training and inference and introduce a load-balanced scheduler that makes such operations practical. AdaTurn substantially improves low-budget accuracy, for example raising VisualProbe-Medium from 36.7% to 47.6% at four turns, while preserving strong scaling at larger budgets and transferring effectively to multiple backbones and general multimodal benchmarks.</summary>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-07-16T04:07:22Z</published>
+    <arxiv:primary_category term="cs.CV"/>
+    <author>
+      <name>Susan Liang</name>
+    </author>
+    <author>
+      <name>Chao Huang</name>
+    </author>
+    <author>
+      <name>Filippos Bellos</name>
+    </author>
+    <author>
+      <name>Jing Bi</name>
+    </author>
+    <author>
+      <name>Jason J Corso</name>
+    </author>
+    <author>
+      <name>Chenliang Xu</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2606.30875v1</id>
+    <title>The Label Imitation Game: Turing Test Network for Zero-Shot Pseudo-Label Pruning</title>
+    <updated>2026-06-29T20:06:58Z</updated>
+    <link href="https://arxiv.org/abs/2606.30875v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2606.30875v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Foundation model pseudo-labeling - labeling data strictly via zero-shot inference - enables massive scale, but performance is undermined by hallucinations that evade standard thresholds. To eliminate these errors, we introduce the Turing-inspired Label Imitation Game (LIG), a framework that formalizes pseudo-label pruning as an adversarial interrogation. Rather than filtering labels via isolated thresholds, we use the LIG to train a Turing Test Network (TTN), a task-agnostic "judge" that evaluates candidate pseudo-labels within a dataset-wide context. Experiments across four diverse datasets demonstrate the TTN's robustness, consistently enhancing label accuracy for three state-of-the-art vision-language models without costly supervision or retraining. Crucially, we demonstrate that learned semantic-contextual logic is a robust alternative to spatial-geometric verification, enabling a unique zero-shot task transfer capability - a TTN trained strictly on image classification datasets can effectively prune complex object detection pseudo-labels. This pruning yields F1-score gains of 28% for the worst-performing baseline categories and 44% with task-specific fine-tuning. Significantly, we also observe Category Revival, where the TTN pruning "detoxifies" the training signal for downstream models and enables them to recover from zero recall on transfer-vulnerable classes. The pre-trained TTN models and code are available at https://github.com/voxel51/ttn.</summary>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-06-29T20:06:58Z</published>
+    <arxiv:comment>ECCV 2026</arxiv:comment>
+    <arxiv:primary_category term="cs.CV"/>
+    <author>
+      <name>Brent A. Griffin</name>
+    </author>
+    <author>
+      <name>Jason J. Corso</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2603.19130v2</id>
+    <title>Quantum block encoding for one-pair semiseparable matrices</title>
+    <updated>2026-06-29T10:09:10Z</updated>
+    <link href="https://arxiv.org/abs/2603.19130v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2603.19130v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Quantum block encoding (QBE) is a crucial step in the development of most quantum algorithms, as it provides an embedding of a given matrix into a suitable larger unitary matrix. Historically, the development of efficient techniques for QBE has mostly focused on sparse matrices; less effort has been devoted to data-sparse (e.g., rank-structured) matrices.
+  In this work we examine a particular case of rank structure, namely, one-pair semiseparable matrices. We present a new block encoding approach that relies on a suitable factorization of the given matrix as the product of triangular and diagonal factors. To encode the matrix, the algorithm needs $2\log(N)+7$ ancillary qubits.
+  Assuming that the data input oracles can be implemented with polylogarithmic depth, or that a QRAM input model is available, our proposed method requires $\mathcal{O}({\rm polylog} (N))$ time and has an error of $\mathcal{O}(N^2)$, where $N$ is the matrix size.</summary>
+    <category term="quant-ph" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="math.NA" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="math.QA" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-03-19T16:49:13Z</published>
+    <arxiv:primary_category term="quant-ph"/>
+    <arxiv:journal_ref>Numerical Algorithms, 2026</arxiv:journal_ref>
+    <author>
+      <name>Giacomo Antonioli</name>
+    </author>
+    <author>
+      <name>Paola Boito</name>
+    </author>
+    <author>
+      <name>Gianna M. Del Corso</name>
+    </author>
+    <author>
+      <name>Margherita Porcelli</name>
+    </author>
+    <arxiv:doi>10.1007/s11075-026-02479-5</arxiv:doi>
+    <link rel="related" href="https://doi.org/10.1007/s11075-026-02479-5" title="doi"/>
+  </entry>
+</feed>

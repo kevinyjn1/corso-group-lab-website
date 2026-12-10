@@ -1,0 +1,121 @@
+{
+  "months": 6,
+  "limit": 30,
+  "timeoutSeconds": 15,
+  "retries": 1,
+  "minutes": 3,
+  "tracking": ["utm_*", "source=rss*", "fbclid", "gclid", "mc_cid", "mc_eid"],
+  "feedsComment": "This is the list of what the group wants watched, whether or not a robot may read it today. Before a feed is asked, the search reads the robots.txt of its site, and a feed that the site closes to robots is not asked: a note names it. On 2026-12-10 those are the four YouTube channels and University of Michigan News. They stay listed for the day a site opens its feed to robots, when it is read again with no change here, and for the day the review reads YouTube through its official API with a key. No setting makes the search ignore a robots.txt.",
+  "feeds": [
+    {
+      "outlet": "Jason Corso on Medium",
+      "kind": "essay",
+      "url": "https://medium.com/feed/@jasoncorso",
+      "match": "all"
+    },
+    {
+      "outlet": "Jason Corso on YouTube",
+      "kind": "video",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCBz9ZuNBEvTBZOn7p04fRMg",
+      "match": "all"
+    },
+    {
+      "outlet": "Voxel51",
+      "kind": "video",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC9GWqiVDwPdQrW70_v4VtlQ",
+      "match": "Corso"
+    },
+    {
+      "outlet": "Voxel51 on Medium",
+      "kind": "essay",
+      "url": "https://medium.com/feed/voxel51",
+      "match": "Corso"
+    },
+    {
+      "outlet": "Michigan Engineering News",
+      "kind": "press",
+      "url": "https://news.engin.umich.edu/feed/",
+      "match": "Corso"
+    },
+    {
+      "outlet": "Michigan Robotics News",
+      "kind": "press",
+      "url": "https://robotics.umich.edu/rss.xml",
+      "match": "Corso"
+    },
+    {
+      "outlet": "Michigan Robotics",
+      "kind": "video",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC-WH2n-SkB166pUq5o5ULUg",
+      "match": "Corso"
+    },
+    {
+      "outlet": "Michigan Institute for Data & AI in Society",
+      "kind": "press",
+      "url": "https://midas.umich.edu/feed/",
+      "match": "Corso"
+    },
+    {
+      "outlet": "Michigan Institute for Data & AI in Society",
+      "kind": "video",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCQJNvq6i65HPmYTw9pdfb6A",
+      "match": "Corso"
+    },
+    {
+      "outlet": "Michigan AI Lab",
+      "kind": "press",
+      "url": "https://ai.engin.umich.edu/feed/",
+      "match": "Corso"
+    },
+    {
+      "outlet": "University of Michigan News",
+      "kind": "press",
+      "url": "https://news.umich.edu/feed/",
+      "match": "Corso"
+    },
+    {
+      "outlet": "University of Michigan News",
+      "kind": "press",
+      "url": "https://news.umich.edu/feed/?paged=2",
+      "match": "Corso"
+    },
+    {
+      "outlet": "University of Michigan News",
+      "kind": "press",
+      "url": "https://news.umich.edu/feed/?paged=3",
+      "match": "Corso"
+    }
+  ],
+  "siteNames": {
+    "youtube.com": "YouTube"
+  },
+  "outletsBySite": {
+    "news.engin.umich.edu": "Michigan Engineering News",
+    "ece.engin.umich.edu": "Michigan ECE News",
+    "news.umich.edu": "University of Michigan News",
+    "record.umich.edu": "The University Record",
+    "blog.startupstash.com": "Startup Stash"
+  },
+  "withoutFeed": [
+    {
+      "outlet": "Michigan ECE News",
+      "tried": "https://ece.engin.umich.edu/feed/",
+      "why": "On 2026-12-10 the feed answered but held no items. The site's news stories are not in it, and https://ece.engin.umich.edu/stories/feed/ answers 403."
+    },
+    {
+      "outlet": "Michigan CSE News",
+      "tried": "https://cse.engin.umich.edu/feed/",
+      "why": "On 2026-12-10 the feed answered but held no items, and https://cse.engin.umich.edu/stories/feed/ answers 403."
+    },
+    {
+      "outlet": "Michigan EECS News",
+      "tried": "https://eecs.engin.umich.edu/feed/",
+      "why": "On 2026-12-10 the feed answered but held no items, and https://eecs.engin.umich.edu/stories/feed/ answers 403."
+    },
+    {
+      "outlet": "Voxel51 blog",
+      "tried": "https://voxel51.com/blog/rss.xml",
+      "why": "On 2026-12-10 the blog had no feed: /blog/rss.xml, /blog/rss, /blog/feed, /blog/atom.xml, /blog/index.xml, /feed, /feed.xml and /rss.xml all answer 404, and the blog's page names none."
+    }
+  ]
+}

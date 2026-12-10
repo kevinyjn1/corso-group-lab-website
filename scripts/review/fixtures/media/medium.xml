@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?><rss xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:atom="http://www.w3.org/2005/Atom" version="2.0" xmlns:cc="http://cyber.law.harvard.edu/rss/creativeCommonsRssModule.html">
+    <channel>
+        <title><![CDATA[Stories by Jason Corso on Medium]]></title>
+        <description><![CDATA[Stories by Jason Corso on Medium]]></description>
+        <link>https://medium.com/@jasoncorso?source=rss-7f6e692a146f------2</link>
+        <image>
+            <url>https://cdn-images-1.medium.com/fit/c/150/150/1*T64syXRHs_f2Pm7b05ax8Q.png</url>
+            <title>Stories by Jason Corso on Medium</title>
+            <link>https://medium.com/@jasoncorso?source=rss-7f6e692a146f------2</link>
+        </image>
+        <generator>Medium</generator>
+        <lastBuildDate>Thu, 10 Dec 2026 19:59:15 GMT</lastBuildDate>
+        <atom:link href="https://medium.com/@jasoncorso/feed" rel="self" type="application/rss+xml"/>
+        <webMaster><![CDATA[yourfriends@medium.com]]></webMaster>
+        <atom:link href="http://medium.superfeedr.com" rel="hub"/>
+        <item>
+            <title><![CDATA[The Great Data Delusion]]></title>
+            <link>https://medium.com/@jasoncorso/the-great-data-delusion-3ea55677d723?source=rss-7f6e692a146f------2</link>
+            <guid isPermaLink="false">https://medium.com/p/3ea55677d723</guid>
+            <category><![CDATA[data-science]]></category>
+            <category><![CDATA[machine-learning]]></category>
+            <dc:creator><![CDATA[Jason Corso]]></dc:creator>
+            <pubDate>Wed, 08 Jul 2026 12:49:26 GMT</pubDate>
+            <atom:updated>2026-07-08T12:49:26.396Z</atom:updated>
+            <content:encoded><![CDATA[<p>Why More Data Is No Longer the Simple Answer to Better AI; and What Actually Replaces It</p><figure><img alt="" src="https://cdn-images-1.medium.com/max/1024/1*lKmm7w9pzzGvSxTSAt3Wcg.png" /><figcaption>Why More Data Is No Longer the Simple Answer to Better AI; and What Actually Replaces It (Gemini Created)</figcaption></figure><p>Back when we were first spinning up early deep networks in our labs, the mantra was data.</p><img src="https://medium.com/_/stat?event=post.clientViewed&referrerSource=full_rss&postId=3ea55677d723" width="1" height="1" alt="">]]></content:encoded>
+        </item>
+        <item>
+            <title><![CDATA[Constructive Confrontation: The Language of Trust in Startups]]></title>
+            <link>https://blog.startupstash.com/constructive-confrontation-f697fd67dd9d?source=rss-7f6e692a146f------2</link>
+            <guid isPermaLink="false">https://medium.com/p/f697fd67dd9d</guid>
+            <category><![CDATA[startup]]></category>
+            <category><![CDATA[leadership]]></category>
+            <dc:creator><![CDATA[Jason Corso]]></dc:creator>
+            <pubDate>Wed, 13 May 2026 14:15:52 GMT</pubDate>
+            <atom:updated>2026-05-22T14:21:43.524Z</atom:updated>
+            <content:encoded><![CDATA[<p>TAF Series #17: Tales from an operator &#8212; decision-making best practices</p><figure><img alt="" src="https://cdn-images-1.medium.com/max/1024/1*Ye5OTYhZzaRdHckiVHkw6A.png" /><figcaption>How Technical Academic Founders Can Navigate Decision-Making Under Uncertainty Using Constructive Confrontation</figcaption></figure><p>When we were initially getting started with <a href="https://fiftyone.ai">FiftyOne</a>, we argued a lot.</p>]]></content:encoded>
+        </item>
+        <item>
+            <title><![CDATA[Measure What Matters &#8212; A Lesson in Scaling Focus]]></title>
+            <link>https://medium.com/@jasoncorso/taf16-measure-62f3b4e8984f?source=rss-7f6e692a146f------2</link>
+            <guid isPermaLink="false">https://medium.com/p/62f3b4e8984f</guid>
+            <category><![CDATA[founders]]></category>
+            <category><![CDATA[startup]]></category>
+            <dc:creator><![CDATA[Jason Corso]]></dc:creator>
+            <pubDate>Wed, 06 May 2026 17:41:47 GMT</pubDate>
+            <atom:updated>2026-05-06T17:41:47.975Z</atom:updated>
+            <content:encoded><![CDATA[<p>TAF Series #16: A Practical Review of John Doerr&#8217;s &#8220;Measure What Matters&#8221;</p><figure><img alt="" src="https://cdn-images-1.medium.com/max/1024/1*kfeCAv1eUAu4NFwMK1t_Nw.png" /><figcaption>Why OKRs can be a trap for early-stage startups and how to find your North Star.</figcaption></figure><p>As an academic, I often look to books and articles to provide guidance.</p>]]></content:encoded>
+        </item>
+    </channel>
+</rss>

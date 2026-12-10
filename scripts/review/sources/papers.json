@@ -1,0 +1,67 @@
+{
+  "months": 9,
+  "maxFound": 40,
+  "maxAbstract": 900,
+  "authorNames": ["Jason J. Corso", "Jason Corso", "J. J. Corso"],
+  "openalex": {
+    "api": "https://api.openalex.org/works",
+    "page": "https://openalex.org/",
+    "authorId": "A5079301873",
+    "perPage": 100,
+    "maxPages": 5,
+    "timeoutSeconds": 20,
+    "types": {
+      "preprint": "preprint",
+      "conference-paper": "conference",
+      "conference-abstract": "conference",
+      "book-chapter": "chapter",
+      "book": "chapter",
+      "dissertation": "thesis",
+      "report": "report"
+    },
+    "typesByVenue": {
+      "journal": "journal",
+      "conference": "conference",
+      "repository": "preprint",
+      "book series": "chapter",
+      "ebook platform": "chapter"
+    },
+    "typeOtherwise": "report",
+    "dropTypes": [
+      "dataset",
+      "peer-review",
+      "paratext",
+      "erratum",
+      "retraction",
+      "editorial",
+      "grant",
+      "standard",
+      "supplementary-materials",
+      "libguides",
+      "reference-entry",
+      "other"
+    ]
+  },
+  "arxiv": {
+    "api": "https://export.arxiv.org/api/query",
+    "search": "au:Corso",
+    "perPage": 100,
+    "maxPages": 5,
+    "pauseSeconds": 3,
+    "timeoutSeconds": 20
+  },
+  "crossref": {
+    "api": "https://api.crossref.org/works/",
+    "seriesKinds": ["book series"],
+    "seriesNames": [
+      "Lecture Notes in Computer Science",
+      "Lecture Notes in Artificial Intelligence",
+      "Lecture Notes in Bioinformatics",
+      "Communications in Computer and Information Science"
+    ],
+    "maxRequests": 10,
+    "maxSeconds": 60,
+    "pauseSeconds": 1,
+    "timeoutSeconds": 15
+  }
+}

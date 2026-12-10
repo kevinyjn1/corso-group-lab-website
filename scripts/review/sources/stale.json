@@ -1,0 +1,25 @@
+{
+  "rules": {
+    "student-year": true,
+    "course-current": true,
+    "old-preprint": true,
+    "featured": true,
+    "future-date": true,
+    "person-twice": true,
+    "preprint-published": true
+  },
+  "graduationMonth": 9,
+  "termEnds": {
+    "Winter": "04-30",
+    "Spring": "06-30",
+    "Summer": "08-31",
+    "Fall": "12-20"
+  },
+  "preprintMonths": 12,
+  "preprintSettledMonths": 36,
+  "maxPreprints": 15,
+  "featuredMonths": 12,
+  "checked": {
+    "old-preprint": []
+  }
+}

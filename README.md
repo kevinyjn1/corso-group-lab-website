@@ -102,10 +102,77 @@ setup guards.
 - **Publishing happens in one place.** The content repository's workflow builds with the code at
   this repository's `release` branch, which CI moves only to a commit that has passed every
   check, and it publishes only from that repository's `main` branch.
-- **No keys or passwords are stored** in either repository.
+- **One key is stored, and one step can use it.** The monthly review (below) asks an AI model a
+  few questions, so the content repository holds a key for that service as a secret. Only the step
+  that sends the request is given it. That step runs this repository's tested code, reads no
+  content but what the gate let through, and has no right to change either repository. Nothing
+  else, in either repository, is a secret.
 
-`npm run test:content` runs the tests of the gate and of the rules: what each lets through and
-what each stops.
+`npm run test:content` runs the tests of the gate, of the rules, and of the monthly review: what
+each lets through and what each stops.
+
+## The monthly review
+
+Entries reach the site when someone adds them in the editor. The monthly review is the net under
+that: on the first of each month it looks for what the site is missing or has let go out of
+date, and proposes the changes. A person approves them. It never publishes.
+
+It is the content repository's
+[Monthly review workflow](https://github.com/kevinyjn1/corso-group-lab-website-content/actions/workflows/monthly-review.yml),
+running the code in [`scripts/review/`](scripts/review/) in three steps:
+
+1. **Look** ([`find.mjs`](scripts/review/find.mjs)). Four plain scripts, with no AI in them:
+   - [`papers.mjs`](scripts/review/papers.mjs) asks OpenAlex and arXiv for the professor's
+     recent works and reports those the site does not list, and the site's preprints that have
+     since been published somewhere. For a paper in a proceedings volume it asks Crossref for
+     the book's title, because the indexes name only the book series.
+   - [`media.mjs`](scripts/review/media.mjs) reads a list of feeds (his essays, the channels
+     and news pages of his units and company) for new talks and articles about the group. It
+     reads each site's `robots.txt` first and leaves alone any feed the site asks robots not to
+     read, which today includes YouTube's channel feeds: see below.
+   - [`links.mjs`](scripts/review/links.mjs) asks every address in the content whether it still
+     answers.
+   - [`stale.mjs`](scripts/review/stale.mjs) reads the entries for signs of age: a student
+     listed as current long past the usual time, a course marked current from terms gone by.
+
+   One that fails does not stop the others; the proposal says which check did not run.
+
+2. **Draft** ([`draft.mjs`](scripts/review/draft.mjs)). For the new papers and items, an AI
+   model is asked the questions that need judgment, in one request
+   ([`ask.mjs`](scripts/review/ask.mjs), instructions in
+   [`guide.md`](scripts/review/guide.md)): which research areas a paper belongs to, which of the
+   venues the site already names it appeared at, whether an item is really about the group, and
+   one sentence on what a talk is about. The model is given no tools, so it cannot open a page,
+   read a file, or run anything, and text planted in a feed can do no more than spoil an answer.
+   Every fact in a draft entry (title, authors, date, links, where it appeared) is copied from
+   the source by the script, never taken from the model.
+3. **Propose** ([`propose.mjs`](scripts/review/propose.mjs)). The drafts go through the content
+   gate and the content rules, the same two checks every publish runs, and what passes is opened
+   as a pull request on the content repository. It lists each entry with its source and the
+   model's reason, then the links that no longer work, the entries that may be out of date, and
+   what could not be checked. Merging it publishes the entries; closing it does nothing. A month
+   with nothing to add but something to fix opens an issue; a month with neither opens nothing.
+
+What each script watches is a setting, not code: the feeds, the indexes and the professor's id
+in them, the sites that refuse robots, and the ages that count as stale are in
+[`scripts/review/sources/`](scripts/review/sources/).
+
+- `npm run review` runs the first step here, against `content/`, and writes what it finds to
+  `.review/findings.json`. It needs no key and changes nothing.
+- The model is named in [`ask.mjs`](scripts/review/ask.mjs). Models are retired after a few
+  years; when this one is, the proposal says the model could not be asked and why, and that
+  line (or the repository variable `REVIEW_MODEL`) is what to change.
+- The review knows only its sources. A talk on a channel that is not in the list, or a paper the
+  indexes have not caught up with, is not found. It is a net, not a replacement for adding
+  things when they happen.
+- Videos are the largest gap. YouTube asks robots not to read its channel feeds, so the review
+  does not. Reading the channels the permitted way, through the YouTube Data API with a key of
+  the group's, is not built yet. Until it is, talks on YouTube are added by hand.
+- A rehearsal tests all of it against the real indexes and the real model on a day when nothing
+  new has been published: run the workflow by hand with **Rehearsal** ticked
+  ([`rehearse.mjs`](scripts/review/rehearse.mjs)). It hides the four newest papers from the
+  review's own copy of the content and reports, as an issue, whether the review found them
+  again and how its drafts differ from the entries a person wrote. It proposes nothing.
 
 ## Structure
 
@@ -120,6 +187,7 @@ src/
   styles/global.css   Design tokens and shared styles
 sample-content/       A frozen copy of the content, for building and testing the code
 scripts/              The content gate, and the tests of the gate and of the rules
+  review/             The monthly review: what it looks for, asks, and proposes
 tests/
   publish.spec.ts     The checks every publish must pass, whatever the content says
   site.spec.ts        The tests of the design, written against the sample content
