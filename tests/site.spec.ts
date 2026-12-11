@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { at } from './base-path';
-import { colors, pageNames, pages, settled, unfold } from './helpers';
+import { colors, pageNames, pages, unfold } from './helpers';
 
 /**
  * The site as designed, tested against the sample content (sample-content/): what each page
@@ -561,7 +561,7 @@ test.describe('with JavaScript disabled, the menu', () => {
       await page.setViewportSize({ width, height: 800 });
       await page.goto(at('/'));
       const links = page.locator('#site-nav a');
-      expect(await links.count(), `at ${width}`).toBe(8);
+      expect(await links.count(), `at ${width}`).toBe(menu.length);
       for (const link of await links.all()) await expect(link, `at ${width}`).toBeVisible();
       await expect(page.locator('[data-menu-toggle]'), `at ${width}`).toBeHidden();
       const overflow = await page.evaluate(
@@ -735,7 +735,7 @@ test('buttons are plain rectangles: maize for the one main action of a section, 
       expect(button.ink, where).not.toBe(button.ground);
     }
   }
-  // The home page, the VIGIL page, and the Teaching page each have one at least.
+  // The home page and the VIGIL page each have one at least.
   expect(seen).toBeGreaterThanOrEqual(5);
 });
 
@@ -853,7 +853,6 @@ const menu = [
   ['Publications', '/publications/'],
   ['People', '/people/'],
   ['Code & Data', '/resources/'],
-  ['Teaching', '/teaching/'],
   ['Media', '/media/'],
   ['Join', '/join/'],
 ];
@@ -905,7 +904,7 @@ test('mobile menu closes with Escape', async ({ page, isMobile }) => {
       clear: main.top >= menu.bottom,
     };
   });
-  expect(open).toEqual({ links: 8, clear: true });
+  expect(open).toEqual({ links: menu.length, clear: true });
   await page.keyboard.press('Escape');
   await expect(nav).toBeHidden();
   await expect(button).toHaveAttribute('aria-expanded', 'false');
@@ -2829,20 +2828,6 @@ test('on a laptop, blocks that sit side by side on the other pages end together'
       ),
     );
     expect(featured, says('Media', 'featured', featured)).toBeLessThanOrEqual(100);
-
-    await page.goto(at('/teaching/'));
-    // The latest course sets itself by its own width, so it is measured as it is drawn.
-    await settled(page);
-    // Its links stand at the foot of the text beside them.
-    const course = await page.evaluate(() =>
-      Math.round(
-        Math.abs(
-          document.querySelector('.now-text')!.getBoundingClientRect().bottom -
-            document.querySelector('.now-links')!.getBoundingClientRect().bottom,
-        ),
-      ),
-    );
-    expect(course, says('Teaching', 'course', course)).toBeLessThanOrEqual(2);
   }
 });
 
@@ -3018,28 +3003,6 @@ test('a video plays in place only after the visitor asks for it', async ({ page 
   );
   await expect(player).toHaveAttribute('title', /\S/);
   await expect.poll(() => requested.length).toBeGreaterThan(0);
-});
-
-test('the latest course leads the teaching page, and a link to one term sits on that term', async ({
-  page,
-}) => {
-  await page.goto(at('/teaching/'));
-  const now = page.locator('.now-card');
-  // Named so that it stays true after the term ends, in a sentence under the course's title:
-  // the term, the course number, and who it is taught with.
-  await expect(now.locator('h2 + p')).toHaveText(
-    /^\s*Latest course, (Fall|Winter|Spring|Summer) 20\d\d\. [A-Z]+ \d+(, taught with [^.]+)?\.\s*$/,
-  );
-  await expect(now).not.toContainText('·');
-  // A course taught in several terms links the one term whose page it has, not its title.
-  const row = page.locator('.course', { hasText: 'Foundations of Computer Vision' });
-  await expect(row.locator('.course-title a')).toHaveCount(0);
-  await expect(row.getByRole('link', { name: /Fall 2016/ })).toHaveAttribute('href', /504F16/);
-  await expect(now.getByRole('heading')).toBeVisible();
-  await expect(now.getByRole('link', { name: /Course materials/ })).toHaveAttribute(
-    'href',
-    /^https:/,
-  );
 });
 
 test('the media page keeps one form: no running totals, plain titles, summaries that say what an item is about', async ({

@@ -46,7 +46,6 @@ export const nav = [
   { label: 'Publications', path: '/publications/' },
   { label: 'People', path: '/people/' },
   { label: 'Code & Data', path: '/resources/' },
-  { label: 'Teaching', path: '/teaching/' },
   { label: 'Media', path: '/media/' },
   { label: 'Join', path: '/join/' },
 ] as const;

@@ -8,7 +8,6 @@ export const pages = [
   '/publications/',
   '/people/',
   '/resources/',
-  '/teaching/',
   '/join/',
   '/media/',
 ];
@@ -24,7 +23,6 @@ export const pageNames: Record<string, string> = {
   '/publications/': 'Publications',
   '/people/': 'People',
   '/resources/': 'Code & Data',
-  '/teaching/': 'Teaching',
   '/join/': 'Join',
   '/media/': 'Media',
 };
@@ -75,7 +73,7 @@ export async function unfold(page: Page) {
  * measured next is what a visitor sees.
  *
  * Waiting for the type alone is not enough where a block sets itself by its own width
- * (`container-type`: a course on the Teaching page, a thesis on the People page). When the type
+ * (`container-type`: a thesis on the People page). When the type
  * arrives after the page was first laid out, a measurement asked of Chromium before it draws
  * again finds the inside of such a block at the browser's own type size, not the page's: text
  * that takes its size from the page is 16px for 18px, and the parts of the block do not line up.
