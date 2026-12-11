@@ -129,26 +129,37 @@ each lets through and what each stops.
 ## The monthly review
 
 Entries reach the site when someone adds them (see "Requests in plain words" below). The monthly
-review is the net under that: on the first of each month it looks for what the site is missing or has let go out of
-date, and proposes the changes. A person approves them. It never publishes.
+review is the net under that: on the first of each month it looks for what the site is missing
+or has let go out of date, and proposes the changes. A person approves them. It never publishes.
 
 It is the content repository's
 [Monthly review workflow](https://github.com/kevinyjn1/corso-group-lab-website-content/actions/workflows/monthly-review.yml),
 running the code in [`scripts/review/`](scripts/review/) in three steps:
 
 1. **Look** ([`find.mjs`](scripts/review/find.mjs)). Four plain scripts, with no AI in them:
-   - [`papers.mjs`](scripts/review/papers.mjs) asks OpenAlex and arXiv for the professor's
-     recent works and reports those the site does not list, and the site's preprints that have
-     since been published somewhere. For a paper in a proceedings volume it asks Crossref for
-     the book's title, because the indexes name only the book series.
+   - [`papers.mjs`](scripts/review/papers.mjs) looks for papers of the last nine months that
+     list Prof. Corso as an author. It asks OpenAlex for the works under its id for him, and
+     arXiv for the papers of anyone with his family name, and keeps those that print his name in
+     one of three accepted spellings. It reports the ones the site does not list, and the site's
+     preprints that have since been published somewhere. For a paper in a proceedings volume it
+     asks Crossref for the book's title, because the indexes name only the book series.
    - [`media.mjs`](scripts/review/media.mjs) reads a list of feeds (his essays, the channels
      and news pages of his units and company) for new talks and articles about the group. It
      reads each site's `robots.txt` first and leaves alone any feed the site asks robots not to
      read, which today includes YouTube's channel feeds: see below.
-   - [`links.mjs`](scripts/review/links.mjs) asks every address in the content whether it still
-     answers.
-   - [`stale.mjs`](scripts/review/stale.mjs) reads the entries for signs of age: a student
-     listed as current long past the usual time, a course marked current from terms gone by.
+   - [`links.mjs`](scripts/review/links.mjs) asks each web address that an entry gives as a
+     value of its own whether it still answers. It does not ask an address written inside a
+     sentence, an address inside a private network, or the four hosts named in
+     [`links.json`](scripts/review/sources/links.json), which turn every robot away: LinkedIn
+     under two names, Medium, and one blog.
+   - [`stale.mjs`](scripts/review/stale.mjs) reads the entries and the date for seven signs of
+     age: a current member whose expected year of finishing has passed, or has come and it is
+     September or later; a course marked as taught now whose newest term has ended; a preprint
+     between one and three years old, which may have been published since; featured talks whose
+     numbers tie or skip, or whose newest is over a year old; a paper or talk dated after today;
+     one name twice in the same list of people; and a preprint whose title the site also lists
+     as a published paper. An entry that a person has looked at and found right can be named in
+     [`stale.json`](scripts/review/sources/stale.json), and is then not pointed out again.
 
    One that fails does not stop the others; the proposal says which check did not run.
 
@@ -160,7 +171,11 @@ running the code in [`scripts/review/`](scripts/review/) in three steps:
    one sentence on what a talk is about. The model is given no tools, so it cannot open a page,
    read a file, or run anything, and text planted in a feed can do no more than spoil an answer.
    Every fact in a draft entry (title, authors, date, links, where it appeared) is copied from
-   the source by the script, never taken from the model.
+   the source by the script, never taken from the model. A venue the site already names is
+   written as the site writes it. Any other is written in its source's own words: the model
+   may leave words of that name out, such as the year, and can add or change none, and the
+   proposal says under the entry that the name is the source's. When the source names no venue,
+   no entry is drafted and the paper is left for a person.
 3. **Propose** ([`propose.mjs`](scripts/review/propose.mjs)). The drafts go through the content
    gate and the content rules, the same two checks every publish runs, and what passes is opened
    as a pull request on the content repository. It lists each entry with its source and the
@@ -168,26 +183,42 @@ running the code in [`scripts/review/`](scripts/review/) in three steps:
    what could not be checked. Merging it publishes the entries; closing it does nothing. A month
    with nothing to add but something to fix opens an issue; a month with neither opens nothing.
 
-What each script watches is a setting, not code: the feeds, the indexes and the professor's id
-in them, the sites that refuse robots, and the ages that count as stale are in
-[`scripts/review/sources/`](scripts/review/sources/).
+What each script watches is a setting, not code, in
+[`scripts/review/sources/`](scripts/review/sources/): the feeds; OpenAlex's id for the professor,
+the search arXiv is given, and the three spellings of his name; the hosts the link check does
+not ask; and the ages that count as stale.
 
 - `npm run review` runs the first step here, against `content/`, and writes what it finds to
   `.review/findings.json`. It asks no model and changes nothing.
 - The model is named in [`ask.mjs`](scripts/review/ask.mjs). Models are retired after a few
   years; when this one is, the proposal says the model could not be asked and why, and that
   line (or the repository variable `REVIEW_MODEL`) is what to change.
-- The review knows only its sources. A talk on a channel that is not in the list, or a paper the
-  indexes have not caught up with, is not found. It is a net, not a replacement for adding
-  things when they happen.
-- Videos are the largest gap. YouTube asks robots not to read its channel feeds, so the review
-  does not. Reading the channels the permitted way, through the YouTube Data API with a key of
-  the group's, is not built yet. Until it is, talks on YouTube are added by hand.
+- The sign-in to the model (see "No key is stored" above) needs two IDs,
+  `ANTHROPIC_FEDERATION_RULE_ID` and `ANTHROPIC_ORGANIZATION_ID`. The workflow passes four, from
+  the content repository's variables: those two, and `ANTHROPIC_SERVICE_ACCOUNT_ID` and
+  `ANTHROPIC_WORKSPACE_ID`, which are sent along when they are set. Without the first two the
+  review still runs and lists what it found, with no entries drafted.
+- Anyone with write access to the content repository can start a run by hand: **Actions**,
+  **Monthly review**, **Run workflow**.
 - A rehearsal tests all of it against the real indexes and the real model on a day when nothing
   new has been published: run the workflow by hand with **Rehearsal** ticked
-  ([`rehearse.mjs`](scripts/review/rehearse.mjs)). It hides the four newest papers from the
-  review's own copy of the content and reports, as an issue, whether the review found them
-  again and how its drafts differ from the entries a person wrote. It proposes nothing.
+  ([`rehearse.mjs`](scripts/review/rehearse.mjs)). It hides the four newest papers that have an
+  arXiv or DOI link from the review's own copy of the content and reports, as an issue, whether
+  the review found them again and how its drafts differ from the entries a person wrote. It
+  proposes nothing.
+
+### What it can miss
+
+The review knows only its sources. It is a net, not a replacement for adding things when they
+happen. It does not find a paper by a member of the group that does not list Prof. Corso as an
+author; a paper the indexes have not caught up with, or one that reaches an index more than nine
+months after its date; a paper that prints his name in a spelling other than the three accepted
+ones; or a talk on a channel that is not among the feeds. Videos are the largest gap: YouTube
+asks robots not to read its channel feeds, so the review does not, and reading them the
+permitted way, through the YouTube Data API with a key of the group's, is not built yet. Until it
+is, talks on YouTube are added by hand. The review also keeps no record of what was declined: a
+paper left out of one month's proposal is found again each month, until it is more than nine
+months old.
 
 ## Requests in plain words
 
@@ -221,22 +252,31 @@ they are changed here, in the code.
 workflows above have drafted. It is not in the menu, no page links to it, and search engines are
 asked not to list it. It shows:
 
+- **The monthly review**: when the last one ran and what it came to (a link to its report, or to
+  its run on GitHub when it could not finish), when the next one runs, and a line while one is
+  running. **Run the review now** opens the review's workflow on GitHub, where a person with
+  write access presses Run workflow. Under it the page says what the review looks for and what
+  it can miss; how far back it looks is read from
+  [`scripts/review/sources/`](scripts/review/sources/) when the site is built.
 - **Waiting for approval**: the open pull requests of the content repository, each with three
   buttons. **Preview** opens, under the draft, what it would change: new entries drawn the way
   their page will show them, a changed entry field by field (now, and after approval) with both
   versions drawn (one drawing, and a line saying so, when the change does not show in the entry
-  itself), the AI model's reason for each, and a link to the entry's file in the draft.
+  itself), the AI model's reason for each, the review's line about a venue the site has not
+  named before, and a link to the entry's file in the draft.
   **Approve** and **Decline** open the draft on GitHub at its "Merge pull request" and "Close
   pull request" buttons; when the person comes back, the page says what became of it.
 - **Ask for a change**: a box for a request in plain words. Its link opens GitHub's own request
   form with the words filled in; the request is sent when the person confirms there.
 - **Requests in progress** and **Notes to read**: the open requests, and the other open issues
   (a review with nothing to add, a note that a publish failed).
-- **The monthly review**: when it runs next, and the last one.
 
 The lists are read in the visitor's browser from GitHub's public record
 ([src/scripts/admin.ts](src/scripts/admin.ts)), so they are current whenever the page is opened
-and nothing about them is built into the site. A preview
+and nothing about them is built into the site. **Check again** reads everything anew without
+closing an open preview, and the page says when it last read GitHub. While a review is running
+the page looks at it once a minute, 15 times at most, and reads everything again when it ends.
+A preview
 ([src/scripts/preview.ts](src/scripts/preview.ts)) asks GitHub for the draft's files when it is
 opened, and once more for each entry the draft changes.
 
@@ -257,13 +297,15 @@ it with what its page shows: the markup, the text, and the place of every elemen
 design changes fails that test until its drawing is changed with it. An entry that its page could
 not show (a paper without a title, say) is not drawn and is listed field by field instead.
 
-GitHub answers a visitor who is not signed in 60
-times an hour, and the page asks twice each time it is opened; past that, and without scripts,
-it points to the same lists on GitHub.
+GitHub answers a visitor who is not signed in 60 times an hour, counted for the whole network
+they are on. The page asks three times each time it is opened or checked again (what is open,
+the newest of everything, and the review's runs), and once a minute while a review is running.
+Past the limit it says so, with the time GitHub answers again, and keeps what it already shows;
+a page opened past the limit, or without scripts, points to the same lists on GitHub.
 
-The page is not locked, and does not need to be: everything on it is already public on GitHub,
-and only an account that was added to the content repository can ask, approve or decline. A page
-with its own sign-in would need a server; this site has none.
+The page is not locked, and says so under its title: everything on it is already public on
+GitHub, and only an account that was added to the content repository can ask, approve, decline
+or start a review. A page with its own sign-in would need a server; this site has none.
 
 The repository it reads is named once, in [src/lib/site.ts](src/lib/site.ts). A build can name
 another with `CONTENT_REPOSITORY=owner/name`.
