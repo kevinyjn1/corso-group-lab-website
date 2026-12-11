@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { at } from './base-path';
 import { draw, entriesOf, openAdmin } from './drawing';
 import { apart, describer } from './drawn-as-shown';
+import { settled } from './helpers';
 
 /**
  * The drawing of a course (src/scripts/draw/kinds/courses.ts), held to the Teaching page: every
@@ -26,7 +27,7 @@ const taughtNow = ({ entry }: Course) => entry.current === true;
 /** What the Teaching page shows of each course: its row, and its block if it has one. */
 async function shownOnPage(page: Page, wanted: Course[]) {
   await page.goto(at('/teaching/'));
-  await page.evaluate(() => document.fonts.ready);
+  await settled(page);
   return page.evaluate(
     ([describe, wanted]) => {
       const said = (within: Element, selector: string) =>

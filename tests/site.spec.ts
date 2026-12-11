@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { at } from './base-path';
-import { colors, pageNames, pages, unfold } from './helpers';
+import { colors, pageNames, pages, settled, unfold } from './helpers';
 
 /**
  * The site as designed, tested against the sample content (sample-content/): what each page
@@ -2733,8 +2733,9 @@ test('on a laptop, blocks that sit side by side on the other pages end together'
     expect(featured, says('Media', 'featured', featured)).toBeLessThanOrEqual(100);
 
     await page.goto(at('/teaching/'));
-    await page.evaluate(() => document.fonts.ready);
-    // The latest course: its links stand at the foot of the text beside them.
+    // The latest course sets itself by its own width, so it is measured as it is drawn.
+    await settled(page);
+    // Its links stand at the foot of the text beside them.
     const course = await page.evaluate(() =>
       Math.round(
         Math.abs(

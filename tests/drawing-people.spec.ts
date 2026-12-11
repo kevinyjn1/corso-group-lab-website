@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { at } from './base-path';
 import { draw, entriesOf, openAdmin } from './drawing';
 import { apart, describer } from './drawn-as-shown';
+import { settled } from './helpers';
 
 /**
  * The drawing of a person (src/scripts/draw/kinds/people.ts), held to the People page: every
@@ -43,7 +44,7 @@ const headingOf = ({ entry }: Person): string | undefined =>
 /** What the People page shows of each person: their item in the list under their heading. */
 async function shownOnPage(page: Page, wanted: Person[]) {
   await page.goto(at('/people/'));
-  await page.evaluate(() => document.fonts.ready);
+  await settled(page);
   return page.evaluate(
     ([describe, wanted]) => {
       const nameOf = (item: Element) =>
