@@ -239,11 +239,24 @@ and nothing about them is built into the site. A preview
 ([src/scripts/preview.ts](src/scripts/preview.ts)) asks GitHub for the draft's files when it is
 opened, and once more for each entry the draft changes.
 
-A draft is not built yet, so a preview draws its entries in the browser
-([src/scripts/draw/](src/scripts/draw/)), with the markup and under the styles of the page each
-kind is shown on. One test per kind (`tests/drawing-*.spec.ts`) draws every entry of the sample
-content and compares it with what its page shows, so a page whose design changes fails that test
-until its drawing is changed with it. GitHub answers a visitor who is not signed in 60
+A draft is not built yet, so a preview draws its entries in the browser, with the markup and
+under the styles of the page each kind is shown on: a paper as its row of the Publications page,
+a person as their card or row of the People page, and so on for talks and press, code and data,
+courses and research areas. Each kind has three small pieces that are kept together:
+
+- what the entry says on its page, worked out in one file of `src/lib/` that the page's
+  component and the drawing both use (`pub-row.ts`, `people.ts`, `courses.ts`, `areas.ts`);
+- a drawer in [src/scripts/draw/kinds/](src/scripts/draw/kinds/), which writes that component's
+  markup in the browser;
+- a part in [src/components/drawings/](src/components/drawings/), which puts the component on
+  the admin page once, inside a `<template>`, so that its styles are there.
+
+One test per kind (`tests/drawing-*.spec.ts`) draws every entry of the sample content and compares
+it with what its page shows: the markup, the text, and the place of every element. A page whose
+design changes fails that test until its drawing is changed with it. An entry that its page could
+not show (a paper without a title, say) is not drawn and is listed field by field instead.
+
+GitHub answers a visitor who is not signed in 60
 times an hour, and the page asks twice each time it is opened; past that, and without scripts,
 it points to the same lists on GitHub.
 
@@ -264,6 +277,7 @@ src/
   components/         Header, footer, publication row, figures, clips, charts
   pages/              One file per page
   scripts/            Browser code: clips, the home page's film, folded sections, the publication filter, the admin page
+    draw/             Entries drawn in the browser as their pages show them, for the admin page's preview
   styles/global.css   Design tokens and shared styles
 sample-content/       A frozen copy of the content, for building and testing the code
 scripts/              The content gate, and the tests of the gate and of the rules
@@ -275,6 +289,7 @@ tests/
   site.spec.ts        The tests of the design, written against the sample content
   kept-files.spec.ts  A page a browser kept from before a publish is still drawn with its styles
   admin.spec.ts       The admin page, with GitHub's answers given by the tests
+  drawing-*.spec.ts   Each kind of entry, drawn in the browser, against its page
 ```
 
 ## The home page, and the thesis

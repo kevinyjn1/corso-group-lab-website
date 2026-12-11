@@ -8,16 +8,7 @@
  * release twice, as it is and as the draft has it.
  */
 import { RESOURCE_KINDS } from '../../../lib/labels';
-import { h, link, pattern, phrases, register, whole, words, type Entry } from '../registry';
-
-/** The mark Astro puts on a component's elements so that the component's styles reach them. */
-const markOf = (element: Element): Record<string, string> =>
-  Object.fromEntries(
-    element
-      .getAttributeNames()
-      .filter((name) => name.startsWith('data-astro-cid-'))
-      .map((name) => [name, '']),
-  );
+import { h, link, markOf, pattern, phrases, register, whole, words, type Entry } from '../registry';
 
 /** The links of a release that a visitor can follow, each with the words it is shown as. */
 function linksOf(value: unknown) {

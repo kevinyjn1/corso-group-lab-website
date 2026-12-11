@@ -10,16 +10,7 @@
  * few items in a third form; that is a place on the page, not the item's own entry in it.
  */
 import { MEDIA_KINDS, formatDate } from '../../../lib/labels';
-import { dateText, h, link, pattern, register, words, type Entry } from '../registry';
-
-/** The mark Astro puts on a component's elements so that the component's styles reach them. */
-const markOf = (element: Element): Record<string, string> =>
-  Object.fromEntries(
-    element
-      .getAttributeNames()
-      .filter((name) => name.startsWith('data-astro-cid-'))
-      .map((name) => [name, '']),
-  );
+import { dateText, h, link, markOf, pattern, register, words, type Entry } from '../registry';
 
 /** A value of the set form, or nothing: one that is not of the form counts as not given. */
 const ofForm = (value: string | undefined, form: RegExp) =>

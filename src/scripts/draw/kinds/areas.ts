@@ -13,8 +13,7 @@
  * that a draft adds is not in that list yet, and is passed over.
  */
 import { releasesOf, type Release } from '../../../lib/areas';
-import { pattern, phrases, register, words } from '../registry';
-import { marked } from '../scope';
+import { marked, pattern, phrases, register, words } from '../registry';
 
 /** A release as the build left it: its name, and its address on the Code & Data page. */
 interface Built extends Release {

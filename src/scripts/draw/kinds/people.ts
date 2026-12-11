@@ -25,8 +25,7 @@ import {
   thesisOf,
   type PersonData,
 } from '../../../lib/people';
-import { given, h, pattern, register, whole, words, type Entry } from '../registry';
-import { marked } from '../scope';
+import { given, h, marked, pattern, register, whole, words, type Entry } from '../registry';
 
 /** The value, if it is one of the words a field may hold. */
 const oneOf = <T extends string>(set: readonly T[], value: unknown): T | undefined =>

@@ -9,16 +9,7 @@
  */
 import { LINK_LABELS, TYPE_LABELS } from '../../../lib/labels';
 import { pubRow, type Paper } from '../../../lib/pub-row';
-import { h, link, pattern, phrases, register, whole, words, type Entry } from '../registry';
-
-/** The mark Astro puts on a component's elements so that the component's styles reach them. */
-const markOf = (element: Element): Record<string, string> =>
-  Object.fromEntries(
-    element
-      .getAttributeNames()
-      .filter((name) => name.startsWith('data-astro-cid-'))
-      .map((name) => [name, '']),
-  );
+import { h, link, markOf, pattern, phrases, register, whole, words, type Entry } from '../registry';
 
 const isType = (value: string | undefined): value is Paper['type'] =>
   value !== undefined && Object.hasOwn(TYPE_LABELS, value);

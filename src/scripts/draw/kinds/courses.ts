@@ -16,8 +16,7 @@ import {
   type CourseLatestWords,
   type CourseRowWords,
 } from '../../../lib/courses';
-import { h, link, pattern, phrases, register, words, type Entry } from '../registry';
-import { marked } from '../scope';
+import { h, link, marked, pattern, phrases, register, words, type Entry } from '../registry';
 
 /** The links of a course, each with the words it is shown as. One without both is left out. */
 function links(value: unknown): CourseData['links'] {
