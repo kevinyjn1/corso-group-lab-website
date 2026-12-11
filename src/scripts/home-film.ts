@@ -5,7 +5,7 @@
  * given its address only when it first plays: the full-size film on a wide screen, the smaller
  * copy on a narrow one. So a visitor who asks for reduced motion, or to save data, fetches no
  * film unless they press Play. The film plays while it is on screen and stops when it leaves.
- * One button holds it still, and that choice outlasts scrolling.
+ * One button, on the film's corner, holds it still, and that choice outlasts scrolling.
  */
 
 /** The width from which the full-size film is fetched. Below it, the smaller copy. */
@@ -40,7 +40,8 @@ export function mountHomeFilm() {
     } else {
       video.pause();
     }
-    button.textContent = held ? 'Play' : 'Pause';
+    // The button shows what pressing it does (the icons are in HomeFilm.astro).
+    button.toggleAttribute('data-held', held);
     button.setAttribute('aria-label', held ? 'Play the film' : 'Pause the film');
   };
 

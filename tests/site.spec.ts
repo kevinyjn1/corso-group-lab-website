@@ -1800,7 +1800,7 @@ test.describe("the film in the home page's opening", () => {
       const inner = container.getBoundingClientRect();
       const pad = parseFloat(getComputedStyle(container).paddingLeft);
       return {
-        // Twice as wide as it is tall.
+        // 16 by 9, the shape of the clips it is cut from.
         shape: (box.width / box.height).toFixed(2),
         // On a phone it runs the full width of the page's one column. On a laptop it is the
         // right side of the opening, six tenths of the column wide, and ends at its edge.
@@ -1814,7 +1814,7 @@ test.describe("the film in the home page's opening", () => {
         besideTitle: document.querySelector('h1')!.getBoundingClientRect().right <= box.left,
       };
     });
-    expect(shape).toMatchObject({ shape: '2.00', right: 0 });
+    expect(shape).toMatchObject({ shape: '1.78', right: 0 });
     expect(shape.underMenu).toBeGreaterThanOrEqual(0);
     expect(shape.underMenu).toBeLessThanOrEqual(32);
     if (isMobile) {
@@ -1825,12 +1825,14 @@ test.describe("the film in the home page's opening", () => {
       expect(shape.besideTitle).toBe(true);
     }
 
-    // The frame holds a still, described for people who cannot see it, with the film over it.
-    // The still is the film's first frame and its shape, so none of it is cut off. The film is
-    // silent, loops, and is not announced a second time.
+    // The frame holds a still, described for people who cannot see it, with the film over it,
+    // and the one button that holds the film still. The still is the film's first frame and
+    // its shape, so none of it is cut off. The film is silent, loops, and is not announced a
+    // second time.
     expect(await frame.evaluate((el) => [...el.children].map((child) => child.localName))).toEqual([
       'img',
       'video',
+      'button',
     ]);
     const still = frame.locator('img');
     await expect(still).toHaveAttribute('alt', /\S.{300,}/);
@@ -1841,7 +1843,7 @@ test.describe("the film in the home page's opening", () => {
     // (A browser rounds the size of a picture chosen for a dense screen, hence "close to".)
     expect(
       await still.evaluate((img: HTMLImageElement) => img.naturalWidth / img.naturalHeight),
-    ).toBeCloseTo(2, 1);
+    ).toBeCloseTo(16 / 9, 1);
     const video = frame.locator('video');
     await expect(video).toHaveJSProperty('muted', true);
     await expect(video).toHaveJSProperty('loop', true);
@@ -1882,24 +1884,30 @@ test.describe("the film in the home page's opening", () => {
     expect(line).toBe('1px solid');
   });
 
-  test('nothing is written over the film, and one caption under it names its parts with links', async ({
+  test('nothing is written over the film and nothing is under it: one small button on its corner, and a description that names its parts', async ({
     page,
+    isMobile,
   }) => {
     await page.goto(at('/'));
     await page.evaluate(() => document.fonts.ready);
     const figure = page.locator('figure[data-home-film]');
+    const button = figure.locator('[data-home-film-toggle]');
+    await expect(button).toBeVisible();
     const over = await figure.evaluate((el) => {
       const frame = el.querySelector('[data-home-film-frame]')!;
+      const control = frame.querySelector('[data-home-film-toggle]')!;
       const area = frame.getBoundingClientRect();
       const name = (node: Element) =>
         `<${node.localName}.${node.getAttribute('class') ?? ''}> ${(node.textContent ?? '').trim().slice(0, 30)}`;
-      // Anything on the page with words of its own, or a control, that lies over the film.
+      // Anything on the page with words of its own, or a control, that lies over the film,
+      // other than its one button.
       const written = [...document.querySelectorAll('body *')]
         .filter(
           (node) =>
             node.matches('button, a, input, select, svg') ||
             [...node.childNodes].some((child) => child.nodeType === 3 && child.textContent!.trim()),
         )
+        .filter((node) => !control.contains(node))
         .filter((node) => {
           const box = node.getBoundingClientRect();
           return (
@@ -1912,15 +1920,15 @@ test.describe("the film in the home page's opening", () => {
           );
         })
         .map(name);
-      // What a visitor's pointer meets on the film: at its middle and near each corner, the
-      // film or its still, and nothing laid over it.
+      // What a visitor's pointer meets on the film: at its middle and near three of its
+      // corners, the film or its still, and nothing laid over it. In the fourth corner, the
+      // lower right one, it meets the button.
       const covered: string[] = [];
       for (const [x, y] of [
         [0.5, 0.5],
         [0.04, 0.08],
         [0.96, 0.08],
         [0.04, 0.92],
-        [0.96, 0.92],
       ]) {
         const top = document.elementFromPoint(
           area.left + area.width * x,
@@ -1930,11 +1938,23 @@ test.describe("the film in the home page's opening", () => {
           covered.push(top ? name(top) : 'off screen');
         }
       }
+      const corner = document.elementFromPoint(area.right - 12, area.bottom - 12);
+      const box = control.getBoundingClientRect();
       return {
         words: (frame as HTMLElement).innerText.trim(),
         text: (frame.textContent ?? '').trim(),
         written,
         covered,
+        corner: corner !== null && control.contains(corner),
+        // The button: its size, how far in from the film's corner it is, and how much of the
+        // picture it takes.
+        button: {
+          width: Math.round(box.width),
+          height: Math.round(box.height),
+          right: Math.round(area.right - box.right),
+          bottom: Math.round(area.bottom - box.bottom),
+        },
+        share: (box.width * box.height) / (area.width * area.height),
         // Nothing drawn by the style sheet either: no words, no veil of color, no gradient.
         drawn: ['::before', '::after']
           .map((part) => getComputedStyle(frame, part))
@@ -1944,58 +1964,52 @@ test.describe("the film in the home page's opening", () => {
               style.backgroundImage !== 'none' ||
               style.backgroundColor !== 'rgba(0, 0, 0, 0)',
           ).length,
+        // Under the film: nothing. The figure ends where the picture does, and holds no
+        // caption, no line of text and no link.
+        under: Math.round(el.getBoundingClientRect().bottom - area.bottom),
+        captions: el.querySelectorAll('figcaption, p, a').length,
       };
     });
-    expect(over).toEqual({ words: '', text: '', written: [], covered: [], drawn: 0 });
-
-    // The caption is under the film, in the ordinary small type of a caption.
-    const caption = figure.locator('figcaption');
-    await expect(caption).toHaveCount(1);
-    await expect(caption.locator('p')).toHaveText(/^\s*\S[^,]+, [^,]+, and .+\.\s*$/);
-    await expect(caption.locator('p')).toHaveCSS('font-size', '14.4px');
-    const under = await figure.evaluate((el) => {
-      const frame = el.querySelector('[data-home-film-frame]')!.getBoundingClientRect();
-      const words = el.querySelector('figcaption')!.getBoundingClientRect();
-      return {
-        gap: Math.round(words.top - frame.bottom),
-        left: Math.round(words.left - frame.left),
-        right: Math.round(frame.right - words.right),
-      };
+    expect(over).toMatchObject({
+      words: '',
+      text: '',
+      written: [],
+      covered: [],
+      corner: true,
+      drawn: 0,
+      under: 0,
+      captions: 0,
     });
-    expect(under.gap).toBeGreaterThan(0);
-    expect(under.gap).toBeLessThanOrEqual(16);
-    expect(under).toMatchObject({ left: 0, right: 0 });
 
-    // It names the film's three parts in the order they play, and each name is a link to the
-    // place on the site that shows that footage in full.
-    const names = caption.locator('p a');
-    await expect(names).toHaveCount(3);
-    const links = await names.evaluateAll((all) =>
-      (all as HTMLAnchorElement[]).map((link) => ({
-        name: link.textContent ?? '',
-        href: link.href,
-        underlined: getComputedStyle(link).textDecorationLine,
-      })),
+    // The button is the one a clip has: a small blue square inside a white line, 8px in from
+    // the film's corner. On a phone, where the film is small, so is the button, so that it
+    // stays off the words in the footage.
+    expect(over.button).toEqual(
+      isMobile
+        ? { width: 28, height: 28, right: 6, bottom: 6 }
+        : { width: 36, height: 36, right: 8, bottom: 8 },
     );
-    expect(new Set(links.map(({ name }) => name)).size).toBe(3);
-    // VIGIL comes first, as it does in the film.
-    expect(links[0].name).toContain('VIGIL');
-    expect(links[1].name).toContain('MILLY');
-    for (const { name, href, underlined } of links) {
-      expect(name, name).toMatch(/^\S.{12,}\S$/);
-      expect(underlined, name).toBe('underline');
-      expect(new URL(href).pathname + new URL(href).hash, name).toMatch(
-        new RegExp(`^${at('/')}(vigil|research)/#[a-z-]+$`),
-      );
-    }
-    // Footage of results says which paper it is from.
-    await expect(caption.locator('p')).toContainText(/\([A-Z][^()]+, [A-Za-z]+ (19|20)\d\d\)/);
-    // Each link arrives at a part of its page that is there, and that shows footage.
-    for (const href of new Set(links.map(({ href }) => href))) {
-      await page.goto(href);
-      await expect(page.locator(new URL(href).hash), href).toHaveCount(1);
-      await expect(page.locator(`${new URL(href).hash} video`).first(), href).toBeAttached();
-    }
+    expect(over.share).toBeLessThan(0.02);
+    await expect(button).toHaveCSS('border-radius', '4px');
+    await expect(button).toHaveCSS('border', `1px solid ${colors.white}`);
+    await expect(button).toHaveCSS('background-color', colors.blue);
+    // It says what pressing it does, in its name and in its icon, and not in words.
+    await expect(button).toHaveAccessibleName('Pause the film');
+    await expect(button.locator('.icon-pause')).toBeVisible();
+    await expect(button.locator('.icon-play')).toBeHidden();
+    await expect(button).toHaveText('');
+
+    // With no caption, the description for people who cannot see the film names its three
+    // parts in the order they play, VIGIL first, and the paper its results are from.
+    const alt = (await figure.locator('img').getAttribute('alt'))!;
+    const parts = [
+      'VIGIL guiding ultrasound exams',
+      'MILLY catching a skipped step',
+      'detecting mistakes in first-person video',
+    ].map((part) => alt.indexOf(part));
+    expect(Math.min(...parts), alt).toBeGreaterThanOrEqual(0);
+    expect([...parts].sort((a, b) => a - b)).toEqual(parts);
+    expect(alt).toMatch(/\([A-Z][^()]+, [A-Za-z]+ (19|20)\d\d\)/);
   });
 
   test('the film plays, and one Pause button holds it still', async ({ page, isMobile }) => {
@@ -2019,25 +2033,21 @@ test.describe("the film in the home page's opening", () => {
     await expect(figure.locator('video')).toBeVisible();
     await expect.poll(async () => (await film(page)).time !== playing.time).toBe(true);
 
-    // The button is a plain one at the end of the caption's line, and says what pressing it does.
+    // The button on the film's corner says what pressing it does.
     await expect(button).toBeVisible();
-    await expect(button).toHaveText('Pause');
     await expect(button).toHaveAccessibleName('Pause the film');
-    await expect(button).toHaveCSS('border-radius', '4px');
-    await expect(button).toHaveCSS('border', `1px solid ${colors.blue}`);
-    await expect(button).toHaveCSS('background-color', colors.white);
-    expect(await button.evaluate((el) => el.closest('figcaption') !== null)).toBe(true);
+    await expect(button.locator('.icon-pause')).toBeVisible();
     const place = JSON.stringify(await button.boundingBox());
-    const words = JSON.stringify(await figure.locator('figcaption p').boundingBox());
 
     await button.click();
     await expect.poll(async () => (await film(page)).paused).toBe(true);
-    // Only its label changes: it is not a switch that is "pressed", and nothing moves.
-    await expect(button).toHaveText('Play');
+    // Only its name and its icon change: it is not a switch that is "pressed", and it does
+    // not move.
     await expect(button).toHaveAccessibleName('Play the film');
+    await expect(button.locator('.icon-play')).toBeVisible();
+    await expect(button.locator('.icon-pause')).toBeHidden();
     await expect(button).not.toHaveAttribute('aria-pressed');
     expect(JSON.stringify(await button.boundingBox())).toBe(place);
-    expect(JSON.stringify(await figure.locator('figcaption p').boundingBox())).toBe(words);
     // Held means held: the picture does not move on, and scrolling away and back does not
     // start it.
     const held = (await film(page)).time;
@@ -2046,12 +2056,12 @@ test.describe("the film in the home page's opening", () => {
     await page.waitForTimeout(400);
     const after = await film(page);
     expect(after.paused ? after.time : 'playing').toBe(held);
-    await expect(button).toHaveText('Play');
+    await expect(button).toHaveAccessibleName('Play the film');
 
     // Pressed again, it plays.
     await button.click();
-    await expect(button).toHaveText('Pause');
     await expect(button).toHaveAccessibleName('Pause the film');
+    await expect(button.locator('.icon-pause')).toBeVisible();
     await expect.poll(async () => (await film(page)).paused).toBe(false);
     // Off screen it stops, so the page never decodes video that nobody is looking at, and it
     // starts again when it is back in view.
@@ -2083,14 +2093,14 @@ test.describe("the film in the home page's opening", () => {
       return {
         shape: (frame.width / frame.height).toFixed(2),
         short: Math.abs(Math.round(inner.width - 2 * pad - frame.width)),
-        // The caption and its button stay inside the page.
+        // The film and its button stay inside the page.
         spill: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       };
     });
-    expect(fit).toEqual({ shape: '2.00', short: 0, spill: 0 });
-    // There is a film to pause here too, and the caption still names its three parts.
+    expect(fit).toEqual({ shape: '1.78', short: 0, spill: 0 });
+    // There is a film to pause here too, and nothing under it.
     await expect(figure.getByRole('button')).toBeVisible();
-    await expect(figure.locator('figcaption a')).toHaveCount(3);
+    await expect(figure.locator('figcaption')).toHaveCount(0);
 
     test.skip(!(await canPlayH264(page)), 'This browser build cannot decode H.264.');
     const state = await film(page);
@@ -2129,14 +2139,15 @@ test.describe("the film in the home page's opening", () => {
     // Playing is the visitor's choice: the button offers it, and gives it back.
     const button = figure.locator('[data-home-film-toggle]');
     await expect(button).toBeVisible();
-    await expect(button).toHaveText('Play');
     await expect(button).toHaveAccessibleName('Play the film');
+    await expect(button.locator('.icon-play')).toBeVisible();
+    await expect(button.locator('.icon-pause')).toBeHidden();
     test.skip(!(await canPlayH264(page)), 'This browser build cannot decode H.264.');
     await button.click();
-    await expect(button).toHaveText('Pause');
+    await expect(button).toHaveAccessibleName('Pause the film');
     await expect.poll(async () => (await film(page)).paused).toBe(false);
     await button.click();
-    await expect(button).toHaveText('Play');
+    await expect(button).toHaveAccessibleName('Play the film');
     await expect.poll(async () => (await film(page)).paused).toBe(true);
   });
 
@@ -2151,7 +2162,9 @@ test.describe("the film in the home page's opening", () => {
       [1280, 720],
       [1536, 730],
       [1366, 650],
+      [1366, 625],
       [1366, 610],
+      [1536, 600],
       [1280, 593],
       [1440, 900],
       [1920, 1080],
@@ -2162,11 +2175,6 @@ test.describe("the film in the home page's opening", () => {
       expect(await page.evaluate(() => window.scrollY)).toBe(0);
       const screen = await page.evaluate(() => {
         const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
-        const lines = (selector: string) =>
-          Math.round(
-            box(selector).height /
-              parseFloat(getComputedStyle(document.querySelector(selector)!).lineHeight),
-          );
         const title = document.querySelector('h1')!;
         const container = document.querySelector('.hero .container')!;
         const pad = parseFloat(getComputedStyle(container).paddingLeft);
@@ -2211,7 +2219,6 @@ test.describe("the film in the home page's opening", () => {
             share: frame.width / (column.right - column.left),
             right: Math.round(column.right - frame.right),
           },
-          captionLines: lines('.film-caption p'),
           toggle: box('[data-home-film-toggle]').bottom,
           words: {
             top: box('.hero .words').top,
@@ -2237,25 +2244,25 @@ test.describe("the film in the home page's opening", () => {
       expect(screen.lead.top, where).toBeGreaterThanOrEqual(screen.title.bottom);
       expect(screen.lead.left, where).toBe(0);
       expect(screen.lead.right, where).toBeLessThan(screen.frame.left);
-      // On the right the film. Its top is level with the tops of the title's capitals, and
-      // the buttons end where its caption does.
+      // On the right the film, with nothing under it. Its top is level with the tops of the
+      // title's capitals, and the buttons end where it does.
       expect(Math.abs(screen.title.capitals - screen.frame.top), where).toBeLessThanOrEqual(1);
       expect(
         Math.abs(Math.max(...screen.buttons) - screen.film.bottom),
         `the two sides' ends ${where}`,
       ).toBeLessThanOrEqual(2);
-      // The film keeps its shape and ends at the column's right edge. On a screen 720px tall
+      // The film keeps its shape and ends at the column's right edge. On a screen 650px tall
       // or more it is six tenths of the column wide. On a shorter one it is narrower, so that
-      // everything under it still fits, and on the shortest its caption takes a third line.
-      expect(screen.frame.shape, where).toBe('2.00');
+      // everything under it still fits, but never shorter than the text beside it.
+      expect(screen.frame.shape, where).toBe('1.78');
       expect(screen.frame.right, where).toBe(0);
-      expect(screen.frame.width, where).toBeGreaterThanOrEqual(384);
-      if (height >= 720) {
+      expect(screen.frame.width, where).toBeGreaterThanOrEqual(608);
+      if (height >= 650) {
         expect(screen.frame.share, where).toBeCloseTo(0.6, 2);
       } else {
         expect(screen.frame.share, where).toBeLessThan(0.6);
       }
-      expect(screen.captionLines, where).toBe(height >= 610 ? 2 : 3);
+      expect(Math.abs(screen.film.bottom - screen.frame.bottom), where).toBeLessThanOrEqual(1);
       // Under both, in one row as wide as the column, is what each word of the aim means.
       expect(screen.words.top, where).toBeGreaterThanOrEqual(screen.film.bottom);
       expect(screen.words.top, where).toBeGreaterThanOrEqual(Math.max(...screen.buttons));
@@ -2265,7 +2272,6 @@ test.describe("the film in the home page's opening", () => {
       expect(new Set(screen.words.lefts).size, `the words' columns ${where}`).toBe(3);
       // All of it is on the first screen: nothing is cut off at the foot.
       expect(screen.frame.bottom, `the film ${where}`).toBeLessThanOrEqual(height);
-      expect(screen.film.bottom, `the caption ${where}`).toBeLessThanOrEqual(height);
       expect(screen.toggle, `the Pause button ${where}`).toBeLessThanOrEqual(height);
       expect(Math.max(...screen.buttons), `the buttons ${where}`).toBeLessThanOrEqual(height);
       expect(screen.words.bottom, `the words ${where}`).toBeLessThanOrEqual(height);
@@ -2534,10 +2540,10 @@ test('on a laptop, blocks that sit side by side on the home page and in the thes
       const spread = (values: number[]) => Math.round(Math.max(...values) - Math.min(...values));
       const beside = (left: string, right: string) => box(left).right <= box(right).left;
       return {
-        // The opening: the title, the aim and its buttons on the left, the film and its caption
-        // on the right. The film starts level with the tops of the title's capitals (a line
-        // leaves 0.24 of its size over them), the buttons end where the caption does, and no
-        // wide hole opens over the buttons.
+        // The opening: the title, the aim and its buttons on the left, the film on the right.
+        // The film starts level with the tops of the title's capitals (a line leaves 0.24 of
+        // its size over them), the buttons end where the film does, and no wide hole opens
+        // over the buttons.
         heroBeside:
           beside('.hero-text', '[data-home-film]') && beside('.hero h1', '[data-home-film]'),
         hero: spread([box('.hero .cta').bottom, box('[data-home-film]').bottom]),
@@ -2600,10 +2606,12 @@ test('on a laptop, blocks that sit side by side on the home page and in the thes
     expect(home.wordsBeside, atHome('wordsBeside')).toBe(width >= 1100);
     expect(home.peopleBeside, atHome('peopleBeside')).toBe(width >= 1100);
     if (home.heroBeside) {
-      // Just above 68rem the film is narrower, to leave the title its two lines, and the text
-      // runs a line past the film's caption.
+      // Just above 68rem the film is narrower, to leave the title its two lines, and so
+      // shorter than the text. It stands at the middle of the text's height: as far under the
+      // top of the title as over the foot of the buttons.
       expect(home.hero, atHome('hero')).toBeLessThanOrEqual(width >= 1200 ? 2 : 30);
-      expect(home.heroTops, atHome('heroTops')).toBeLessThanOrEqual(1);
+      expect(home.heroTops, atHome('heroTops')).toBeLessThanOrEqual(width >= 1200 ? 1 : 30);
+      expect(Math.abs(home.hero - home.heroTops), atHome('hero')).toBeLessThanOrEqual(1);
       expect(home.words, atHome('words')).toBeLessThanOrEqual(1);
       expect(home.wordsHole, atHome('wordsHole')).toBeLessThanOrEqual(100);
     }

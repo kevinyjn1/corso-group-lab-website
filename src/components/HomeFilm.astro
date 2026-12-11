@@ -2,8 +2,8 @@
 /**
  * The film in the home page's opening: one piece of the group's real footage, playing without
  * sound and looping. The page says how wide it is (src/pages/index.astro). Nothing is written
- * over it. One caption under it names its three parts in the order they play, each a link to
- * the page that shows that footage in full, and one button holds it still.
+ * over it and nothing is under it. One button on its lower right corner holds it still, the
+ * same button as on a clip (Clip.astro).
  *
  * The film is cut from the clips in src/assets/clips by scripts/film/cut.mjs. VIGIL comes
  * first, then other research: MILLY catching a skipped step, and mistake detection. Its first
@@ -13,28 +13,20 @@
 import { Image } from 'astro:assets';
 import { paperOf, shortCite } from '../lib/cite';
 import { getPublications } from '../lib/content';
-import { href } from '../lib/site';
-import { vigil } from '../lib/vigil';
 import film from '../assets/film/home-film.mp4';
 import filmSmall from '../assets/film/home-film-small.mp4';
 import still from '../assets/film/home-film.jpg';
 
 const publications = await getPublications();
 
-/** What the film shows from start to end, for people who cannot see it. */
-const alt =
-  "A film of the group's work, without sound. Seen from above, lines of light projected onto an exam bed show a patient where to lie. A clinician asks aloud, \"Hi VIGIL, what's in this view?\", and the answer is written out: an apical four-chamber view with suboptimal visibility. A 3D model of a patient's legs follows the ultrasound probe as it moves. An ultrasound of the heart is framed in green, yellow or red as the view gets better or worse, and a score is projected onto the bed beside the patient. Then a person at a lab bench starts making coffee while a monitor shows the camera's view and the recipe, and a caption appears: Mistake! Step 4 (weigh beans) detected. Expecting step 2 (assemble cone). Last, four first-person videos of hands at work play side by side, each marked where a model detects a mistake.";
+/** The paper the film's last part is from. */
+const mistakes = shortCite(paperOf(publications, 'li2026mistake', 'Home, film'));
 
-/** The film's three parts, in the order they play, as the caption names them. */
-const chapters = [
-  { name: 'VIGIL guiding ultrasound exams', href: href(`${vigil.path}#how`) },
-  { name: 'MILLY catching a skipped step', href: href('/research/#thesis') },
-  {
-    name: 'a model detecting mistakes in first-person video',
-    paper: shortCite(paperOf(publications, 'li2026mistake', 'Home, film')),
-    href: href('/research/#human'),
-  },
-];
+/**
+ * What the film shows from start to end, for people who cannot see it. It names the film's
+ * three parts and the paper, since no caption does.
+ */
+const alt = `A film of the group's work, without sound, in three parts. First, VIGIL guiding ultrasound exams. Seen from above, lines of light projected onto an exam bed show a patient where to lie. A clinician asks aloud, "Hi VIGIL, what's in this view?", and the answer is written out: an apical four-chamber view with suboptimal visibility. A 3D model of a patient's legs follows the ultrasound probe as it moves. An ultrasound of the heart is framed in green, yellow or red as the view gets better or worse, and a score is projected onto the bed beside the patient. Second, MILLY catching a skipped step. A person at a lab bench starts making coffee while a monitor shows the camera's view and the recipe, and a caption appears: Mistake! Step 4 (weigh beans) detected. Expecting step 2 (assemble cone). Third, a model detecting mistakes in first-person video (${mistakes}). Four first-person videos of hands at work play side by side, each marked where the model detects a mistake.`;
 ---
 
 <figure class="film" data-home-film>
@@ -61,20 +53,22 @@ const chapters = [
       aria-hidden="true"
       tabindex="-1"
     />
-  </div>
-  <figcaption class="film-caption">
-    <p>
-      {chapters.map((chapter, i) => [
-        i === chapters.length - 1 ? 'and ' : '',
-        <a href={chapter.href}>{chapter.name}</a>,
-        `${chapter.paper ? ` (${chapter.paper})` : ''}${i < chapters.length - 1 ? ', ' : '.'}`,
-      ])}
-    </p>
     {/* Shown by the script: without it nothing plays, so there is nothing to pause. */}
-    <button type="button" class="film-toggle" data-home-film-toggle hidden>
-      Pause
+    <button
+      type="button"
+      class="film-toggle"
+      data-home-film-toggle
+      aria-label="Pause the film"
+      hidden
+    >
+      <svg class="icon-pause" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+        <path d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z" fill="currentColor"></path>
+      </svg>
+      <svg class="icon-play" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+        <path d="M4 2.5v11l9.5-5.5z" fill="currentColor"></path>
+      </svg>
     </button>
-  </figcaption>
+  </div>
 </figure>
 
 <script>
@@ -91,10 +85,10 @@ const chapters = [
     margin: 0 auto;
   }
 
-  /* The shape of the film: twice as wide as it is tall. */
+  /* The shape of the film: 16 by 9, the shape of the clips it is cut from. */
   .film-frame {
     position: relative;
-    aspect-ratio: 2 / 1;
+    aspect-ratio: 16 / 9;
     overflow: hidden;
     background: var(--bg-2);
   }
@@ -128,34 +122,62 @@ const chapters = [
     pointer-events: none;
   }
 
-  /* The caption, with the button at the end of its line. */
-  .film-caption {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.5rem 1.5rem;
-    margin-top: 0.6rem;
-  }
-
-  /* Where the film is narrow the caption takes two lines, of about the same length. */
-  .film-caption p {
-    text-wrap: balance;
-  }
-
-  /* As wide for "Play" as for "Pause", so the caption does not move when the word changes. */
+  /* The button, on the film's lower right corner: the one a clip has (Clip.astro). */
   .film-toggle {
-    flex: none;
-    min-width: 4.25rem;
-    padding: 0.2rem 0.75rem;
-    border: 1px solid var(--blue);
+    position: absolute;
+    right: 0.5rem;
+    bottom: 0.5rem;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border: 1px solid #ffffff;
     border-radius: var(--radius);
-    background: var(--bg);
-    font-weight: 600;
-    line-height: 1.5;
-    color: var(--blue);
+    background: var(--blue);
+    color: #ffffff;
+  }
+
+  /* On a phone the film is small, so the button is too: it stays off the words in the footage.
+     The area that takes a touch is still 44px, out to the film's corner. */
+  @media (max-width: 30rem) {
+    .film-toggle {
+      right: 0.375rem;
+      bottom: 0.375rem;
+      width: 1.75rem;
+      height: 1.75rem;
+    }
+
+    .film-toggle::before {
+      content: '';
+      position: absolute;
+      inset: -0.625rem -0.4375rem -0.4375rem -0.625rem;
+    }
+
+    .film-toggle svg {
+      width: 0.75rem;
+      height: 0.75rem;
+    }
   }
 
   .film-toggle:hover {
-    background: var(--bg-2);
+    background: #001a33;
+  }
+
+  /* A maize ring on a blue one, so that it shows over light footage and dark. */
+  .film-toggle:focus-visible {
+    outline: 3px solid var(--maize);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px var(--blue);
+  }
+
+  /* The button shows what pressing it does: pause while the film plays, play while it is held. */
+  .film-toggle .icon-play,
+  .film-toggle[data-held] .icon-pause {
+    display: none;
+  }
+
+  .film-toggle[data-held] .icon-play {
+    display: block;
   }
 </style>

@@ -253,19 +253,25 @@ const placements = [
   /* On the left the title, the aim and its buttons. On the right the film. Under both, in one
      row, what each word of the aim means.
 
-     The film's column is 60% of the page's column. It is narrower where that would leave the
-     title less than the 25.5rem its second line needs, and on a short screen: --below is the
-     room the menu, the film's caption and the row of words take, so that all of them fit above
-     the foot of the screen. The film starts level with the title, and the buttons sit at the
-     foot of their side, level with the foot of the film's caption, so the two sides start and
-     end together. */
+     The film's column is 60% of the page's column, and the film is 16 by 9. It is narrower
+     where that would leave the text less than --text-min, and on a short screen: --below is the
+     room the menu and the row of words take, so that the film and both of them fit above the
+     foot of the screen. The film starts level with the title, and the buttons sit at the foot
+     of their side, level with the foot of the film, so the two sides start and end together. */
   .opening {
     --gap: clamp(2rem, 4vw, 3rem);
-    --below: 20rem;
+    --below: 16.5rem;
+    /* The width the title's second line needs. */
+    --text-min: 25.5rem;
+    --film-min: 24rem;
     display: grid;
     grid-template-columns:
       minmax(0, 1fr)
-      min(60%, calc(100% - 25.5rem - var(--gap)), max(24rem, calc((100svh - var(--below)) * 2)));
+      min(
+        60%,
+        calc(100% - var(--text-min) - var(--gap)),
+        max(var(--film-min), calc((100svh - var(--below)) * 16 / 9))
+      );
     grid-template-rows: auto 1fr auto;
     grid-template-areas:
       'title film'
@@ -274,10 +280,14 @@ const placements = [
     column-gap: var(--gap);
   }
 
-  /* On a short screen the film is narrow enough that its caption takes a third line. */
-  @media (max-height: 38rem) {
+  /* On a screen too short for a film as tall as the text at seven lines (23.25rem), the text
+     keeps the width at which the aim takes six (it does from 28.875rem, measured), and the film
+     is never shorter than the text is then (21.45rem tall, so 38.125rem wide). Without this the
+     film would end a few pixels short of the buttons at some heights. */
+  @media (max-height: 635px) {
     .opening {
-      --below: 21.5rem;
+      --text-min: 29.75rem;
+      --film-min: 38.125rem;
     }
   }
 
@@ -303,9 +313,11 @@ const placements = [
     }
   }
 
+  /* Where the film is shorter than the text beside it (a narrow or a short window), it sits at
+     the middle of the text's height. */
   .opening :global(.film) {
     grid-area: film;
-    align-self: start;
+    align-self: center;
   }
 
   .cta {
@@ -477,14 +489,14 @@ const placements = [
     }
 
     /* The film opens the page here, as wide as the column. On a short screen it is narrower,
-       and centered, so that the film, its caption and the title are on the first screen. */
+       and centered, so that the film and the title are on the first screen. */
     .hero {
       padding-top: 1.25rem;
     }
 
     .opening {
-      --below: 13rem;
-      --film-width: min(100%, max(24rem, calc((100svh - var(--below)) * 2)));
+      --below: 11rem;
+      --film-width: min(100%, max(24rem, calc((100svh - var(--below)) * 16 / 9)));
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: auto;
       grid-template-areas:
@@ -522,13 +534,6 @@ const placements = [
       grid-template-columns: repeat(2, minmax(0, 1fr));
       max-width: 46rem;
       margin-top: 1.5rem;
-    }
-  }
-
-  /* On a short screen the film's caption takes two lines, since the film is narrower. */
-  @media (max-width: 68rem) and (max-height: 47rem) {
-    .opening {
-      --below: 14.5rem;
     }
   }
 

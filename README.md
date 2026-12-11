@@ -464,15 +464,18 @@ page at `/vigil/`.
   totals: a count of things that keep growing ("48 items in all") is left out unless the number
   is the point.
 - **The home page** opens with the heading and the aim on the left and one film of
-  the group's own footage on the right, six tenths of the column wide, playing without sound
-  and looping (`src/components/HomeFilm.astro`; the page sets its width, in
+  the group's own footage on the right, six tenths of the column wide and 16 by 9, playing
+  without sound and looping (`src/components/HomeFilm.astro`; the page sets its width, in
   `src/pages/index.astro`). The film starts level with the capitals of the heading, and the
-  buttons end level with the film's caption. On a short screen the film is narrower, so that
-  the whole opening still fits the first screen. On a tablet or a phone the opening is read down the page, film
-  first, as wide as the column. VIGIL comes
-  first, then other research: MILLY catching a skipped step, and mistake detection. Nothing is
-  written over it. A caption under it names the three parts and links each to the page that
-  shows that footage in full, and one button holds the film still. The film is cut from the
+  buttons end level with the foot of the film. On a short screen the film is narrower, so that
+  the whole opening still fits the first screen, but never shorter than the text beside it. In
+  a window too narrow for that, the film stands at the middle of the text's height. On a
+  tablet or a phone the opening is read down the page, film first, as wide as the column.
+  VIGIL comes first, then other research: MILLY catching a skipped step, and mistake detection.
+  Nothing is written over the film and nothing is under it. One button on its lower right
+  corner holds it still, the same button as on a clip, and smaller on a phone so that it stays
+  off the words in the footage. The description for people who cannot see the film names its
+  three parts and the paper. The film is cut from the
   clips in `src/assets/clips/` by `scripts/film/cut.mjs`, which lists every shot: to change the
   film, change that list and run `node scripts/film/cut.mjs` (it needs ffmpeg). It writes the
   film, a smaller copy for narrow screens, and the film's first frame into `src/assets/film/`.

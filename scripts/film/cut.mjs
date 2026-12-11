@@ -21,15 +21,15 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const clips = join(root, 'src', 'assets', 'clips');
 const out = join(root, 'src', 'assets', 'film');
 
-/** The frame: twice as wide as it is tall, the widest shape that keeps every clip's own words. */
+/** The frame: 16 by 9, the shape of the clips themselves, so no shot loses its top or bottom. */
 const WIDTH = 1280;
-const HEIGHT = 640;
+const HEIGHT = 720;
 const FPS = 24;
 /** A dip to white, in frames. */
 const DIP = 8;
 
-/** A 16:9 clip keeps its full width and this band of its height, counted from `top`. */
-const band = (top) => `crop=${WIDTH}:${HEIGHT}:0:${top}`;
+/** A 16:9 clip is shown whole. */
+const whole = `scale=${WIDTH}:${HEIGHT}:flags=lanczos`;
 
 /**
  * The shots, in order. `from` and `for` are seconds of the clip. `fit` makes the clip the size
@@ -40,14 +40,31 @@ const band = (top) => `crop=${WIDTH}:${HEIGHT}:0:${top}`;
  */
 const SHOTS = [
   // 1. VIGIL: the room, a spoken question, the body, the probe, the image, the score on the bed.
-  { clip: 'vigil-projection', from: 0.3333, for: 4.4667, fit: band(0) },
-  { clip: 'vigil-question', from: 0.4, for: 8.2, fit: band(0) },
-  { clip: 'vigil-sensing', from: 1, for: 4.6, fit: band(40) },
-  { clip: 'vigil-feedback', from: 6.333, for: 3.6, fit: band(0) },
-  { clip: 'vigil-view-scoring', from: 0.5, for: 5.5, fit: band(12) },
-  { clip: 'vigil-projection', from: 7.625, for: 3.6, fit: band(0), closes: true },
+  { clip: 'vigil-projection', from: 0.3333, for: 4.4667, fit: whole },
+  { clip: 'vigil-question', from: 0.4, for: 8.2, fit: whole },
+  // Half of this clip is a model of the body with a black band over and under it. The shot is
+  // the part between the bands, in the frame's shape.
+  {
+    clip: 'vigil-sensing',
+    from: 1,
+    for: 4.6,
+    fit: `crop=1148:646:66:32,scale=${WIDTH}:${HEIGHT}:flags=lanczos`,
+  },
+  { clip: 'vigil-feedback', from: 6.333, for: 3.6, fit: whole },
+  // A recording of a screen, 1280 by 660, on black: without the strip of the window over it
+  // (its first 20 rows) and the dotted line along its left, right and lower edges. It is set a
+  // little smaller on more black, near the top of the frame, so that the page's button, on the
+  // film's lower right corner, is on the black and not on the reading in the picture's own
+  // corner (on a phone too, where the button takes more of the film).
+  {
+    clip: 'vigil-view-scoring',
+    from: 0.5,
+    for: 5.5,
+    fit: `crop=1276:636:2:20,scale=1204:600:flags=lanczos,pad=${WIDTH}:${HEIGHT}:38:12:black`,
+  },
+  { clip: 'vigil-projection', from: 7.625, for: 3.6, fit: whole, closes: true },
   // 2. Other research. MILLY catches a skipped step.
-  { clip: 'milly-lapse', from: 1.5, for: 7, fit: band(60), opens: true, closes: true },
+  { clip: 'milly-lapse', from: 1.5, for: 7, fit: whole, opens: true, closes: true },
   // 3. Mistake detection: the four panels of the results video, on their own white ground.
   {
     clip: 'mistake-results-wide',
@@ -114,7 +131,7 @@ const encode = (name, size, crf) =>
 
 mkdirSync(out, { recursive: true });
 encode('home-film.mp4', null, 24);
-encode('home-film-small.mp4', '856:428', 27);
+encode('home-film-small.mp4', '864:486', 27);
 ffmpeg([
   '-i',
   join(out, 'home-film.mp4'),
