@@ -1,0 +1,19 @@
+---
+/**
+ * What the drawings of entries (src/scripts/draw/) need from the build, for the admin page's
+ * preview of a draft. Each kind of entry has one part in ./drawings/, which leaves a
+ * <template data-drawing="<kind>"> on the page: the page's own component, drawn once, so that
+ * its styles are on this page and its drawer can read from it what only the build knows.
+ */
+import type { AstroComponentFactory } from 'astro/runtime/server/index.js';
+
+const parts = Object.entries(
+  import.meta.glob<{ default: AstroComponentFactory }>('./drawings/*.astro', { eager: true }),
+)
+  .sort(([a], [b]) => a.localeCompare(b))
+  .map(([, part]) => part.default);
+---
+
+{parts.map((Part) => (
+  <Part />
+))}

@@ -1,7 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 import { basePath } from './tests/base-path';
 
-const port = 4399;
+/** Set TEST_PORT to run the tests of two checkouts at the same time, each on its own port. */
+const port = Number(process.env.TEST_PORT ?? 4399);
 const home = `http://localhost:${port}${basePath}/`;
 
 /** End-to-end tests run against the production build, the same files a host would serve. */

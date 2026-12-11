@@ -12,6 +12,7 @@
  */
 import Base from '../layouts/Base.astro';
 import PageHead from '../components/PageHead.astro';
+import EntryDrawings from '../components/EntryDrawings.astro';
 import { contentRepository } from '../lib/site';
 
 // This page alone may ask GitHub for the content repository's public record. (There is nothing
@@ -257,6 +258,8 @@ const links = {
         </p>
       </div>
     </section>
+
+    <EntryDrawings />
 
     {/* One row of a list, filled in by the script. */}
     <template data-admin-row>

@@ -7,6 +7,7 @@
  * from a stranger: it is only ever set as text, never as markup, and every link is built here
  * from the repository's name and a number.
  */
+import './draw/index';
 
 /** An issue or a pull request, as GitHub's public record gives it. */
 interface Entry {
