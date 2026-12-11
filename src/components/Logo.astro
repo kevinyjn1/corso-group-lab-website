@@ -1,6 +1,6 @@
 ---
 /** The group's mark, as drawn. Its colors are the brand's own. */
-import { LOGO } from '../lib/logo';
+import { LOGO, LOGO_SHAPES } from '../lib/logo';
 
 interface Props {
   size?: number | string;
@@ -23,18 +23,7 @@ const { size = 40, tile = false, label } = Astro.props;
   focusable="false"
 >
   {tile && <rect x="-163" y="-163" width="326" height="326" fill={LOGO.blue} />}
-  <path
-    d={LOGO.gear}
-    fill={LOGO.maize}
-    stroke={LOGO.maize}
-    stroke-width="3"
-    stroke-linejoin="round"
-  ></path>
-  <circle r="81.25" fill="none" stroke={LOGO.blue} stroke-width="5.5"></circle>
-  <path d={LOGO.lids} fill={LOGO.blue} fill-rule="evenodd"></path>
-  <path d={LOGO.marks} fill={LOGO.blue}></path>
-  <path d={LOGO.iris} fill={LOGO.blue}></path>
-  <circle r="18.25" fill="none" stroke={LOGO.maize} stroke-width="8.5"></circle>
+  <Fragment set:html={LOGO_SHAPES} />
 </svg>
 
 <style>

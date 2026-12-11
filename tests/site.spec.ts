@@ -959,6 +959,102 @@ test('current members are grouped, and nobody is listed twice', async ({ page })
   await expect(page.locator('.roster > div').nth(1).locator('dd')).toHaveText(students);
 });
 
+test("a shared link shows the group's mark: every page names one picture for link previews", async ({
+  page,
+}) => {
+  // Every page names the same picture, by its whole address on the site, with its size and a
+  // description of it.
+  const named = new Set<string>();
+  for (const path of pages) {
+    await page.goto(at(path));
+    const meta = (property: string) =>
+      page.locator(`meta[property="${property}"]`).getAttribute('content');
+    const image = await meta('og:image');
+    expect(image, path).toMatch(/^https:\/\/[^/]+\//);
+    expect(new URL(image!).pathname, path).toBe(at('/link-preview.png'));
+    // It is on the site the page says it is on.
+    expect(new URL(image!).origin, path).toBe(new URL((await meta('og:url'))!).origin);
+    named.add(image!);
+    expect(await meta('og:image:type'), path).toBe('image/png');
+    expect(await meta('og:image:width'), path).toBe('1200');
+    expect(await meta('og:image:height'), path).toBe('630');
+    expect(await meta('og:image:alt'), path).toMatch(/^The Corso Group's mark: .{20,}\.$/);
+  }
+  expect(named.size).toBe(1);
+
+  // The picture is there: a PNG of the size the pages say, light enough to fetch for a preview.
+  const response = await page.request.get(new URL(at('/link-preview.png'), page.url()).href);
+  expect(response.status()).toBe(200);
+  expect(response.headers()['content-type']).toBe('image/png');
+  const bytes = await response.body();
+  expect(bytes.subarray(1, 4).toString('latin1')).toBe('PNG');
+  expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([1200, 630]);
+  expect(bytes.byteLength).toBeLessThan(100_000);
+
+  // It is the mark on its Michigan blue and nothing else: maize and blue are its only colors,
+  // the mark is in the middle, and it keeps inside the square a preview may cut the picture to.
+  const seen = await page.evaluate(async (src) => {
+    const picture = new Image();
+    picture.src = src;
+    await picture.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = picture.naturalWidth;
+    canvas.height = picture.naturalHeight;
+    const pen = canvas.getContext('2d')!;
+    pen.drawImage(picture, 0, 0);
+    const { data, width, height } = pen.getImageData(0, 0, canvas.width, canvas.height);
+    const color = (x: number, y: number) => {
+      const at = (y * width + x) * 4;
+      return `rgb(${data[at]}, ${data[at + 1]}, ${data[at + 2]})`;
+    };
+    let maize = 0;
+    let blue = 0;
+    let left = width;
+    let right = 0;
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        const at = (y * width + x) * 4;
+        if (data[at] === 255 && data[at + 1] === 203 && data[at + 2] === 5) {
+          maize += 1;
+          left = Math.min(left, x);
+          right = Math.max(right, x);
+        } else if (data[at] === 0 && data[at + 1] === 39 && data[at + 2] === 76) {
+          blue += 1;
+        }
+      }
+    }
+    return {
+      corners: [
+        color(0, 0),
+        color(width - 1, 0),
+        color(0, height - 1),
+        color(width - 1, height - 1),
+      ],
+      // A tooth of the gear points straight up, and the ring of the iris is around the middle.
+      tooth: color(width / 2, 83),
+      iris: color(width / 2, height / 2 - 35),
+      middle: color(width / 2, height / 2),
+      // How much of the picture is one of the two colors (the rest is the soft edge between).
+      flat: (maize + blue) / (width * height),
+      maize: maize / (width * height),
+      // The mark is centered, and inside the middle square.
+      offCenter: Math.abs(left + right - (width - 1)),
+      inSquare: left >= (width - height) / 2 && right <= (width + height) / 2,
+    };
+  }, at('/link-preview.png'));
+  expect(seen.corners).toEqual(Array(4).fill(colors.blue));
+  expect(seen).toMatchObject({
+    tooth: colors.maize,
+    iris: colors.maize,
+    middle: colors.blue,
+    inSquare: true,
+  });
+  expect(seen.flat).toBeGreaterThan(0.97);
+  expect(seen.maize).toBeGreaterThan(0.15);
+  expect(seen.maize).toBeLessThan(0.4);
+  expect(seen.offCenter).toBeLessThanOrEqual(2);
+});
+
 test('the mark is a still picture: it does not follow the pointer or turn with the page', async ({
   page,
   isMobile,

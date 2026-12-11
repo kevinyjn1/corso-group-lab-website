@@ -2,6 +2,7 @@
 import { Font } from 'astro:assets';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
+import { linkPreview } from '../lib/link-preview';
 import { site, href } from '../lib/site';
 import '../styles/global.css';
 
@@ -16,6 +17,8 @@ interface Props {
 const { title, description = site.description, unlisted = false } = Astro.props;
 const fullTitle = title ? `${title} - ${site.name}` : site.title;
 const canonical = new URL(Astro.url.pathname, Astro.site);
+/** The picture shown with a link to this page: its whole address, as link previews need. */
+const preview = new URL(href(linkPreview.path), Astro.site);
 /** Preview deployments set SITE_NOINDEX=true so search engines do not list them. */
 const noindex = unlisted || process.env.SITE_NOINDEX === 'true';
 ---
@@ -36,6 +39,11 @@ const noindex = unlisted || process.env.SITE_NOINDEX === 'true';
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={preview} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content={String(linkPreview.width)} />
+    <meta property="og:image:height" content={String(linkPreview.height)} />
+    <meta property="og:image:alt" content={linkPreview.alt} />
     <meta name="twitter:card" content="summary" />
     {/* The upright weights are on every page's first screen: text, menu, and title. */}
     <Font

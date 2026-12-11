@@ -20,3 +20,17 @@ export const LOGO = {
   /** The iris: a 16 tooth gear. */
   iris: 'M34.00 -3.69L39.67 -3.26A39.8 39.8 0 0 1 39.67 3.26L34.00 3.69A34.2 34.2 0 0 1 32.83 9.60L37.89 12.17A39.8 39.8 0 0 1 35.40 18.19L30.00 16.42A34.2 34.2 0 0 1 26.65 21.43L30.35 25.74A39.8 39.8 0 0 1 25.74 30.35L21.43 26.65A34.2 34.2 0 0 1 16.42 30.00L18.19 35.40A39.8 39.8 0 0 1 12.17 37.89L9.60 32.83A34.2 34.2 0 0 1 3.69 34.00L3.26 39.67A39.8 39.8 0 0 1 -3.26 39.67L-3.69 34.00A34.2 34.2 0 0 1 -9.60 32.83L-12.17 37.89A39.8 39.8 0 0 1 -18.19 35.40L-16.42 30.00A34.2 34.2 0 0 1 -21.43 26.65L-25.74 30.35A39.8 39.8 0 0 1 -30.35 25.74L-26.65 21.43A34.2 34.2 0 0 1 -30.00 16.42L-35.40 18.19A39.8 39.8 0 0 1 -37.89 12.17L-32.83 9.60A34.2 34.2 0 0 1 -34.00 3.69L-39.67 3.26A39.8 39.8 0 0 1 -39.67 -3.26L-34.00 -3.69A34.2 34.2 0 0 1 -32.83 -9.60L-37.89 -12.17A39.8 39.8 0 0 1 -35.40 -18.19L-30.00 -16.42A34.2 34.2 0 0 1 -26.65 -21.43L-30.35 -25.74A39.8 39.8 0 0 1 -25.74 -30.35L-21.43 -26.65A34.2 34.2 0 0 1 -16.42 -30.00L-18.19 -35.40A39.8 39.8 0 0 1 -12.17 -37.89L-9.60 -32.83A34.2 34.2 0 0 1 -3.69 -34.00L-3.26 -39.67A39.8 39.8 0 0 1 3.26 -39.67L3.69 -34.00A34.2 34.2 0 0 1 9.60 -32.83L12.17 -37.89A39.8 39.8 0 0 1 18.19 -35.40L16.42 -30.00A34.2 34.2 0 0 1 21.43 -26.65L25.74 -30.35A39.8 39.8 0 0 1 30.35 -25.74L26.65 -21.43A34.2 34.2 0 0 1 30.00 -16.42L35.40 -18.19A39.8 39.8 0 0 1 37.89 -12.17L32.83 -9.60A34.2 34.2 0 0 1 34.00 -3.69Z',
 } as const;
+
+/**
+ * The mark's shapes as SVG markup, in the order they are drawn: the gear, the eye in its hub,
+ * and the iris. Everything that draws the mark uses these (the logo on the page, and the
+ * picture for link previews), inside an SVG whose coordinates are LOGO.viewBox's.
+ */
+export const LOGO_SHAPES = [
+  `<path d="${LOGO.gear}" fill="${LOGO.maize}" stroke="${LOGO.maize}" stroke-width="3" stroke-linejoin="round"></path>`,
+  `<circle r="81.25" fill="none" stroke="${LOGO.blue}" stroke-width="5.5"></circle>`,
+  `<path d="${LOGO.lids}" fill="${LOGO.blue}" fill-rule="evenodd"></path>`,
+  `<path d="${LOGO.marks}" fill="${LOGO.blue}"></path>`,
+  `<path d="${LOGO.iris}" fill="${LOGO.blue}"></path>`,
+  `<circle r="18.25" fill="none" stroke="${LOGO.maize}" stroke-width="8.5"></circle>`,
+].join('');

@@ -453,6 +453,12 @@ page at `/vigil/`.
 - **Logo** (`src/components/Logo.astro`) - a vector redraw of the gear-and-eye mark on the
   group's GitHub organization, measured from the original so it is sharp at any size. It does
   not move.
+- **Link previews.** A link to any page, shared in a chat, in mail or on a social site, shows
+  one picture: the group's mark on its Michigan blue, 1200 by 630 pixels
+  (`src/lib/link-preview.ts`). It is drawn from the logo's own shapes when the site is built
+  (`src/pages/link-preview.png.ts`), so it cannot drift from the logo, and every page names it
+  by its whole address (`src/layouts/Base.astro`). The mark is in the middle at the size it has
+  on its square tile, so a preview that cuts the picture to a square shows the tile whole.
 - **Nothing that poses as data.** The home page has no rows of big statistics, no scrolling strip
   of venues, no numbers that count up, no frame counter on a figure, no coordinates in the
   footer. A fact worth stating is stated once, in a sentence, where it belongs. A video's summary
