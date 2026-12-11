@@ -1,7 +1,8 @@
 ---
 /**
- * The admin page: what the website's automation has drafted and is waiting for a person to
- * approve, and a box to ask for a change in plain words.
+ * The admin page: when the monthly review last ran and how it looks, what the website's
+ * automation has drafted and is waiting for a person to approve, and a box to ask for a change
+ * in plain words.
  *
  * The website is plain files, with no server and no sign-in of its own, so this page holds no
  * secret and can change nothing. It reads the content repository's public record on GitHub and
@@ -14,6 +15,11 @@ import Base from '../layouts/Base.astro';
 import PageHead from '../components/PageHead.astro';
 import EntryDrawings from '../components/EntryDrawings.astro';
 import { contentRepository } from '../lib/site';
+// The settings the monthly review reads (scripts/review/). What this page says about how far
+// back the review looks is taken from them, so that the two cannot come apart.
+import papers from '../../scripts/review/sources/papers.json';
+import media from '../../scripts/review/sources/media.json';
+import stale from '../../scripts/review/sources/stale.json';
 
 // This page alone may ask GitHub for the content repository's public record. (There is nothing
 // to add to when a build is made without a content security policy.)
@@ -35,14 +41,116 @@ const links = {
   description="For the people who look after this website: what is waiting for a person to approve, and a box to ask for a change."
   unlisted
 >
-  <PageHead label="Website updates">
-    <p class="lead">
-      For the people who look after this website: what is waiting for a person to approve, and a box
-      to ask for a change.
-    </p>
-  </PageHead>
-
   <div data-admin data-repo={contentRepository}>
+    <PageHead label="Website updates">
+      <p class="lead">
+        For the people who look after this website: what is waiting for a person to approve, and a
+        box to ask for a change.
+      </p>
+      <p class="access">
+        Anyone can read this page: everything listed here is already public on GitHub. Asking,
+        approving, and declining need a GitHub account that was added to the website's content
+        repository, and GitHub asks for the sign-in. This page holds no password and no key, and
+        cannot change the website. Each step is described in{' '}
+        <a href={links.guide} rel="noopener">
+          the guide to looking after the website
+        </a>
+        .
+      </p>
+      <div class="refresh">
+        <button type="button" class="btn" data-admin-refresh>
+          Check again
+        </button>
+        <p data-admin-read aria-live="polite"></p>
+      </div>
+    </PageHead>
+
+    <section class="section" id="review">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2 class="h2">The monthly review</h2>
+            <p>
+              On the first of each month the website checks itself and drafts what is new. What it
+              finds arrives below: as a draft under Waiting for approval when there are entries to
+              add, and as a note under Notes to read when there are not.
+            </p>
+          </div>
+        </div>
+        <div class="review">
+          <p data-admin-running hidden>
+            <span data-admin-kind>A review</span> is running now. It started at <time></time> and
+            takes about four minutes. This page shows the result when it ends.
+          </p>
+          <p data-admin-last hidden>
+            Last review: <time></time>.{' '}
+            <span data-admin-outcome>
+              <a rel="noopener"></a>
+            </span>
+          </p>
+          <p data-admin-next hidden>
+            Next review: <time></time>.
+          </p>
+        </div>
+        <p class="run">
+          <a class="btn" href={links.review} target="_blank" rel="noopener" data-admin-run>
+            Run the review now
+          </a>
+        </p>
+        <p class="admin-step" role="status" data-admin-run-step hidden></p>
+        <p class="ask-note">
+          Running it needs a GitHub account that was added to the content repository. A run that
+          finds something new asks an AI model one question, which costs the group a few cents.
+        </p>
+
+        <h3 class="h3 looks-name">What it looks for</h3>
+        <dl class="looks">
+          <div>
+            <dt>Papers</dt>
+            <dd>
+              It asks two public indexes, OpenAlex and arXiv, for work from the last {papers.months}{' '}
+              months that lists Prof. Corso as an author, and keeps what the website does not list
+              yet. A paper counts as listed when its title, its arXiv number, or its DOI matches. It
+              also checks whether a preprint on the website has since appeared at a conference or in
+              a journal.
+            </dd>
+          </div>
+          <div>
+            <dt>Talks and articles</dt>
+            <dd>
+              It asks the news feeds of Michigan Engineering, Michigan Robotics, MIDAS, and the
+              Michigan AI Lab, and the Medium pages of Voxel51 and Prof. Corso, for items from the
+              last {media.months} months. It keeps every item from his own page, and from the others
+              the items that name him. A site may turn the review away, and a review's report says
+              which feeds did not answer.
+            </dd>
+          </div>
+          <div>
+            <dt>Links</dt>
+            <dd>
+              It asks each outside address that an entry gives as a link whether it still answers,
+              and lists the ones that answer "not found" or "gone". Sites known to refuse every
+              automatic visitor, such as LinkedIn and Medium, are not asked.
+            </dd>
+          </div>
+          <div>
+            <dt>Entries that may be out of date</dt>
+            <dd>
+              For example a current member past the year they expected to finish, a course marked as
+              taught now after its newest term ended, or a preprint between {stale.preprintMonths}{' '}
+              and {stale.preprintSettledMonths} months old.
+            </dd>
+          </div>
+        </dl>
+        <p class="misses">
+          What it can miss: a paper that does not list Prof. Corso as an author, a paper the indexes
+          have not caught up with, a talk or article published anywhere but those feeds, and videos,
+          because YouTube asks robots not to read its channels. Ask for those below, under Ask for a
+          change.
+        </p>
+      </div>
+    </section>
+
     <section class="section" id="waiting">
       <div class="container">
         <div class="section-head">
@@ -208,57 +316,6 @@ const links = {
       </div>
     </section>
 
-    <section class="section" id="review">
-      <div class="container">
-        <div class="section-head">
-          <div>
-            <h2 class="h2">The monthly review</h2>
-            <p>
-              On the first of each month the website checks itself: papers by the group that it does
-              not list yet, new talks and articles, links that stopped working, and entries that
-              look out of date. What it finds arrives above as a draft to approve.
-            </p>
-          </div>
-        </div>
-        <div class="review">
-          <p data-admin-next hidden>
-            The next review runs on <time></time>.
-          </p>
-          <p data-admin-last hidden>
-            The last one, on <time></time>: <a rel="noopener"></a>
-          </p>
-          <p>
-            To run it sooner, open{' '}
-            <a href={links.review} rel="noopener">
-              the review on GitHub
-            </a>{' '}
-            and press Run workflow.
-          </p>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="access">
-      <div class="container">
-        <div class="section-head">
-          <div>
-            <h2 class="h2">Who can use this page</h2>
-            <p>
-              Anyone can read it: everything listed here is already public on GitHub. Asking,
-              approving, and declining need a GitHub account that was added to the website's content
-              repository, and GitHub asks for the sign-in. This page holds no password and no key,
-              and cannot change the website.
-            </p>
-          </div>
-        </div>
-        <p class="guide">
-          <a href={links.guide} rel="noopener">
-            The guide to looking after the website
-          </a>
-        </p>
-      </div>
-    </section>
-
     <EntryDrawings />
 
     {/* What the script builds with: a row of a list, a draft with its buttons, and the parts of a preview. */}
@@ -403,6 +460,11 @@ const links = {
         The AI model's reason: <span data-put="why"></span>
       </p>
     </template>
+    <template data-panel="venue">
+      <p class="entry-note">
+        The venue: <span data-put="venue"></span>
+      </p>
+    </template>
     <template data-panel="links">
       <p class="entry-links">
         <span>
@@ -425,14 +487,91 @@ const links = {
     padding-top: 0;
   }
 
+  /* Under the lead: who can use the page, and a way to ask GitHub again. */
+  .access {
+    max-width: 46rem;
+    margin-top: 0.75rem;
+    color: var(--text-2);
+    text-wrap: pretty;
+  }
+
+  /* Asking again needs a script. Without one, the button is not offered. */
+  .refresh {
+    display: none;
+  }
+
+  @media (scripting: enabled) {
+    .refresh {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem 1rem;
+      max-width: 46rem;
+      margin-top: 1.25rem;
+    }
+  }
+
+  .refresh p {
+    font-size: 0.95rem;
+    color: var(--text-2);
+    text-wrap: pretty;
+  }
+
+  .refresh .btn:disabled {
+    border-color: var(--line-2);
+    background: #ffffff;
+    color: var(--text-2);
+    cursor: default;
+  }
+
   .admin-list > p,
   .review > p,
-  .guide {
+  .misses {
     max-width: 44rem;
   }
 
   .review > p + p {
     margin-top: 0.5rem;
+  }
+
+  /* The review's button comes under what is known of its runs, when anything is. */
+  .review:has(> p:not([hidden])) + .run {
+    margin-top: 1rem;
+  }
+
+  /* What the review looks for: the kind on the left, how it looks on the right, set as the
+     rows of the lists below are. */
+  .looks-name {
+    margin-top: 2rem;
+  }
+
+  .looks {
+    margin: 0.75rem 0 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .looks > div {
+    display: grid;
+    grid-template-columns: 13rem minmax(0, 1fr);
+    gap: 0.4rem 2rem;
+    align-items: baseline;
+    padding-block: 0.75rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .looks dt {
+    font-weight: 600;
+  }
+
+  .looks dd {
+    max-width: 44rem;
+    margin: 0;
+    text-wrap: pretty;
+  }
+
+  .misses {
+    margin-top: 1rem;
+    text-wrap: pretty;
   }
 
   /* One row to a draft: when it was opened on the left, what it is on the right. */
@@ -667,7 +806,8 @@ const links = {
   }
 
   @media (max-width: 38rem) {
-    .admin-row {
+    .admin-row,
+    .looks > div {
       grid-template-columns: minmax(0, 1fr);
       gap: 0.2rem;
     }

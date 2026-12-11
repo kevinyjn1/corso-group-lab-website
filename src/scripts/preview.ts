@@ -35,6 +35,8 @@ interface Change {
 /** What the automation wrote about an entry in the draft's description. */
 interface Note {
   why?: string;
+  /** What the review says of a venue the site has not named before (scripts/review/draft.mjs). */
+  venue?: string;
   source?: URL;
   /** The automation said that it has no source for the entry. */
   unsourced?: boolean;
@@ -252,6 +254,8 @@ function notesIn(body: string) {
       if (!line.startsWith('  ')) break;
       const why = /^\s+The model's reason: (.+?)\s*$/.exec(line)?.[1];
       if (why) note.why = unguarded(why);
+      const venue = /^\s+The venue: (.+?)\s*$/.exec(line)?.[1];
+      if (venue) note.venue = unguarded(venue);
       const source = /^\s+Source: \[[^\]]*\]\((https?:\/\/[^\s)]+)\)\s*$/.exec(line)?.[1];
       if (source) note.source = webAddress(source);
       if (/^\s+Source: not given/.test(line)) note.unsourced = true;
@@ -510,6 +514,11 @@ async function entryPart(root: ParentNode, change: Change, note: Note | undefine
     const why = part(root, 'why');
     slot(why, 'why').textContent = note.why;
     body.append(why);
+  }
+  if (note?.venue) {
+    const venue = part(root, 'venue');
+    slot(venue, 'venue').textContent = note.venue;
+    body.append(venue);
   }
   const links = part(root, 'links');
   const source = slot<HTMLAnchorElement>(links, 'source');

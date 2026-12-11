@@ -4,8 +4,9 @@ import { at } from './base-path';
 import { colors, pages } from './helpers';
 
 /**
- * The admin page (src/pages/admin.astro): what the website's automation has drafted and is
- * waiting for a person to approve, and a box to ask for a change in plain words.
+ * The admin page (src/pages/admin.astro): when the monthly review last ran and how it looks, what
+ * the website's automation has drafted and is waiting for a person to approve, and a box to ask
+ * for a change in plain words.
  *
  * The page reads GitHub's public record of the content repository in the visitor's browser. No
  * test here reaches GitHub: each one answers in GitHub's place with a record of its own.
@@ -13,7 +14,7 @@ import { colors, pages } from './helpers';
 
 test.use({ timezoneId: 'America/Detroit', locale: 'en-US' });
 
-const NOW = new Date('2026-12-20T15:00:00Z');
+const NOW = new Date('2027-01-10T15:00:00Z');
 const automation = { login: 'github-actions[bot]', type: 'Bot' };
 const manager = { login: 'the-manager', type: 'User' };
 const stranger = { login: 'a-stranger', type: 'User' };
@@ -66,12 +67,39 @@ const everything = [
   }),
 ];
 
+/** One run of the monthly review, as GitHub lists the runs of its workflow. It takes four minutes. */
+const run = (id: number, started: string, more: Record<string, unknown> = {}) => ({
+  id,
+  name: 'Monthly review',
+  display_title: 'Monthly review',
+  event: 'schedule',
+  status: 'completed',
+  conclusion: 'success',
+  created_at: started,
+  run_started_at: started,
+  updated_at: new Date(Date.parse(started) + 4 * 60_000).toISOString(),
+  html_url: 'https://example.test/ignored',
+  ...more,
+});
+/** A run that has not ended. */
+const underWay = { status: 'in_progress', conclusion: null };
+/** The reviews of the two months: each opened its report, above, three minutes in. */
+const runs = [run(302, '2027-01-01T09:17:20Z'), run(301, '2026-12-01T09:17:05Z')];
+
 /** What GitHub is to answer in a test. A test may change it between two questions. */
 interface Answers {
   open: unknown;
   all?: unknown;
+  /** The runs of the monthly review, newest first: a list, or what to answer the nth time. */
+  runs?: unknown[] | ((nth: number) => unknown[]);
   /** Every question is refused with this status. */
   status?: number;
+  /** The status one question is refused with, if it is to be. */
+  refuse?: (question: string) => number | undefined;
+  /** The headers of a refusal: how GitHub says that the hour's questions are used up. */
+  limit?: Record<string, string>;
+  /** No question is answered before this is. */
+  hold?: Promise<void>;
   /** The files each draft changes, by the draft's number. */
   files?: Record<string, unknown>;
   /** A file's whole text, by the name GitHub gives that version of it. */
@@ -83,13 +111,35 @@ interface Answers {
 /** Answers in GitHub's place, and notes what it was asked. */
 async function github(page: Page, record: Answers) {
   const asked: string[] = [];
+  let aboutRuns = 0;
   await page.route('https://api.github.com/**', async (route) => {
     const url = new URL(route.request().url());
-    asked.push(`${url.pathname}?${url.searchParams}`);
+    const question = `${url.pathname}?${url.searchParams}`;
+    asked.push(question);
+    await record.hold;
     const headers = { 'access-control-allow-origin': '*' };
-    const no = (status: number) => route.fulfill({ status, headers, json: { message: 'no' } });
-    if (record.status) return no(record.status);
+    const no = (status: number) =>
+      route.fulfill({
+        status,
+        // A page may read only the headers GitHub names for it.
+        headers: {
+          ...headers,
+          ...record.limit,
+          'access-control-expose-headers': Object.keys(record.limit ?? {}).join(', '),
+        },
+        json: { message: 'no' },
+      });
+    const refused = record.status ?? record.refuse?.(question);
+    if (refused) return no(refused);
     const [kind, ...rest] = url.pathname.split('/').slice(4);
+    if (kind === 'actions' && rest.join('/') === 'workflows/monthly-review.yml/runs') {
+      const listed = typeof record.runs === 'function' ? record.runs(aboutRuns) : record.runs;
+      aboutRuns += 1;
+      return route.fulfill({
+        headers,
+        json: { total_count: listed?.length ?? 0, workflow_runs: listed ?? [] },
+      });
+    }
     if (kind === 'issues') {
       const body = url.searchParams.get('state') === 'open' ? record.open : (record.all ?? []);
       return route.fulfill({ headers, json: body });
@@ -124,12 +174,19 @@ const onGitHub = [
   ['notes', 'issues', 'The open notes are listed on GitHub.'],
 ] as const;
 const repository = (page: Page) => page.locator('[data-admin]').getAttribute('data-repo');
+/** The questions about the runs of the monthly review, among those that were asked. */
+const aboutRuns = (asked: string[]) => asked.filter((question) => question.includes('/actions/'));
+/** The line under the page's introduction that says when GitHub was read. */
+const stamp = (page: Page) => page.locator('[data-admin-read]');
+const again = (page: Page) => page.getByRole('button', { name: 'Check again' });
+/** Coming back to the page from another tab. */
+const comeBack = (page: Page) => page.evaluate(() => window.dispatchEvent(new Event('focus')));
 
 test('lists what is waiting: the drafts, the requests, and the notes, each with where it leads', async ({
   page,
 }) => {
   await page.clock.install({ time: NOW });
-  const asked = await github(page, { open, all: everything });
+  const asked = await github(page, { open, all: everything, runs });
   await page.goto(at('/admin/'));
 
   const repo = await repository(page);
@@ -166,18 +223,23 @@ test('lists what is waiting: the drafts, the requests, and the notes, each with 
   await expect(notes.nth(0).locator('.admin-note')).toHaveText("From the website's automation.");
   await expect(notes.nth(1).locator('.admin-note')).toHaveText('From the-manager.');
 
-  // The monthly review: when it runs next, and the last one, open or not.
-  await expect(page.locator('[data-admin-next]')).toHaveText(
-    'The next review runs on January 1, 2027.',
-  );
+  // The monthly review: the last one with what it found, and when it runs next.
   const last = page.locator('[data-admin-last]');
-  await expect(last).toContainText('The last one, on January 1, 2027:');
+  await expect(last).toHaveText(
+    'Last review: January 1, 2027. 3 entries to approve, 2 things to look at.',
+  );
+  await expect(last.locator('a')).toHaveText('3 entries to approve, 2 things to look at');
   await expect(last.locator('a')).toHaveAttribute('href', `${site}/pull/12`);
+  await expect(page.locator('[data-admin-next]')).toHaveText('Next review: February 1, 2027.');
+  await expect(page.locator('[data-admin-running]')).toBeHidden();
+  // And when all of it was read, in the reader's own time.
+  await expect(stamp(page)).toHaveText('Read from GitHub at 10:00 AM.');
 
-  // GitHub was asked twice, for the public record of that repository and nothing else.
-  expect(asked).toEqual([
-    `/repos/${repo}/issues?state=open&per_page=100`,
+  // GitHub was asked three times, for the public record of that repository and nothing else.
+  expect([...asked].sort()).toEqual([
+    `/repos/${repo}/actions/workflows/monthly-review.yml/runs?per_page=10`,
     `/repos/${repo}/issues?state=all&per_page=50`,
+    `/repos/${repo}/issues?state=open&per_page=100`,
   ]);
 });
 
@@ -230,6 +292,7 @@ test('says so when nothing is waiting, and when GitHub does not answer', async (
   // No review is on record, so only the next one is named.
   await expect(page.locator('[data-admin-next]')).toBeVisible();
   await expect(page.locator('[data-admin-last]')).toBeHidden();
+  await expect(page.locator('[data-admin-running]')).toBeHidden();
 
   // GitHub allows a visitor 60 questions an hour. Past that, and when it cannot be reached, the
   // page says so and points to the lists on GitHub.
@@ -250,6 +313,10 @@ test('says so when nothing is waiting, and when GitHub does not answer', async (
       );
       await expect(rows(page, name), fault).toHaveCount(0);
     }
+    // Nothing is said of a review that could not be read, and the next one is still named.
+    await expect(stamp(page), fault).toHaveText('GitHub did not answer.');
+    await expect(page.locator('[data-admin-last]'), fault).toBeHidden();
+    await expect(page.locator('[data-admin-next]'), fault).toBeVisible();
   }
 });
 
@@ -341,19 +408,19 @@ test('the admin page keeps the plain look and fits the screen', async ({ page })
     if (message.type() === 'error') problems.push(message.text());
   });
   page.on('pageerror', (error) => problems.push(error.message));
-  await github(page, { open, all: everything });
+  await github(page, { open, all: everything, runs });
   await page.goto(at('/admin/'));
   await page.evaluate(() => document.fonts.ready);
   await expect(rows(page, 'proposals')).toHaveCount(2);
+  await expect(page.locator('[data-admin-last]')).toBeVisible();
 
   await expect(page.locator('h1')).toHaveText('Website updates');
   await expect(page.locator('main h2')).toHaveText([
+    'The monthly review',
     'Waiting for approval',
     'Ask for a change',
     'Requests in progress',
     'Notes to read',
-    'The monthly review',
-    'Who can use this page',
   ]);
   expect(
     await page.evaluate(
@@ -392,6 +459,22 @@ test('the admin page keeps the plain look and fits the screen', async ({ page })
     );
   expect(new Set(lefts.map(([date]) => date)).size).toBe(1);
   expect(new Set(lefts.map(([, title]) => title)).size).toBe(1);
+  // What the review looks for is set on the same two columns, and all of it is in view.
+  const looks = await page
+    .locator('.looks > div')
+    .evaluateAll((all) =>
+      all.map((row) => [
+        Math.round(row.querySelector('dt')!.getBoundingClientRect().left),
+        Math.round(row.querySelector('dd')!.getBoundingClientRect().left),
+      ]),
+    );
+  expect(looks).toHaveLength(4);
+  for (const columns of looks) expect(columns).toEqual(lefts[0]);
+  // The button to ask again and the line beside it stand on one line where there is room.
+  const [button, line] = await Promise.all([again(page).boundingBox(), stamp(page).boundingBox()]);
+  if (page.viewportSize()!.width > 700) {
+    expect(Math.abs(button!.y + button!.height / 2 - (line!.y + line!.height / 2))).toBeLessThan(2);
+  }
   expect(problems).toEqual([]);
 });
 
@@ -416,10 +499,25 @@ test.describe('with JavaScript disabled, the admin page', () => {
       'href',
       `https://github.com/${repo}/issues/new?template=request.md`,
     );
-    await expect(page.locator('[data-admin-next], [data-admin-last]')).toHaveCount(2);
-    for (const line of await page.locator('[data-admin-next], [data-admin-last]').all()) {
-      await expect(line).toBeHidden();
-    }
+    // Nothing is said of the review's runs, which only a script can read, and no button offers
+    // to ask again. The review can still be started, and how it looks is still said.
+    const lines = page.locator('[data-admin-running], [data-admin-last], [data-admin-next]');
+    await expect(lines).toHaveCount(3);
+    for (const line of await lines.all()) await expect(line).toBeHidden();
+    await expect(again(page)).toBeHidden();
+    await expect(stamp(page)).toBeHidden();
+    await expect(page.getByRole('link', { name: 'Run the review now' })).toHaveAttribute(
+      'href',
+      `https://github.com/${repo}/actions/workflows/monthly-review.yml`,
+    );
+    await expect(page.locator('.looks dt')).toHaveText([
+      'Papers',
+      'Talks and articles',
+      'Links',
+      'Entries that may be out of date',
+    ]);
+    await expect(page.locator('.access')).toContainText('Anyone can read this page');
+    await expect(page.locator('main h2')).toHaveCount(5);
   });
 });
 
@@ -491,7 +589,8 @@ Each is in "Files changed". Read it against its source before approving.
 
 - **New paper:** A paper \\(new\\) (\`${PAPER}\`)  
   Source: [arxiv.org](https://arxiv.org/abs/2601.00001)  
-  The model's reason: One of its authors is J. J. Corso, and the site does not list it \\(yet\\).
+  The model's reason: One of its authors is J. J. Corso, and the site does not list it \\(yet\\).  
+  The venue: Not one the site already names. It is the source's name for it with words left out. In full: "2026 Conference on Examples \\(CE\\)".
 - **New paper:** Another (\`publications/untitled-paper.yaml\`)  
   Source: not given. Check this entry with extra care.
 
@@ -554,6 +653,10 @@ test('Preview shows what a draft would add, with the reason and the source of ea
   // What the review wrote about it: where it was found, and why.
   await expect(paper.locator('.entry-why')).toHaveText(
     "The AI model's reason: One of its authors is J. J. Corso, and the site does not list it (yet).",
+  );
+  // A venue that is new to the site comes with the review's line about it.
+  await expect(paper.locator('.entry-note')).toHaveText(
+    'The venue: Not one the site already names. It is the source\'s name for it with words left out. In full: "2026 Conference on Examples (CE)".',
   );
   const source = paper.locator('.entry-links a').first();
   await expect(source).toHaveText('arxiv.org');
@@ -733,15 +836,9 @@ test('Approve and Decline open the draft on GitHub, and the page says what becam
 }) => {
   const record: Answers = { open: drafts, files: draftFiles, blobs: draftBlobs, pulls: {} };
   const asked = await github(page, record);
-  // GitHub itself is never reached: the tab it would open in gets an empty page.
-  await page
-    .context()
-    .route('https://github.com/**', (route) =>
-      route.fulfill({ contentType: 'text/html', body: '<title>GitHub</title>' }),
-    );
+  await noGitHub(page);
   await page.goto(at('/admin/'));
   const repo = await repository(page);
-  const comeBack = () => page.evaluate(() => window.dispatchEvent(new Event('focus')));
 
   // Each opens its own draft in a new tab, at the foot of its page, where GitHub's buttons are.
   for (const [number, name] of [
@@ -772,12 +869,12 @@ test('Approve and Decline open the draft on GitHub, and the page says what becam
   );
   // Back before anything was pressed there: nothing changes.
   await approving.close();
-  await comeBack();
+  await comeBack(page);
   await expect.poll(() => asked.filter((q) => q === `/repos/${repo}/pulls/12?`).length).toBe(1);
   await expect(draft(page, 12).getByRole('link', { name: /^Approve: / })).toBeVisible();
   // Back after it was approved there.
   record.pulls = { 12: { state: 'closed', merged: true } };
-  await comeBack();
+  await comeBack(page);
   await expect(draft(page, 12).locator('[data-admin-step]')).toHaveText(
     'Approved on GitHub. The website publishes it within about three minutes.',
   );
@@ -795,16 +892,592 @@ test('Approve and Decline open the draft on GitHub, and the page says what becam
   );
   await declining.close();
   record.pulls = { 11: { state: 'closed', merged: false } };
-  await comeBack();
+  await comeBack(page);
   await expect(draft(page, 11).locator('[data-admin-step]')).toHaveText(
     'Declined on GitHub. Nothing was published.',
   );
   await expect(draft(page, 11).locator('[data-admin-actions]')).toBeHidden();
   // A draft that was settled is not asked about again.
   const questions = asked.length;
-  await comeBack();
+  await comeBack(page);
   await page.waitForTimeout(200);
   expect(asked.length).toBe(questions);
+});
+
+/*
+ * The monthly review, and asking GitHub again.
+ */
+
+/** A setting of the monthly review (scripts/review/sources/), which the page's words follow. */
+const setting = (name: string) =>
+  JSON.parse(
+    readFileSync(new URL(`../scripts/review/sources/${name}.json`, import.meta.url), 'utf8'),
+  );
+/** GitHub's own page is never reached: the tab it would open in gets an empty page. */
+const noGitHub = (page: Page) =>
+  page
+    .context()
+    .route('https://github.com/**', (route) =>
+      route.fulfill({ contentType: 'text/html', body: '<title>GitHub</title>' }),
+    );
+/** Time stands still at the hour of the test, and moves only when the test moves it. */
+async function stopTheClock(page: Page) {
+  await page.clock.install({ time: NOW });
+  await page.clock.pauseAt(NOW);
+}
+
+test('the page says who can use it, and how the monthly review looks for what is new', async ({
+  page,
+}) => {
+  await github(page, { open: [], all: [] });
+  await page.goto(at('/admin/'));
+  const repo = await repository(page);
+
+  // Who can use the page stands under its introduction, with the guide.
+  const access = page.locator('.page-head .lead + p');
+  await expect(access).toHaveText(
+    "Anyone can read this page: everything listed here is already public on GitHub. Asking, approving, and declining need a GitHub account that was added to the website's content repository, and GitHub asks for the sign-in. This page holds no password and no key, and cannot change the website. Each step is described in the guide to looking after the website.",
+  );
+  await expect(
+    access.getByRole('link', { name: 'the guide to looking after the website' }),
+  ).toHaveAttribute('href', `https://github.com/${repo}#readme`);
+
+  // The review comes first: what it is, and under it how it looks.
+  await expect(page.locator('main section').first()).toHaveId('review');
+  const review = page.locator('#review');
+  await expect(review.locator('.section-head p')).toHaveText(
+    'On the first of each month the website checks itself and drafts what is new. What it finds arrives below: as a draft under Waiting for approval when there are entries to add, and as a note under Notes to read when there are not.',
+  );
+  await expect(review.getByRole('heading', { level: 3 })).toHaveText('What it looks for');
+  await expect(review.locator('.looks dt')).toHaveText([
+    'Papers',
+    'Talks and articles',
+    'Links',
+    'Entries that may be out of date',
+  ]);
+  const looks = review.locator('.looks dd');
+
+  // How far back it looks is what the review's own settings say.
+  const [papers, media, links, stale] = ['papers', 'media', 'links', 'stale'].map(setting);
+  await expect(looks.nth(0)).toHaveText(
+    `It asks two public indexes, OpenAlex and arXiv, for work from the last ${papers.months} months that lists Prof. Corso as an author, and keeps what the website does not list yet. A paper counts as listed when its title, its arXiv number, or its DOI matches. It also checks whether a preprint on the website has since appeared at a conference or in a journal.`,
+  );
+  await expect(looks.nth(1)).toHaveText(
+    `It asks the news feeds of Michigan Engineering, Michigan Robotics, MIDAS, and the Michigan AI Lab, and the Medium pages of Voxel51 and Prof. Corso, for items from the last ${media.months} months. It keeps every item from his own page, and from the others the items that name him. A site may turn the review away, and a review's report says which feeds did not answer.`,
+  );
+  await expect(looks.nth(2)).toHaveText(
+    'It asks each outside address that an entry gives as a link whether it still answers, and lists the ones that answer "not found" or "gone". Sites known to refuse every automatic visitor, such as LinkedIn and Medium, are not asked.',
+  );
+  await expect(looks.nth(3)).toHaveText(
+    `For example a current member past the year they expected to finish, a course marked as taught now after its newest term ended, or a preprint between ${stale.preprintMonths} and ${stale.preprintSettledMonths} months old.`,
+  );
+  await expect(review.locator('.misses')).toHaveText(
+    'What it can miss: a paper that does not list Prof. Corso as an author, a paper the indexes have not caught up with, a talk or article published anywhere but those feeds, and videos, because YouTube asks robots not to read its channels. Ask for those below, under Ask for a change.',
+  );
+
+  // The rest of those words is the page's own. They hold for the settings as they are here, so
+  // a change to one of these is a reason to read the page's words again. (University of Michigan
+  // News is in the settings and not on the page: its site asks robots not to read its feed.)
+  const feeds = media.feeds as { outlet: string; kind: string; match: string }[];
+  expect([
+    ...new Set(feeds.filter(({ kind }) => kind !== 'video').map(({ outlet }) => outlet)),
+  ]).toEqual([
+    'Jason Corso on Medium',
+    'Voxel51 on Medium',
+    'Michigan Engineering News',
+    'Michigan Robotics News',
+    'Michigan Institute for Data & AI in Society',
+    'Michigan AI Lab',
+    'University of Michigan News',
+  ]);
+  expect(feeds.filter(({ match }) => match === 'all').map(({ outlet }) => outlet)).toEqual([
+    'Jason Corso on Medium',
+    'Jason Corso on YouTube',
+  ]);
+  expect(links.ignoreHosts).toEqual(expect.arrayContaining(['linkedin.com', 'medium.com']));
+  for (const rule of ['student-year', 'course-current', 'old-preprint']) {
+    expect(stale.rules[rule], rule).toBe(true);
+  }
+});
+
+test('says what the last review came to, and tells a review from a rehearsal', async ({ page }) => {
+  await stopTheClock(page);
+  const record: Answers = { open: [], all: everything, runs: [runs[1]] };
+  await github(page, record);
+  await page.goto(at('/admin/'));
+  const site = `https://github.com/${await repository(page)}`;
+  const last = page.locator('[data-admin-last]');
+  const december = 'Last review: December 1, 2026. Nothing to add, 7 things to look at.';
+  /** Has the page read everything again, with these runs and this record. */
+  const read = async (answers: Partial<Answers>) => {
+    Object.assign(record, { all: everything, refuse: undefined }, answers);
+    await again(page).click();
+    await expect(stamp(page)).toHaveText('Read from GitHub at 10:00 AM.');
+  };
+
+  // A review that found things to look at: its note, whether it is still open or not.
+  await expect(last).toHaveText(december);
+  await expect(last.locator('a')).toHaveText('Nothing to add, 7 things to look at');
+  await expect(last.locator('a')).toHaveAttribute('href', `${site}/issues/5`);
+
+  // A review that found nothing opens nothing, and the page says so.
+  await read({ runs: [run(303, '2027-01-05T12:00:00Z'), runs[1]] });
+  await expect(last).toHaveText(
+    'Last review: January 5, 2027. It found nothing to add and nothing to look at.',
+  );
+  await expect(last.locator('a')).toHaveCount(0);
+  // But only when the record that was read reaches back to that review.
+  const since = Array.from({ length: 50 }, (_, nth) =>
+    entry(100 + nth, `A later note ${nth}`, { created_at: '2027-01-09T10:00:00Z' }),
+  );
+  await read({ runs: [run(303, '2027-01-05T12:00:00Z'), runs[1]], all: since });
+  await expect(last).toHaveText('Last review: January 5, 2027.');
+
+  // One that could not finish leads to its own page on GitHub, where its log is.
+  for (const conclusion of ['failure', 'cancelled', 'timed_out']) {
+    await read({ runs: [run(304, '2027-01-06T12:00:00Z', { conclusion }), runs[1]] });
+    await expect(last, conclusion).toHaveText('Last review: January 6, 2027. It could not finish.');
+    await expect(last.locator('a'), conclusion).toHaveAttribute('href', `${site}/actions/runs/304`);
+  }
+
+  // A rehearsal is not a review. Its run is named as one,
+  const rehearsed = entry(
+    21,
+    'Rehearsal of the monthly review, January 2027: found 4 of 4 hidden papers',
+    { created_at: '2027-01-07T12:03:40Z' },
+  );
+  const rehearsal = { display_title: 'Rehearsal of the monthly review' };
+  await read({ runs: [run(305, '2027-01-07T12:00:00Z', rehearsal), runs[1]] });
+  await expect(last).toHaveText(december);
+  // or, for a run from before runs were named, the report it opened is.
+  await read({
+    runs: [run(305, '2027-01-07T12:00:00Z'), runs[1]],
+    all: [rehearsed, ...everything],
+  });
+  await expect(last).toHaveText(december);
+  // Nor is a run that GitHub skipped.
+  await read({ runs: [run(306, '2027-01-08T12:00:00Z', { conclusion: 'skipped' }), runs[1]] });
+  await expect(last).toHaveText(december);
+
+  // With no review among the runs, or no run at all, nothing is said of a last one.
+  await read({ runs: [run(305, '2027-01-07T12:00:00Z', rehearsal)] });
+  await expect(last).toBeHidden();
+  await read({ runs: [runs[1]] });
+  await expect(last).toHaveText(december);
+  await read({ runs: [] });
+  await expect(last).toBeHidden();
+  await expect(page.locator('[data-admin-next]')).toHaveText('Next review: February 1, 2027.');
+
+  // When the runs cannot be read, an earlier answer is not left standing as if it were new.
+  await read({ runs: [runs[1]] });
+  await expect(last).toHaveText(december);
+  await read({ refuse: (question) => (question.includes('/actions/') ? 500 : undefined) });
+  await expect(last).toBeHidden();
+  await expect(page.locator('[data-admin-next]')).toBeVisible();
+  // Nor when the record cannot: a rehearsal could not be told from a review.
+  await read({ runs: [runs[1]] });
+  await expect(last).toHaveText(december);
+  await read({ refuse: (question) => (question.includes('state=all') ? 500 : undefined) });
+  await expect(last).toBeHidden();
+});
+
+test('Check again asks GitHub anew, says when, and keeps an open preview open', async ({
+  page,
+}) => {
+  await stopTheClock(page);
+  // How each question lets the browser answer from what it kept, as the page asks it.
+  await page.addInitScript(() => {
+    const ask = window.fetch;
+    const kept: string[][] = [];
+    Object.assign(window, { kept });
+    window.fetch = (input, init) => {
+      kept.push([String(input), init?.cache ?? 'default']);
+      return ask(input, init);
+    };
+  });
+  const record: Answers = { open: drafts, all: drafts, runs, files: draftFiles, blobs: draftBlobs };
+  const asked = await github(page, record);
+  await page.goto(at('/admin/'));
+  const repo = await repository(page);
+  await expect(stamp(page)).toHaveText('Read from GitHub at 10:00 AM.');
+  await expect(again(page)).toBeEnabled();
+  await draft(page, 12).getByRole('button', { name: 'Preview' }).click();
+  await expect(panel(page, 12).locator('.entry')).toHaveCount(2);
+  await draft(page, 12).evaluate((row) => row.setAttribute('data-seen', ''));
+
+  // Five minutes on. On GitHub one draft was settled, and a request was drafted.
+  await page.clock.runFor('05:00');
+  const drafted = entry(16, 'Request #15: Add a talk', pull);
+  record.open = [drafted, drafts[0]];
+  let answer = () => {};
+  record.hold = new Promise<void>((resolve) => (answer = resolve));
+  const before = asked.length;
+  await again(page).click();
+  // While GitHub is asked the page says so, the button waits, and nothing shown is taken away.
+  await expect(stamp(page)).toHaveText('Asking GitHub.');
+  await expect(again(page)).toBeDisabled();
+  await expect(rows(page, 'proposals')).toHaveCount(2);
+  await expect(panel(page, 12).locator('.entry')).toHaveCount(2);
+  answer();
+  await expect(stamp(page)).toHaveText('Read from GitHub at 10:05 AM.');
+  await expect(again(page)).toBeEnabled();
+
+  // The new draft is listed first, and the one that was settled is gone.
+  await expect(rows(page, 'proposals').locator('h3 a')).toHaveText([
+    drafted.title,
+    drafts[0].title,
+  ]);
+  // The draft that is still open is the row it was, with its preview as it was.
+  await expect(draft(page, 12)).toHaveAttribute('data-seen', '');
+  await expect(draft(page, 12).getByRole('button', { name: 'Hide preview' })).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  );
+  await expect(panel(page, 12).locator('.entry')).toHaveCount(2);
+  expect(asked.filter((question) => question.includes('/pulls/'))).toHaveLength(1);
+
+  // Everything was asked again, once, and never answered from what the browser had kept.
+  expect(asked.slice(before).sort()).toEqual([
+    `/repos/${repo}/actions/workflows/monthly-review.yml/runs?per_page=10`,
+    `/repos/${repo}/issues?state=all&per_page=50`,
+    `/repos/${repo}/issues?state=open&per_page=100`,
+  ]);
+  const kept = await page.evaluate(() => (window as unknown as { kept: string[][] }).kept);
+  const lists = kept.filter(([address]) => /\/(issues|actions)\b/.test(new URL(address).pathname));
+  expect(lists).toHaveLength(6);
+  for (const [address, mode] of lists) expect(mode, address).toBe('no-store');
+});
+
+test('a draft the person went to GitHub for stays after Check again, to say what became of it', async ({
+  page,
+}) => {
+  const record: Answers = { open: drafts, all: drafts, pulls: {} };
+  const asked = await github(page, record);
+  await noGitHub(page);
+  await page.goto(at('/admin/'));
+  const read = async () => {
+    await again(page).click();
+    await expect(stamp(page)).toHaveText(/^Read from GitHub at /);
+  };
+
+  const [approving] = await Promise.all([
+    page.waitForEvent('popup'),
+    draft(page, 12)
+      .getByRole('link', { name: /^Approve: / })
+      .click(),
+  ]);
+  // Approved there, it is no longer among the drafts that are open.
+  record.open = [drafts[1]];
+  record.pulls = { 12: { state: 'closed', merged: true } };
+  await approving.close();
+  await read();
+  await expect(draft(page, 12).locator('[data-admin-step]')).toHaveText(
+    'Approved on GitHub. The website publishes it within about three minutes.',
+  );
+  await expect(draft(page, 12).locator('[data-admin-actions]')).toBeHidden();
+  // It keeps its place, above the draft that is still waiting.
+  await expect(rows(page, 'proposals').locator('h3 a')).toHaveText([
+    drafts[0].title,
+    drafts[1].title,
+  ]);
+  await expect(draft(page, 11).getByRole('link', { name: /^Approve: / })).toBeVisible();
+
+  // Read again, it still says so, and GitHub is not asked about it a second time.
+  const about = () => asked.filter((question) => question.includes('/pulls/12?')).length;
+  const once = about();
+  await read();
+  await expect(draft(page, 12).locator('[data-admin-step]')).toContainText('Approved on GitHub.');
+  expect(about()).toBe(once);
+
+  // A draft that nobody went to GitHub for is gone once it is no longer open.
+  record.open = [];
+  await read();
+  await expect(rows(page, 'proposals')).toHaveCount(1);
+  await expect(draft(page, 11)).toHaveCount(0);
+});
+
+test("says when GitHub's hourly limit is used up, and keeps what it shows when a reading fails", async ({
+  page,
+}) => {
+  await stopTheClock(page);
+  // GitHub's own way of saying it: a refusal, none remaining, and the second it starts again.
+  const limit = {
+    'x-ratelimit-limit': '60',
+    'x-ratelimit-remaining': '0',
+    'x-ratelimit-reset': String(Date.parse('2027-01-10T15:41:07Z') / 1000),
+  };
+  const usedUp =
+    'GitHub answers 60 questions an hour from one network, and this one has used them. It answers again at 10:41 AM.';
+  const record: Answers = { open, all: everything, runs, status: 403, limit };
+  await github(page, record);
+  await page.goto(at('/admin/'));
+  const last = page.locator('[data-admin-last]');
+
+  // Used up when the page opens: the lists point to GitHub, and the page says when to come back.
+  await expect(stamp(page)).toHaveText(usedUp);
+  await expect(said(page, 'proposals')).toHaveText(['GitHub did not answer.', onGitHub[0][2]]);
+  await expect(again(page)).toBeEnabled();
+
+  // GitHub answers again.
+  record.status = undefined;
+  await again(page).click();
+  await expect(stamp(page)).toHaveText('Read from GitHub at 10:00 AM.');
+  await expect(rows(page, 'proposals')).toHaveCount(2);
+  await expect(last).toBeVisible();
+
+  // A later reading that fails takes nothing away, and says that what is shown may be old.
+  const kept = async (sentence: string) => {
+    await again(page).click();
+    await expect(stamp(page)).toHaveText(sentence);
+    await expect(again(page)).toBeEnabled();
+    for (const name of ['proposals', 'requests', 'notes']) {
+      await expect(list(page, name)).toHaveAttribute('data-state', 'list');
+    }
+    await expect(rows(page, 'proposals')).toHaveCount(2);
+    await expect(list(page, 'proposals').locator('[data-admin-others]')).toBeVisible();
+    await expect(list(page, 'proposals').getByText('GitHub did not answer.')).toBeHidden();
+    await expect(last).toBeVisible();
+  };
+  record.status = 500;
+  record.limit = undefined;
+  await kept('GitHub did not answer. What is shown may be out of date.');
+  await page.unrouteAll();
+  await page.route('https://api.github.com/**', (route) => route.abort());
+  await kept('GitHub did not answer. What is shown may be out of date.');
+  await page.unrouteAll();
+  await github(page, Object.assign(record, { status: 429, limit }));
+  await kept(usedUp);
+
+  // A refusal that is not about the limit is not taken for one.
+  record.limit = { ...limit, 'x-ratelimit-remaining': '12' };
+  await kept('GitHub did not answer. What is shown may be out of date.');
+  record.status = undefined;
+  await kept('Read from GitHub at 10:00 AM.');
+});
+
+test('follows a review that is under way, and lists what it drafted once it has ended', async ({
+  page,
+}) => {
+  await stopTheClock(page);
+  const started = '2027-01-10T14:56:30Z';
+  const record: Answers = {
+    open: [],
+    all: everything,
+    runs: [run(303, started, underWay), ...runs],
+  };
+  const asked = await github(page, record);
+  await page.goto(at('/admin/'));
+  const repo = await repository(page);
+  const running = page.locator('[data-admin-running]');
+  const last = page.locator('[data-admin-last]');
+
+  await expect(running).toHaveText(
+    'A review is running now. It started at 9:56 AM and takes about four minutes. This page shows the result when it ends.',
+  );
+  // The last review is still the one before it.
+  await expect(last).toHaveText(
+    'Last review: January 1, 2027. 3 entries to approve, 2 things to look at.',
+  );
+  await expect(stamp(page)).toHaveText('Read from GitHub at 10:00 AM.');
+  expect(asked).toHaveLength(3);
+
+  // It ends, with an entry drafted.
+  const drafted = entry(16, 'Monthly review, January 2027: 1 entry to approve', {
+    ...pull,
+    created_at: '2027-01-10T14:59:50Z',
+  });
+  Object.assign(record, {
+    open: [drafted],
+    all: [drafted, ...everything],
+    runs: [run(303, started), ...runs],
+  });
+  // The page does not ask before a minute has passed.
+  await page.clock.runFor(59_000);
+  await page.waitForTimeout(100);
+  expect(asked).toHaveLength(3);
+  // Then it asks about the runs and, since the run has ended, reads everything again.
+  await page.clock.runFor(1_000);
+  await expect(running).toBeHidden();
+  await expect(last).toHaveText('Last review: January 10, 2027. 1 entry to approve.');
+  await expect(last.locator('a')).toHaveAttribute('href', `https://github.com/${repo}/pull/16`);
+  await expect(rows(page, 'proposals').locator('h3 a')).toHaveText([drafted.title]);
+  await expect(stamp(page)).toHaveText('Read from GitHub at 10:01 AM.');
+  const about = `/repos/${repo}/actions/workflows/monthly-review.yml/runs?per_page=10`;
+  expect(asked.slice(3).sort()).toEqual([
+    about,
+    about,
+    `/repos/${repo}/issues?state=all&per_page=50`,
+    `/repos/${repo}/issues?state=open&per_page=100`,
+  ]);
+
+  // With no review under way, GitHub is not asked again.
+  await page.clock.runFor('10:00');
+  await page.waitForTimeout(100);
+  expect(asked).toHaveLength(7);
+});
+
+test('looks at a review under way once a minute while the page is in view, fifteen times at most', async ({
+  page,
+}) => {
+  await stopTheClock(page);
+  // Each answer gives the run another minute as its start, so that the page shows which answer
+  // it has read. This run is a rehearsal.
+  const record: Answers = {
+    open: [],
+    all: [],
+    runs: (nth) => [
+      run(305, new Date(Date.parse('2027-01-10T14:00:00Z') + nth * 60_000).toISOString(), {
+        ...underWay,
+        display_title: 'Rehearsal of the monthly review',
+      }),
+    ],
+  };
+  const asked = await github(page, record);
+  await page.goto(at('/admin/'));
+  const running = page.locator('[data-admin-running]');
+  const shows = (nth: number) =>
+    expect(running.locator('time')).toHaveText(`9:${String(nth).padStart(2, '0')} AM`);
+  await expect(running).toHaveText(
+    'A rehearsal of the review is running now. It started at 9:00 AM and takes about four minutes. This page shows the result when it ends.',
+  );
+  await expect(stamp(page)).toHaveText('Read from GitHub at 10:00 AM.');
+
+  // While the page is out of view, it asks nothing.
+  await page.evaluate(() =>
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' }),
+  );
+  await page.clock.runFor('03:00');
+  await page.waitForTimeout(100);
+  expect(aboutRuns(asked)).toHaveLength(1);
+  await page.evaluate(
+    () => delete (document as unknown as Record<string, unknown>).visibilityState,
+  );
+
+  // In view, it asks once a minute, about the runs alone.
+  for (let look = 1; look <= 15; look += 1) {
+    await page.clock.runFor('01:00');
+    await shows(look);
+  }
+  expect(aboutRuns(asked)).toHaveLength(16);
+  // After fifteen looks it stops.
+  await page.clock.runFor('10:00');
+  await page.waitForTimeout(100);
+  expect(aboutRuns(asked)).toHaveLength(16);
+  expect(asked).toHaveLength(18);
+  // Coming back to the page is a reason to look once more.
+  await comeBack(page);
+  await shows(16);
+  await expect(stamp(page)).toHaveText('Read from GitHub at 10:00 AM.');
+});
+
+test('Run the review now opens the review on GitHub, and the page shows the review once it starts', async ({
+  page,
+}) => {
+  await stopTheClock(page);
+  const record: Answers = { open: [], all: everything, runs };
+  const asked = await github(page, record);
+  await noGitHub(page);
+  await page.goto(at('/admin/'));
+  const repo = await repository(page);
+  const button = page.getByRole('link', { name: 'Run the review now' });
+  const step = page.locator('[data-admin-run-step]');
+  const running = page.locator('[data-admin-running]');
+  const last = page.locator('[data-admin-last]');
+  const press = async () => {
+    const [opened] = await Promise.all([page.waitForEvent('popup'), button.click()]);
+    await expect(step).toHaveText(
+      'GitHub opened in a new tab. Press Run workflow there, then the green Run workflow button. This page shows the review once it starts.',
+    );
+    await opened.close();
+  };
+  /** Comes back to the page until it shows what coming back is to show. */
+  const backUntil = (shown: () => Promise<void>) =>
+    expect(async () => {
+      await comeBack(page);
+      await shown();
+    }).toPass();
+
+  await expect(button).toHaveAttribute(
+    'href',
+    `https://github.com/${repo}/actions/workflows/monthly-review.yml`,
+  );
+  await expect(button).toHaveAttribute('target', '_blank');
+  await expect(button).toHaveAttribute('rel', 'noopener');
+  await expect(page.locator('#review .ask-note')).toHaveText(
+    'Running it needs a GitHub account that was added to the content repository. A run that finds something new asks an AI model one question, which costs the group a few cents.',
+  );
+  await expect(step).toBeHidden();
+  await expect(last).toHaveText(
+    'Last review: January 1, 2027. 3 entries to approve, 2 things to look at.',
+  );
+
+  // Back before anything was pressed there: the page asks about the runs, and nothing changes.
+  await press();
+  await comeBack(page);
+  await expect.poll(() => aboutRuns(asked).length).toBeGreaterThan(1);
+  await expect(step).toBeVisible();
+  await expect(running).toBeHidden();
+
+  // Back after the review was started there.
+  const started = '2027-01-10T15:00:00Z';
+  record.runs = [run(303, started, { ...underWay, event: 'workflow_dispatch' }), ...runs];
+  await backUntil(() => expect(running).toBeVisible({ timeout: 500 }));
+  await expect(running).toContainText('A review is running now. It started at 10:00 AM');
+  await expect(step).toBeHidden();
+  // For that, only the runs were asked about.
+  expect(asked.filter((question) => question.includes('/issues?'))).toHaveLength(2);
+
+  // Back after it has ended: everything is read again.
+  const drafted = entry(16, 'Monthly review, January 2027: 2 entries to approve', {
+    ...pull,
+    created_at: '2027-01-10T15:03:30Z',
+  });
+  Object.assign(record, {
+    open: [drafted],
+    all: [drafted, ...everything],
+    runs: [run(303, started), ...runs],
+  });
+  await backUntil(() =>
+    expect(last).toHaveText('Last review: January 10, 2027. 2 entries to approve.', {
+      timeout: 500,
+    }),
+  );
+  await expect(running).toBeHidden();
+  await expect(rows(page, 'proposals')).toHaveCount(1);
+
+  // A review that started and ended while the person was away is shown as well.
+  await press();
+  const second = entry(17, 'Monthly review, January 2027: nothing to add, 1 thing to look at', {
+    created_at: '2027-01-10T15:13:30Z',
+  });
+  Object.assign(record, {
+    open: [second],
+    all: [second, drafted, ...everything],
+    runs: [run(304, '2027-01-10T15:10:00Z'), run(303, started), ...runs],
+  });
+  await backUntil(() =>
+    expect(last).toHaveText('Last review: January 10, 2027. Nothing to add, 1 thing to look at.', {
+      timeout: 500,
+    }),
+  );
+  await expect(step).toBeHidden();
+
+  // A review that is never started there: the page looks once a minute, fifteen times, then
+  // takes its line away and asks no more.
+  await press();
+  const before = aboutRuns(asked).length;
+  await expect(step).toBeVisible();
+  // Minute after minute. (The page waits for one answer before it sets the minute for its next
+  // question, so a minute can pass here with nothing to ask.)
+  await expect(async () => {
+    await page.clock.runFor('01:00');
+    await expect(step).toBeHidden({ timeout: 50 });
+  }).toPass({ intervals: [10] });
+  expect(aboutRuns(asked).length - before).toBe(15);
+  await page.clock.runFor('05:00');
+  await comeBack(page);
+  await page.waitForTimeout(100);
+  expect(aboutRuns(asked).length - before).toBe(15);
 });
 
 /*
