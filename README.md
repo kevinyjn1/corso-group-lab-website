@@ -352,8 +352,8 @@ page at `/vigil/`.
   totals: a count of things that keep growing ("48 items in all") is left out unless the number
   is the point.
 - **The home page** opens with one film of the group's own footage, as wide as the page's
-  column, playing without sound and looping (`src/components/HomeFilm.astro`). It has three
-  parts: a person and an AI working as a team, VIGIL at work, and other research. Nothing is
+  column, playing without sound and looping (`src/components/HomeFilm.astro`). VIGIL comes
+  first, then other research: MILLY catching a skipped step, and mistake detection. Nothing is
   written over it. One line under it names the three parts and links each to the page that
   shows that footage in full, and one button holds the film still. The film is cut from the
   clips in `src/assets/clips/` by `scripts/film/cut.mjs`, which lists every shot: to change the

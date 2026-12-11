@@ -8,8 +8,8 @@
  * smaller copy for narrow screens, and the film's first frame as a still.
  *
  * The film is real footage only. Nothing is written over it, there is no sound, and no shot is
- * a still picture. It has three chapters: a person and an AI working as a team, VIGIL at work,
- * and other research. Cuts inside a chapter are plain cuts. Between chapters, and where the
+ * a still picture. VIGIL comes first, then other research: MILLY catching a skipped step, and
+ * mistake detection. Cuts inside the VIGIL part are plain cuts. Between parts, and where the
  * film loops, the picture dips to the white of the page.
  */
 import { execFileSync } from 'node:child_process';
@@ -33,19 +33,22 @@ const band = (top) => `crop=${WIDTH}:${HEIGHT}:0:${top}`;
 
 /**
  * The shots, in order. `from` and `for` are seconds of the clip. `fit` makes the clip the size
- * of the frame. `opens` and `closes` mark the first and last shot of a chapter.
+ * of the frame. `opens` and `closes` mark the first and last shot of a part.
+ *
+ * The first shot starts one dip into its clip, because the film ends on the frames before it:
+ * see below.
  */
 const SHOTS = [
-  // 1. A person and an AI as a team.
-  { clip: 'milly-lapse', from: 1.5, for: 7, fit: band(60) },
-  { clip: 'vigil-question', from: 0.4, for: 8.2, fit: band(0), closes: true },
-  // 2. VIGIL: the room, the body, the probe, the image.
-  { clip: 'vigil-projection', from: 0, for: 4.8, fit: band(0), opens: true },
-  { clip: 'vigil-projection', from: 7.625, for: 3.6, fit: band(0) },
+  // 1. VIGIL: the room, a spoken question, the body, the probe, the image, the score on the bed.
+  { clip: 'vigil-projection', from: 0.3333, for: 4.4667, fit: band(0) },
+  { clip: 'vigil-question', from: 0.4, for: 8.2, fit: band(0) },
   { clip: 'vigil-sensing', from: 1, for: 4.6, fit: band(40) },
   { clip: 'vigil-feedback', from: 6.333, for: 3.6, fit: band(0) },
-  { clip: 'vigil-view-scoring', from: 0.5, for: 5.5, fit: band(12), closes: true },
-  // 3. Other research: the four panels of the results video, on their own white ground.
+  { clip: 'vigil-view-scoring', from: 0.5, for: 5.5, fit: band(12) },
+  { clip: 'vigil-projection', from: 7.625, for: 3.6, fit: band(0), closes: true },
+  // 2. Other research. MILLY catches a skipped step.
+  { clip: 'milly-lapse', from: 1.5, for: 7, fit: band(60), opens: true, closes: true },
+  // 3. Mistake detection: the four panels of the results video, on their own white ground.
   {
     clip: 'mistake-results-wide',
     from: 0.3,

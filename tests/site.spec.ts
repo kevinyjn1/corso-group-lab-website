@@ -1849,8 +1849,9 @@ test.describe('the film that opens the home page', () => {
       })),
     );
     expect(new Set(links.map(({ name }) => name)).size).toBe(3);
-    expect(links[0].name).toContain('MILLY');
-    expect(links[1].name).toContain('VIGIL');
+    // VIGIL comes first, as it does in the film.
+    expect(links[0].name).toContain('VIGIL');
+    expect(links[1].name).toContain('MILLY');
     for (const { name, href, underlined } of links) {
       expect(name, name).toMatch(/^\S.{12,}\S$/);
       expect(underlined, name).toBe('underline');

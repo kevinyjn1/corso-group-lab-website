@@ -5,8 +5,8 @@
  * under it names its three parts in the order they play, each a link to the page that shows
  * that footage in full, and one button holds it still.
  *
- * The film is cut from the clips in src/assets/clips by scripts/film/cut.mjs, in three
- * chapters: a person and an AI working as a team, VIGIL at work, and other research. Its first
+ * The film is cut from the clips in src/assets/clips by scripts/film/cut.mjs. VIGIL comes
+ * first, then other research: MILLY catching a skipped step, and mistake detection. Its first
  * frame is the still that is shown until it plays, and instead of it for visitors who ask for
  * reduced motion or to save data. See src/scripts/home-film.ts.
  */
@@ -23,15 +23,12 @@ const publications = await getPublications();
 
 /** What the film shows from start to end, for people who cannot see it. */
 const alt =
-  "A film of the group's work, without sound. A person at a lab bench starts making coffee while a monitor shows the camera's view and the recipe, and a caption appears: Mistake! Step 4 (weigh beans) detected. Expecting step 2 (assemble cone). A clinician asks aloud, \"Hi VIGIL, what's in this view?\", and the answer is written out: an apical four-chamber view with suboptimal visibility. Lines of light projected onto a bed show a patient where to lie. A 3D model of a patient's legs follows the ultrasound probe as it moves. An ultrasound of the heart is framed in green, yellow or red as the view gets better or worse. Last, four first-person videos of hands at work play side by side, each marked where a model detects a mistake.";
+  "A film of the group's work, without sound. Seen from above, lines of light projected onto an exam bed show a patient where to lie. A clinician asks aloud, \"Hi VIGIL, what's in this view?\", and the answer is written out: an apical four-chamber view with suboptimal visibility. A 3D model of a patient's legs follows the ultrasound probe as it moves. An ultrasound of the heart is framed in green, yellow or red as the view gets better or worse, and a score is projected onto the bed beside the patient. Then a person at a lab bench starts making coffee while a monitor shows the camera's view and the recipe, and a caption appears: Mistake! Step 4 (weigh beans) detected. Expecting step 2 (assemble cone). Last, four first-person videos of hands at work play side by side, each marked where a model detects a mistake.";
 
-/** The film's three chapters, in order, as the caption names them. */
+/** The film's three parts, in the order they play, as the caption names them. */
 const chapters = [
+  { name: 'VIGIL guiding ultrasound exams', href: href(`${vigil.path}#how`) },
   { name: 'MILLY catching a skipped step', href: href('/research/#thesis') },
-  {
-    name: 'VIGIL guiding ultrasound exams',
-    href: href(`${vigil.path}#how`),
-  },
   {
     name: 'a model detecting mistakes in first-person video',
     paper: shortCite(paperOf(publications, 'li2026mistake', 'Home, film')),
