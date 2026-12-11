@@ -593,7 +593,7 @@ test('Preview shows what a draft would add, with the reason and the source of ea
   ).toBe(0);
 });
 
-test('Preview shows a change field by field: what an entry holds now, and after approval', async ({
+test('Preview shows a change field by field, and the entry as its page shows it now and would', async ({
   page,
 }) => {
   await github(page, { open: drafts, files: draftFiles, blobs: draftBlobs });
@@ -619,6 +619,14 @@ test('Preview shows a change field by field: what an entry holds now, and after 
     ['Thesis', 'Not given', 'On Things'],
     ['First position', 'Not given', 'Example Labs'],
   ]);
+  // And as the People page shows them: a student's card now, a graduate's row after approval.
+  await expect(shown.locator('.picture-name')).toHaveText(['Now on the site', 'After approval']);
+  const [now, then] = await shown.locator('entry-drawing').all();
+  await expect(now.locator('.member')).toContainText('Pat Example');
+  await expect(now.locator('.member')).toContainText('Ph.D. student, degree expected 2027');
+  await expect(then.locator('.thesis')).toContainText('Pat Example');
+  await expect(then.locator('.thesis')).toContainText('On Things');
+  await expect(then.locator('.thesis')).toContainText('Example Labs');
   // Markup in what the model wrote is shown as the letters it is.
   await expect(shown.locator('.entry-why')).toHaveText(
     "The AI model's reason: The request says Pat defended in May 2026 <b>and left</b>.",
