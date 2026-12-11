@@ -1,39 +1,38 @@
 ---
 import Base from '../layouts/Base.astro';
 import PageHead from '../components/PageHead.astro';
+import PersonCard from '../components/PersonCard.astro';
+import PersonRow from '../components/PersonRow.astro';
+import PersonThesis from '../components/PersonThesis.astro';
 import Portrait from '../components/Portrait.astro';
-import { getPeople, type Person } from '../lib/content';
+import { getPeople } from '../lib/content';
+import { cardOf, listOf, rowOf, thesisOf, type PersonList } from '../lib/people';
 import { href, pi, site } from '../lib/site';
 
-type Role = Person['data']['role'];
-
+/*
+ * Which list a person is on, and what their entry there says, is in src/lib/people.ts. Each
+ * entry is set by a component (PersonCard, PersonRow, PersonThesis), which the admin page draws
+ * as well, for a person in a draft.
+ */
 const people = await getPeople();
-const current = (role: Role) =>
-  people.filter((p) => p.data.status === 'current' && p.data.role === role);
-const alumni = (role: Role) =>
-  people.filter((p) => p.data.status === 'alumni' && p.data.role === role);
+const on = (list: PersonList) => people.filter((person) => listOf(person.data) === list);
 
-const students = current('phd');
-const postdocs = current('postdoc');
-/** Everyone in the group besides the Ph.D. students, as short lists with an optional note. */
+const students = on('students');
+const staff = on('staff');
+const postdocs = staff.filter((person) => person.data.role === 'postdoc');
+/** Everyone in the group besides the Ph.D. students, as short lists of names. */
 const groups = [
-  { title: 'Undergraduate researchers', list: current('undergrad'), note: () => undefined },
+  { title: 'Undergraduate researchers', list: on('undergraduates') },
   {
     title: postdocs.length > 0 ? 'Researchers and staff' : 'Staff',
-    list: [...postdocs, ...current('staff')],
-    note: (p: Person) => (p.data.role === 'postdoc' ? 'Postdoctoral fellow' : 'Staff'),
+    list: [...postdocs, ...staff.filter((person) => person.data.role !== 'postdoc')],
   },
-  {
-    title: 'Collaborators',
-    list: current('collaborator'),
-    note: (p: Person) => p.data.affiliation,
-  },
+  { title: 'Collaborators', list: on('collaborators') },
 ].filter((group) => group.list.length > 0);
-const phd = alumni('phd');
-const ms = alumni('ms');
-const undergrad = alumni('undergrad');
+const phd = on('graduates');
+const ms = on('masters');
+const undergrad = on('formerUndergraduates');
 
-const school = (p: Person) => (p.data.institution === 'buffalo' ? 'Buffalo' : 'Michigan');
 const profileLinks = [
   { label: 'Curriculum vitae', href: site.links.cv },
   { label: 'Google Scholar', href: site.links.scholar },
@@ -41,12 +40,6 @@ const profileLinks = [
   { label: 'Essays', href: site.links.essays },
   { label: 'Voxel51', href: site.links.voxel51 },
 ];
-/** A program's catalog code, as a name a visitor from outside Michigan can read. */
-const PROGRAMS: Record<string, string> = { ROB: 'Robotics' };
-const programName = (code: string) => PROGRAMS[code] ?? code;
-/** Where a degree was earned: the school, and the program where the list names one. */
-const degreeFrom = (p: Person) =>
-  `${school(p)}${p.data.program ? ` ${programName(p.data.program)}` : ''}`;
 ---
 
 <Base
@@ -121,41 +114,23 @@ const degreeFrom = (p: Person) =>
       <h3 class="h3">Ph.D. students</h3>
       <ul class="members fill-rows">
         {students.map((person) => (
-          <li class="member">
-            <Portrait id={person.id} name={person.data.name} />
-            <div>
-              <h4 class="name">{person.data.name}</h4>
-              <p class="role">
-                Ph.D. student{person.data.year && `, degree expected ${person.data.year}`}
-              </p>
-              {person.data.focus && <p class="focus">{person.data.focus}</p>}
-            </div>
-          </li>
+          <PersonCard id={person.id} {...cardOf(person.data)} />
         ))}
-        <li class="member member--open">
-          <Portrait name="Prospective student" mark="+" muted />
-          <div>
-            <h4 class="name">Prospective students</h4>
-            <p class="focus">
-              Students join through the University of Michigan graduate programs.
-              <a class="link" href={href('/join/')}>
-                How to join
-              </a>
-            </p>
-          </div>
-        </li>
+        <PersonCard name="Prospective students" open>
+          Students join through the University of Michigan graduate programs.
+          <a class="link" href={href('/join/')}>
+            How to join
+          </a>
+        </PersonCard>
       </ul>
 
       <div class="groups">
-        {groups.map(({ title, list, note }) => (
+        {groups.map(({ title, list }) => (
           <div>
             <h3 class="h3">{title}</h3>
             <ul class="names rows">
               {list.map((person) => (
-                <li>
-                  <span>{person.data.name}</span>
-                  {note(person) && <span class="note">{note(person)}</span>}
-                </li>
+                <PersonRow {...rowOf(person.data)} />
               ))}
             </ul>
           </div>
@@ -174,33 +149,7 @@ const degreeFrom = (p: Person) =>
       <p class="intro">Dissertations advised by Prof. Corso at Michigan and at SUNY at Buffalo.</p>
       <ul class="theses rows">
         {phd.map((person) => (
-          <li class="thesis">
-            <p class="thesis-when">
-              <span class="thesis-year">{person.data.year}</span>
-              <span>{degreeFrom(person)}</span>
-            </p>
-            <div>
-              <h4 class="name">{person.data.name}</h4>
-              <p class="thesis-title">{person.data.thesis}</p>
-              {person.data.note && <p class="thesis-note">{person.data.note}</p>}
-            </div>
-            {(person.data.firstPosition || person.data.currentPosition) && (
-              <dl class="thesis-where">
-                {person.data.firstPosition && (
-                  <div>
-                    <dt>After the Ph.D.</dt>
-                    <dd>{person.data.firstPosition}</dd>
-                  </div>
-                )}
-                {person.data.currentPosition && (
-                  <div>
-                    <dt>Later</dt>
-                    <dd>{person.data.currentPosition}</dd>
-                  </div>
-                )}
-              </dl>
-            )}
-          </li>
+          <PersonThesis {...thesisOf(person.data)} />
         ))}
       </ul>
       <p class="footnote">
@@ -217,12 +166,7 @@ const degreeFrom = (p: Person) =>
             <h3 class="h3">{title}</h3>
             <ul class="names rows">
               {list.map((person) => (
-                <li>
-                  <span>{person.data.name}</span>
-                  <span class="note">
-                    {degreeFrom(person)}, {person.data.year}
-                  </span>
-                </li>
+                <PersonRow {...rowOf(person.data)} />
               ))}
             </ul>
           </div>
@@ -233,37 +177,13 @@ const degreeFrom = (p: Person) =>
 </Base>
 
 <style>
-  /* Small type for the second line of an entry: a date, a place, a note. */
+  /* Small type for the year of an honor and for the note under a list. A person's own entry is
+     set by its component: PersonCard, PersonRow or PersonThesis. */
   .when,
-  .role,
-  .focus,
-  .note,
-  .thesis-when,
-  .thesis-title,
-  .thesis-note,
-  .thesis-where,
   .footnote {
     font-size: 0.95rem;
     line-height: 1.5;
-  }
-
-  .when,
-  .focus,
-  .note,
-  .thesis-when,
-  .thesis-title,
-  .thesis-note,
-  .thesis-where dt,
-  .footnote {
     color: var(--text-2);
-  }
-
-  /* A person's name, as the heading of their entry. */
-  .name {
-    font-size: 1.125rem;
-    font-weight: 700;
-    line-height: 1.35;
-    color: var(--heading);
   }
 
   /* --- Principal investigator ----------------------------------------------- */
@@ -337,20 +257,6 @@ const degreeFrom = (p: Person) =>
     margin-top: 1rem;
   }
 
-  .member {
-    display: grid;
-    grid-template-columns: 4.5rem minmax(0, 1fr);
-    gap: 1.25rem;
-    align-items: start;
-    padding-top: 1.25rem;
-    border-top: 1px solid var(--line);
-  }
-
-  .focus {
-    margin-top: 0.5rem;
-    text-wrap: pretty;
-  }
-
   /* The other members, group by group. Each group runs across the page with its names three to
      a row: groups of different sizes then end a line or two apart, where three lists side by
      side left the shortest with a hole under it. */
@@ -366,18 +272,9 @@ const degreeFrom = (p: Person) =>
     column-gap: clamp(1.5rem, 3vw, 3rem);
   }
 
-  /* A name and where the person is. On a narrow screen the place drops under the name. */
+  /* A list of names, a line to a person (PersonRow). */
   .names {
     margin-top: 1rem;
-  }
-
-  .names li {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0 1rem;
-    padding-block: 0.6rem;
   }
 
   .footnote {
@@ -395,41 +292,6 @@ const degreeFrom = (p: Person) =>
     margin-top: 1rem;
   }
 
-  /* When and where, who and what, and the positions since: three columns on one baseline. */
-  .thesis {
-    display: grid;
-    grid-template-columns: 8.5rem minmax(0, 1.25fr) minmax(0, 1fr);
-    gap: 0.5rem 2rem;
-    align-items: baseline;
-    padding-block: 1.25rem;
-  }
-
-  .thesis-when {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .thesis-year {
-    font-weight: 600;
-    color: var(--text);
-  }
-
-  .thesis-title {
-    margin-top: 0.2rem;
-    font-style: italic;
-    text-wrap: pretty;
-  }
-
-  .thesis-note {
-    margin-top: 0.2rem;
-  }
-
-  .thesis-where {
-    display: grid;
-    gap: 0.6rem;
-    margin: 0;
-  }
-
   .more-alumni {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -442,20 +304,6 @@ const degreeFrom = (p: Person) =>
   @media (max-width: 60rem) {
     .groups .names {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .thesis {
-      grid-template-columns: 7rem minmax(0, 1fr);
-    }
-
-    .thesis-where {
-      grid-column: 2;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    /* A graduate with one position listed gives it the full width. */
-    .thesis-where:has(> div:only-child) {
-      grid-template-columns: minmax(0, 1fr);
     }
   }
 
@@ -482,19 +330,6 @@ const degreeFrom = (p: Person) =>
     .honors {
       grid-template-columns: minmax(0, 1fr);
       column-count: 1;
-    }
-
-    .thesis {
-      grid-template-columns: minmax(0, 1fr);
-    }
-
-    .thesis-when {
-      flex-direction: row;
-      gap: 0.6rem;
-    }
-
-    .thesis-where {
-      grid-column: 1;
     }
   }
 </style>

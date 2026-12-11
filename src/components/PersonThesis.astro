@@ -1,0 +1,140 @@
+---
+import type { PersonThesisWords } from '../lib/people';
+
+/**
+ * A Ph.D. graduate on the People page: when and where the degree was earned, the name and the
+ * dissertation, and the positions since. What each part says for a person is in
+ * src/lib/people.ts.
+ *
+ * The admin page draws this by hand for a person in a draft
+ * (src/scripts/draw/kinds/people.ts): a change to the markup here is made there too, and
+ * tests/drawing-people.spec.ts fails until it is.
+ */
+type Props = PersonThesisWords;
+
+const { year, from, name, thesis, note, positions } = Astro.props;
+---
+
+<li class="thesis">
+  <div class="thesis-grid">
+    <p class="thesis-when">
+      {year && <span class="thesis-year">{year}</span>}
+      <span>{from}</span>
+    </p>
+    <div>
+      <h4 class="name">{name}</h4>
+      {thesis && <p class="thesis-title">{thesis}</p>}
+      {note && <p class="thesis-note">{note}</p>}
+    </div>
+    {positions.length > 0 && (
+      <dl class="thesis-where">
+        {positions.map((position) => (
+          <div>
+            <dt>{position.label}</dt>
+            <dd>{position.place}</dd>
+          </div>
+        ))}
+      </dl>
+    )}
+  </div>
+</li>
+
+<style>
+  /* The row sets itself by the room it has, not by the width of the screen, so it is set the
+     same in a narrow column of a wide page (the admin page draws it in one). The widths below
+     are the room the row has on the People page at the screen widths where its columns change:
+     a screen less the page's two gutters. */
+  .thesis {
+    container-type: inline-size;
+    padding-block: 1.25rem;
+  }
+
+  /* When and where, who and what, and the positions since: three columns on one baseline. */
+  .thesis-grid {
+    display: grid;
+    grid-template-columns: 8.5rem minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 0.5rem 2rem;
+    align-items: baseline;
+  }
+
+  .thesis-when,
+  .thesis-title,
+  .thesis-note,
+  .thesis-where {
+    font-size: 0.95rem;
+    line-height: 1.5;
+  }
+
+  .thesis-when,
+  .thesis-title,
+  .thesis-note,
+  .thesis-where dt {
+    color: var(--text-2);
+  }
+
+  .thesis-when {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .thesis-year {
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .name {
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--heading);
+  }
+
+  .thesis-title {
+    margin-top: 0.2rem;
+    font-style: italic;
+    text-wrap: pretty;
+  }
+
+  .thesis-note {
+    margin-top: 0.2rem;
+  }
+
+  .thesis-where {
+    display: grid;
+    gap: 0.6rem;
+    margin: 0;
+  }
+
+  /* A screen of 60rem or less. */
+  @container (max-width: 56rem) {
+    .thesis-grid {
+      grid-template-columns: 7rem minmax(0, 1fr);
+    }
+
+    .thesis-where {
+      grid-column: 2;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    /* A graduate with one position listed gives it the full width. */
+    .thesis-where:has(> div:only-child) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /* A screen of 38rem or less. */
+  @container (max-width: 35rem) {
+    .thesis-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .thesis-when {
+      flex-direction: row;
+      gap: 0.6rem;
+    }
+
+    .thesis-where {
+      grid-column: 1;
+    }
+  }
+</style>

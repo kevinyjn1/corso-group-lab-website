@@ -1,0 +1,41 @@
+---
+/**
+ * One line of a list of names on the People page: the name, and a short note at the end of the
+ * line (a collaborator's place, a graduate's degree and year). What the note says for a person
+ * is in src/lib/people.ts.
+ *
+ * The admin page draws this by hand for a person in a draft
+ * (src/scripts/draw/kinds/people.ts): a change to the markup here is made there too, and
+ * tests/drawing-people.spec.ts fails until it is.
+ */
+interface Props {
+  name: string;
+  note?: string;
+}
+
+const { name, note } = Astro.props;
+---
+
+<li class="person">
+  <span>{name}</span>
+  {note && <span class="note">{note}</span>}
+</li>
+
+<style>
+  /* The name, and the note at the end of the line. Where the two do not fit on one line the
+     note drops under the name. */
+  .person {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 1rem;
+    padding-block: 0.6rem;
+  }
+
+  .note {
+    font-size: 0.95rem;
+    line-height: 1.5;
+    color: var(--text-2);
+  }
+</style>

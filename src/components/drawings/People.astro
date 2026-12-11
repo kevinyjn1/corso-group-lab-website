@@ -1,0 +1,26 @@
+---
+/**
+ * What the drawing of a person (src/scripts/draw/kinds/people.ts) needs from the build.
+ *
+ * The three forms the People page shows a person in, each drawn once: their styles come to the
+ * admin page with them, and the drawer copies their marks. And every portrait the site has, at
+ * the size a card shows it, so that a person who has one is drawn with it: only the build knows
+ * the addresses of the pictures it made.
+ */
+import PersonCard from '../PersonCard.astro';
+import PersonRow from '../PersonRow.astro';
+import PersonThesis from '../PersonThesis.astro';
+import Portrait from '../Portrait.astro';
+import { portraits } from '../../lib/portraits';
+---
+
+<template data-drawing="people">
+  <PersonCard name="A person" />
+  <PersonRow name="A person" />
+  <PersonThesis from="" name="A person" positions={[]} />
+  {[...portraits.keys()].map((id) => (
+    <div data-portrait={id}>
+      <Portrait id={id} name="" />
+    </div>
+  ))}
+</template>

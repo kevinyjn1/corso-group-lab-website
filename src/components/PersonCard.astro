@@ -1,0 +1,69 @@
+---
+import Portrait from './Portrait.astro';
+
+/**
+ * A card of the People page's first list: a portrait, a name, and under the name a line about
+ * the person and what they work on. What the lines say for a person is in src/lib/people.ts.
+ *
+ * The admin page draws this by hand for a person in a draft
+ * (src/scripts/draw/kinds/people.ts): a change to the markup here is made there too, and
+ * tests/drawing-people.spec.ts fails until it is.
+ */
+interface Props {
+  /** The person's id, which names their portrait. */
+  id?: string;
+  name: string;
+  role?: string;
+  /** What the person works on. Words given between the tags follow it on the same line. */
+  focus?: string;
+  /** A place that is still open, not a person: an outlined square with a plus in it. */
+  open?: boolean;
+}
+
+const { id, name, role, focus, open = false } = Astro.props;
+---
+
+<li class:list={['member', { 'member--open': open }]}>
+  <Portrait id={id} name={name} mark={open ? '+' : undefined} muted={open} />
+  <div>
+    <h4 class="name">{name}</h4>
+    {role && <p class="role">{role}</p>}
+    {(focus || Astro.slots.has('default')) && (
+      <p class="focus">
+        {focus}
+        <slot />
+      </p>
+    )}
+  </div>
+</li>
+
+<style>
+  .member {
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+    gap: 1.25rem;
+    align-items: start;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .name {
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--heading);
+  }
+
+  /* Small type for the lines under the name. */
+  .role,
+  .focus {
+    font-size: 0.95rem;
+    line-height: 1.5;
+  }
+
+  .focus {
+    margin-top: 0.5rem;
+    color: var(--text-2);
+    text-wrap: pretty;
+  }
+</style>
