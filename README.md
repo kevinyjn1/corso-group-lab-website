@@ -318,7 +318,9 @@ page at `/vigil/`.
   shown three across at one size, and the credit is under them.
 - **Demo day posters** are in `src/lib/vigil-posters.ts`: what each team showed, in this site's
   words, with a link to the paper where one has been published. Some of that work is not yet
-  published, so have each team confirm its entry before the site is made public.
+  published, so have each team confirm its entry before the site is made public. The section
+  opens as a short list (each part, its team, and the result its poster states); its "Show
+  more" button opens the descriptions, the names, and the research shown alongside.
 - **Photos** of the system in use are in `src/assets/vigil/`. The two from the group's mock clinic
   are full-resolution photographs from Prof. Corso's talk. The three of the November 2025
   demonstration are cut from a collage he posted, about 1,000 pixels wide: replace them with the

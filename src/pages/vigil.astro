@@ -6,6 +6,7 @@
 import { getImage, Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import Clip from '../components/Clip.astro';
+import FoldButton from '../components/FoldButton.astro';
 import MediaLead from '../components/MediaLead.astro';
 import PubItem from '../components/PubItem.astro';
 import VideoCard from '../components/VideoCard.astro';
@@ -613,73 +614,75 @@ const inSentence = (label: string) => label.charAt(0).toLowerCase() + label.slic
     </div>
   </section>
 
-  <section class="section demo" id="demo-day">
+  <section class="section demo" id="demo-day" data-fold>
     <div class="container">
       <div class="section-head">
         <div>
           <h2 class="h2">Demo day, summer 2026</h2>
           <p>
-            VIGIL is built in parts, by different teams, that meet in one room. These are the parts
-            as the teams presented them on posters at the demo day.
+            VIGIL is built in parts by different teams. These are the parts, as the teams presented
+            them on posters.
           </p>
+          <FoldButton about="Demo day, summer 2026" />
         </div>
       </div>
 
-      <ul class="posters fill-rows">
+      <ul class="rows posters">
         {SYSTEM_POSTERS.map((poster) => (
           <li class="poster">
-            <h3 class="h3">
-              {poster.href ? (
-                <a href={poster.href} rel="noopener">
-                  {poster.title}
-                </a>
-              ) : (
-                poster.title
-              )}
-            </h3>
-            <p class="poster-team">{poster.team}</p>
-            <p class="poster-what">{poster.what}</p>
-            {poster.result && (
-              <p class="poster-result">
-                {poster.result.value} {inSentence(poster.result.label)}.
-              </p>
-            )}
-            <p class="poster-people">
-              {poster.people}
+            <p class="poster-team">
+              <span>{poster.team}</span>
               {poster.venue && <span class="poster-venue">{poster.venue}</span>}
             </p>
-          </li>
-        ))}
-      </ul>
-
-      <h3 class="label related-head">Shown alongside: research from the same groups</h3>
-      <ul class="rows related">
-        {RELATED_POSTERS.map((poster) => (
-          <li>
-            <p class="related-team">
-              <span>{poster.team}</span>
-              {poster.venue && <span class="related-venue">{poster.venue}</span>}
-            </p>
             <div>
-              <h4>
-                <a href={poster.href} rel="noopener">
-                  {poster.title}
-                </a>
-              </h4>
-              <p class="related-what">
-                {poster.what}
-                {poster.result && (
-                  <span class="related-result">
-                    {' '}
-                    {poster.result.value} {inSentence(poster.result.label)}.
-                  </span>
+              <h3 class="h3">
+                {poster.href ? (
+                  <a href={poster.href} rel="noopener">
+                    {poster.title}
+                  </a>
+                ) : (
+                  poster.title
                 )}
-              </p>
-              <p class="related-people">{poster.people}</p>
+              </h3>
+              {poster.result && (
+                <p class="poster-result">
+                  {poster.result.value} {inSentence(poster.result.label)}.
+                </p>
+              )}
+              <p class="poster-what fold-part">{poster.what}</p>
+              <p class="poster-people fold-part">{poster.people}</p>
             </div>
           </li>
         ))}
       </ul>
+
+      <div class="fold-part">
+        <h3 class="label related-head">Shown alongside: research from the same groups</h3>
+        <ul class="rows posters related">
+          {RELATED_POSTERS.map((poster) => (
+            <li class="poster">
+              <p class="poster-team">
+                <span>{poster.team}</span>
+                {poster.venue && <span class="poster-venue">{poster.venue}</span>}
+              </p>
+              <div>
+                <h4>
+                  <a href={poster.href} rel="noopener">
+                    {poster.title}
+                  </a>
+                </h4>
+                {poster.result && (
+                  <p class="poster-result">
+                    {poster.result.value} {inSentence(poster.result.label)}.
+                  </p>
+                )}
+                <p class="poster-what">{poster.what}</p>
+                <p class="poster-people">{poster.people}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   </section>
 
@@ -1212,45 +1215,49 @@ const inSentence = (label: string) => label.charAt(0).toLowerCase() + label.slic
 
   /* --- Demo day ------------------------------------------------------------- */
 
-  /* Three posters to a row, with a last row that is always full (.fill-rows). */
+  /* One row to a poster: who presented it on the left, what it is on the right. The section
+     opens folded, as the names of the parts, their teams, and the result a poster states. */
   .posters {
     margin: 0;
     padding: 0;
     list-style: none;
-    border-top: 1px solid var(--line);
-    border-left: 1px solid var(--line);
   }
 
   .poster {
-    display: flex;
-    flex-direction: column;
-    padding: 1.25rem;
-    border-right: 1px solid var(--line);
-    border-bottom: 1px solid var(--line);
+    display: grid;
+    grid-template-columns: 13rem minmax(0, 1fr);
+    gap: 0.4rem 2rem;
+    align-items: start;
+    padding-block: 1rem;
   }
 
   .poster .h3,
-  .related h4 {
+  .poster h4 {
     font-size: 1.125rem;
     font-weight: 700;
     line-height: 1.35;
   }
 
-  .poster a,
-  .related a {
+  .poster a {
     text-decoration: underline;
     text-underline-offset: 0.2em;
   }
 
   .poster-team {
-    margin-top: 0.3rem;
+    display: grid;
+    gap: 0.2rem;
     font-size: 0.9rem;
+    line-height: 1.45;
+  }
+
+  .poster-venue {
     color: var(--text-2);
   }
 
   .poster-what,
   .poster-result {
-    margin-top: 0.75rem;
+    max-width: 46rem;
+    margin-top: 0.3rem;
     font-size: 1rem;
     line-height: 1.5;
   }
@@ -1260,62 +1267,22 @@ const inSentence = (label: string) => label.charAt(0).toLowerCase() + label.slic
   }
 
   /* A result the poster states. */
-  .poster-result,
-  .related-result {
+  .poster-result {
     font-weight: 600;
     color: var(--text);
   }
 
   .poster-people {
-    margin-top: auto;
-    padding-top: 1rem;
+    max-width: 46rem;
+    margin-top: 0.3rem;
     font-size: 0.9rem;
     line-height: 1.45;
     color: var(--text-2);
-  }
-
-  .poster-venue {
-    display: block;
-    margin-top: 0.3rem;
   }
 
   .related-head {
     margin-top: 2.5rem;
     margin-bottom: 0.75rem;
-  }
-
-  .related > li {
-    display: grid;
-    grid-template-columns: 13rem minmax(0, 1fr);
-    gap: 0.4rem 2rem;
-    align-items: start;
-    padding-block: 1rem;
-  }
-
-  .related-team {
-    display: grid;
-    gap: 0.2rem;
-    font-size: 0.9rem;
-    line-height: 1.45;
-  }
-
-  .related-venue {
-    color: var(--text-2);
-  }
-
-  .related-what {
-    max-width: 46rem;
-    margin-top: 0.3rem;
-    font-size: 1rem;
-    line-height: 1.5;
-    color: var(--text-2);
-  }
-
-  .related-people {
-    margin-top: 0.3rem;
-    font-size: 0.9rem;
-    line-height: 1.45;
-    color: var(--text-2);
   }
 
   /* --- Team ----------------------------------------------------------------- */
@@ -1460,7 +1427,7 @@ const inSentence = (label: string) => label.charAt(0).toLowerCase() + label.slic
     .plate div,
     .part-text,
     .timeline li,
-    .related > li {
+    .poster {
       grid-template-columns: minmax(0, 1fr);
       gap: 0.2rem;
     }

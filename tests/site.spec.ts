@@ -1501,16 +1501,16 @@ test('the VIGIL page shows the system at work: photos, footage, and the demo day
   await expect(page.locator('#how canvas')).toHaveCount(0);
   await expect(page.locator('#how')).not.toContainText(/illustration/i);
 
-  // What each team showed, and the research shown alongside.
-  const posters = page.locator('#demo-day .poster');
+  // What each team showed, and the research shown alongside: who, what, and the people.
+  const posters = page.locator('#demo-day .posters:not(.related) > .poster');
   expect(await posters.count()).toBeGreaterThanOrEqual(8);
-  for (const poster of await posters.all()) {
+  const related = page.locator('#demo-day .related > .poster');
+  expect(await related.count()).toBeGreaterThanOrEqual(5);
+  for (const poster of [...(await posters.all()), ...(await related.all())]) {
     await expect(poster.locator('.poster-team')).not.toBeEmpty();
     await expect(poster.locator('.poster-what')).not.toBeEmpty();
     await expect(poster.locator('.poster-people')).not.toBeEmpty();
   }
-  const related = page.locator('#demo-day .related > li');
-  expect(await related.count()).toBeGreaterThanOrEqual(5);
   for (const link of await related.locator('h4 a').all()) {
     await expect(link).toHaveAttribute('href', /^https:\/\/arxiv\.org\/abs\//);
   }
@@ -2748,10 +2748,9 @@ test('on a laptop, blocks that sit side by side on the other pages end together'
 });
 
 test('a grid of cards never ends on a row with an empty cell', async ({ page, isMobile }) => {
-  // The demo day posters, the Ph.D. students, and the datasets and software: whatever the count,
-  // the last card reaches the right edge of its grid.
+  // The Ph.D. students, and the datasets and software: whatever the count, the last card reaches
+  // the right edge of its grid.
   const grids = [
-    ['/vigil/', '.posters'],
     ['/people/', '.members'],
     ['/resources/', '#dataset .grid'],
     ['/resources/', '#software .grid'],
@@ -3338,6 +3337,147 @@ test.describe('the folded sections of the Research page', () => {
     for (const button of await page.locator('[data-fold-toggle]').all()) {
       await expect(button).toBeHidden();
     }
+  });
+});
+
+test.describe('the demo day section of the VIGIL page', () => {
+  const section = (page: Page) => page.locator('#demo-day');
+  const parts = (page: Page) => section(page).locator('.posters:not(.related) > .poster');
+  const height = (page: Page) =>
+    section(page).evaluate((el) => Math.round(el.getBoundingClientRect().height));
+
+  test('opens as a short list: each part, its team, and the result its poster states', async ({
+    page,
+  }) => {
+    await page.goto(at('/vigil/'));
+    await page.evaluate(() => document.fonts.ready);
+
+    // It is the one section of the page that folds, with the one button.
+    expect(
+      await page.locator('main [data-fold]').evaluateAll((all) => all.map((el) => el.id)),
+    ).toEqual(['demo-day']);
+    const button = section(page).locator('[data-fold-toggle]');
+    await expect(page.locator('[data-fold-toggle]')).toHaveCount(1);
+    await expect(button).toBeVisible();
+    await expect(button.locator('[data-fold-word]')).toHaveText('Show more');
+    await expect(button).toHaveAccessibleName('Show more of Demo day, summer 2026');
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
+
+    // Its title, and no more than two sentences under it.
+    await expect(section(page).locator('h2')).toBeVisible();
+    const intro = (await section(page).locator('h2 + p').innerText()).trim();
+    expect(intro.split(/\s+/).length, intro).toBeLessThanOrEqual(20);
+
+    // One row to a part: who presented it and what it is called. A result is shown where the
+    // poster states one; the description and the names wait for the button.
+    expect(await parts(page).count()).toBeGreaterThanOrEqual(8);
+    let results = 0;
+    for (const part of await parts(page).all()) {
+      await expect(part.locator('.poster-team')).toBeVisible();
+      await expect(part.locator('h3')).toBeVisible();
+      await expect(part.locator('.poster-what')).toBeHidden();
+      await expect(part.locator('.poster-people')).toBeHidden();
+      const result = part.locator('.poster-result');
+      if ((await result.count()) > 0) {
+        await expect(result).toBeVisible();
+        await expect(result).toHaveText(/\d/);
+        results += 1;
+      }
+    }
+    expect(results).toBeGreaterThan(0);
+    // The research shown alongside waits for the button too, heading and all.
+    await expect(section(page).locator('.related-head')).toBeHidden();
+    for (const row of await section(page).locator('.related > .poster').all()) {
+      await expect(row).toBeHidden();
+    }
+
+    // Every row is laid out the same way: the team in one column, the title in the next, each
+    // starting at the same place. On a phone the team sits above the title.
+    const lefts = await parts(page).evaluateAll((rows) =>
+      rows.map((row) => [
+        Math.round(row.querySelector('.poster-team')!.getBoundingClientRect().left),
+        Math.round(row.querySelector('h3')!.getBoundingClientRect().left),
+      ]),
+    );
+    expect(new Set(lefts.map(([team]) => team)).size).toBe(1);
+    expect(new Set(lefts.map(([, title]) => title)).size).toBe(1);
+
+    // Folded, the section is less than half as tall as it is open.
+    const folded = await height(page);
+    await button.click();
+    expect(folded).toBeLessThan((await height(page)) / 2);
+  });
+
+  test('Show more opens it in place, Show less folds it back, and it is as the reader left it after a reload', async ({
+    page,
+  }) => {
+    await page.goto(at('/vigil/'));
+    const button = section(page).locator('[data-fold-toggle]');
+    await button.scrollIntoViewIfNeeded();
+    const top = () => button.evaluate((el) => Math.round(el.getBoundingClientRect().top));
+    const before = await top();
+
+    await button.click();
+    await expect(button.locator('[data-fold-word]')).toHaveText('Show less');
+    await expect(button).toHaveAccessibleName('Show less of Demo day, summer 2026');
+    await expect(button).toHaveAttribute('aria-expanded', 'true');
+    await expect(button).toBeFocused();
+    expect(Math.abs((await top()) - before)).toBeLessThanOrEqual(1);
+    for (const part of await section(page).locator('.fold-part').all()) {
+      await expect(part).toBeVisible();
+    }
+    // Open, the two lists are set the same way: one column of teams, one of titles.
+    const lefts = await section(page)
+      .locator('.poster')
+      .evaluateAll((rows) =>
+        rows.map((row) => [
+          Math.round(row.querySelector('.poster-team')!.getBoundingClientRect().left),
+          Math.round(row.querySelector('h3, h4')!.getBoundingClientRect().left),
+        ]),
+      );
+    expect(new Set(lefts.map(([team]) => team)).size).toBe(1);
+    expect(new Set(lefts.map(([, title]) => title)).size).toBe(1);
+
+    // Loaded again, it is still open.
+    await page.reload();
+    await expect(section(page)).toHaveAttribute('data-open', '');
+    await expect(section(page).locator('.related-head')).toBeVisible();
+
+    await section(page).locator('[data-fold-toggle]').click();
+    await expect(section(page)).not.toHaveAttribute('data-open', '');
+    for (const part of await section(page).locator('.fold-part').all()) {
+      await expect(part).toBeHidden();
+    }
+  });
+
+  test('a link to the section opens it', async ({ page }) => {
+    await page.goto(at('/vigil/#demo-day'));
+    await expect(section(page)).toHaveAttribute('data-open', '');
+    await expect(section(page).locator('h2')).toBeInViewport();
+    await expect(parts(page).first().locator('.poster-what')).toBeVisible();
+  });
+
+  test('printed, it is whole: nothing is folded and no button is drawn', async ({ page }) => {
+    await page.goto(at('/vigil/'));
+    await page.emulateMedia({ media: 'print' });
+    for (const part of await section(page).locator('.fold-part').all()) {
+      await expect(part).toBeVisible();
+    }
+    await expect(section(page).locator('[data-fold-toggle]')).toBeHidden();
+  });
+});
+
+test.describe('with JavaScript disabled, the demo day section of the VIGIL page', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('is whole: nothing is folded, and no button is offered that could not work', async ({
+    page,
+  }) => {
+    await page.goto(at('/vigil/'));
+    const parts = page.locator('#demo-day .fold-part');
+    expect(await parts.count()).toBeGreaterThan(8);
+    for (const part of await parts.all()) await expect(part).toBeVisible();
+    await expect(page.locator('#demo-day [data-fold-toggle]')).toBeHidden();
   });
 });
 
