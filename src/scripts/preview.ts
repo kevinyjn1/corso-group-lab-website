@@ -480,11 +480,16 @@ async function entryPart(root: ParentNode, change: Change, note: Note | undefine
   if (change.action === 'change') {
     if (change.before && change.after) {
       body.append(table(root, change));
-      const drawings = [
-        drawing(root, change, change.before, UNDER_ENTRY, 'Now on the site'),
-        drawing(root, change, change.after, UNDER_ENTRY, 'After approval'),
-      ];
-      body.append(...drawings.filter((drawn) => drawn !== undefined));
+      const now = drawing(root, change, change.before, UNDER_ENTRY, 'Now on the site');
+      const then = drawing(root, change, change.after, UNDER_ENTRY, 'After approval');
+      if (now && then && slot(now, 'frame').isEqualNode(slot(then, 'frame'))) {
+        // A field the entry's own row or card does not show (its place in a list, say): two
+        // pictures would be the same picture twice, and leave the reader looking for a difference.
+        slot(then, 'name').textContent = 'Now and after approval';
+        body.append(then, part(root, 'same-look'));
+      } else {
+        body.append(...[now, then].filter((drawn) => drawn !== undefined));
+      }
     } else {
       body.append(part(root, 'unread'));
     }

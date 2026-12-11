@@ -224,7 +224,8 @@ asked not to list it. It shows:
 - **Waiting for approval**: the open pull requests of the content repository, each with three
   buttons. **Preview** opens, under the draft, what it would change: new entries drawn the way
   their page will show them, a changed entry field by field (now, and after approval) with both
-  versions drawn, the AI model's reason for each, and a link to the entry's file in the draft.
+  versions drawn (one drawing, and a line saying so, when the change does not show in the entry
+  itself), the AI model's reason for each, and a link to the entry's file in the draft.
   **Approve** and **Decline** open the draft on GitHub at its "Merge pull request" and "Close
   pull request" buttons; when the person comes back, the page says what became of it.
 - **Ask for a change**: a box for a request in plain words. Its link opens GitHub's own request

@@ -934,3 +934,37 @@ Closes #13
     4, 5, 5,
   ]);
 });
+
+test('Preview draws a change once when it does not show in the entry itself', async ({ page }) => {
+  // The month a paper appeared: the Publications page sorts by it, and a row shows the year only.
+  const after = kumarNow.replace('year: 2014\n', 'year: 2014\ndate: 2014-07\n');
+  const patch = `@@ -5,3 +5,4 @@ authors:
+   - J. J. Corso
+ year: 2014
++date: 2014-07
+ type: conference`;
+  await github(page, {
+    open: [entry(14, 'Request #13: Say when the paper appeared', { ...pull, body: '' })],
+    files: { 14: [{ filename: KUMAR, status: 'modified', sha: 'e'.repeat(40), patch }] },
+    blobs: { ['e'.repeat(40)]: after },
+  });
+  await page.goto(at('/admin/'));
+  await draft(page, 14).getByRole('button', { name: 'Preview' }).click();
+  const shown = panel(page, 14);
+
+  // The table says what changes.
+  await expect(shown.locator('.fields tbody tr').first().locator('th, td')).toHaveText([
+    'Date',
+    'Not given',
+    '2014-07',
+  ]);
+  // One picture, named for both, and a line that says why there is one.
+  await expect(shown.locator('.picture-name')).toHaveText(['Now and after approval']);
+  await expect(shown.locator('entry-drawing')).toHaveCount(1);
+  await expect(shown.locator('entry-drawing .title')).toHaveText(
+    'Learning Compositional Sparse Models of Bimodal Percepts',
+  );
+  await expect(shown.locator('.entry-note')).toHaveText([
+    'This change does not show in the entry itself.',
+  ]);
+});
