@@ -1663,19 +1663,24 @@ test('the home page is a brief introduction: its footage, what the group is for,
   page,
 }) => {
   await page.goto(at('/'));
-  // The page opens with a film of the group's work, directly under the menu. What the group
-  // is for follows it as an ordinary heading and paragraph: the film, the title, then the text.
+  // The page opens, directly under the menu, with what the group is for, as an ordinary heading
+  // and paragraph, beside a film of its work, and then what the words of its aim mean: the
+  // title, the text, the film, the words.
   const opening = await page.evaluate(() => {
     const first = document.querySelector('main > section')!;
     return {
       section: first.className,
-      parts: [...first.querySelector('.container')!.children]
+      parts: [...first.querySelector('.container > .opening')!.children]
         .map((part) => part.localName)
         .filter((part) => part !== 'script' && part !== 'style'),
       paragraph: first.querySelector('h1 + div p:first-child')?.className,
     };
   });
-  expect(opening).toEqual({ section: 'hero', parts: ['figure', 'h1', 'div'], paragraph: 'lead' });
+  expect(opening).toEqual({
+    section: 'hero',
+    parts: ['h1', 'div', 'figure', 'dl'],
+    paragraph: 'lead',
+  });
 
   // The headline is what the group works on, in Prof. Corso's own words for it ("human AI
   // teams, both digital and physical"), with no period after it and no word of it picked out.
@@ -1683,7 +1688,7 @@ test('the home page is a brief introduction: its footage, what the group is for,
   await expect(headline).toHaveText('Human-AI teams, digital and physical');
   expect(await headline.evaluate((h1) => h1.children.length)).toBe(0);
   // The paragraph names the group, then its aim on the physical side, physically grounded
-  // agentic upskilling, and defines it. Each word of that aim is explained beside it.
+  // agentic upskilling, and defines it. Each word of that aim is explained under it.
   const lead = page.locator('.hero .lead');
   await expect(lead).toHaveText(
     /^\s*The Corso Group at the University of Michigan puts a person and an AI on one team/,
@@ -1746,7 +1751,7 @@ test('the home page is a brief introduction: its footage, what the group is for,
   }
 });
 
-test.describe('the film that opens the home page', () => {
+test.describe("the film in the home page's opening", () => {
   /** What the film is doing. */
   const film = (page: import('@playwright/test').Page) =>
     page.locator('[data-home-film] video').evaluate((el) => {
@@ -1773,10 +1778,7 @@ test.describe('the film that opens the home page', () => {
     return fetched;
   };
 
-  test('one real film under the menu, as wide as the page, over its own first frame', async ({
-    page,
-    isMobile,
-  }) => {
+  test('one real film in the opening, over its own first frame', async ({ page, isMobile }) => {
     // A screen tall enough for the film at its full width: see the first-screen test below.
     if (!isMobile) await page.setViewportSize({ width: 1372, height: 900 });
     await page.goto(at('/'));
@@ -1796,18 +1798,31 @@ test.describe('the film that opens the home page', () => {
       return {
         // Twice as wide as it is tall.
         shape: (box.width / box.height).toFixed(2),
-        // It runs the full width of the page's one column.
+        // On a phone it runs the full width of the page's one column. On a laptop it is the
+        // right side of the opening, a bit over half the column wide, and ends at its edge.
         left: Math.abs(Math.round(box.left - (inner.left + pad))),
         right: Math.abs(Math.round(inner.right - pad - box.right)),
-        // It is the first thing under the menu.
+        share: box.width / (inner.width - 2 * pad),
+        // On a phone it is the first thing under the menu. On a laptop the title is over it.
         underMenu: Math.round(
           box.top - document.querySelector('.site-header')!.getBoundingClientRect().bottom,
         ),
+        underTitle: Math.round(
+          box.top - document.querySelector('h1')!.getBoundingClientRect().bottom,
+        ),
       };
     });
-    expect(shape).toMatchObject({ shape: '2.00', left: 0, right: 0 });
-    expect(shape.underMenu).toBeGreaterThanOrEqual(0);
-    expect(shape.underMenu).toBeLessThanOrEqual(32);
+    expect(shape).toMatchObject({ shape: '2.00', right: 0 });
+    if (isMobile) {
+      expect(shape.left).toBe(0);
+      expect(shape.underMenu).toBeGreaterThanOrEqual(0);
+      expect(shape.underMenu).toBeLessThanOrEqual(32);
+    } else {
+      expect(shape.share).toBeGreaterThan(0.5);
+      expect(shape.share).toBeLessThan(0.6);
+      expect(shape.underTitle).toBeGreaterThanOrEqual(0);
+      expect(shape.underTitle).toBeLessThanOrEqual(32);
+    }
 
     // The frame holds a still, described for people who cannot see it, with the film over it.
     // The still is the film's first frame and its shape, so none of it is cut off. The film is
@@ -2124,7 +2139,7 @@ test.describe('the film that opens the home page', () => {
     await expect.poll(async () => (await film(page)).paused).toBe(true);
   });
 
-  test('on a laptop the first screen shows the menu, the whole film, and the title', async ({
+  test('on a laptop the first screen shows the whole opening: the title, the aim and its buttons, the film beside them, and what the aim means', async ({
     page,
     isMobile,
   }) => {
@@ -2133,7 +2148,9 @@ test.describe('the film that opens the home page', () => {
       [1372, 900],
       [1440, 780],
       [1280, 720],
+      [1536, 730],
       [1366, 650],
+      [1366, 610],
       [1440, 900],
       [1920, 1080],
     ]) {
@@ -2143,62 +2160,104 @@ test.describe('the film that opens the home page', () => {
       expect(await page.evaluate(() => window.scrollY)).toBe(0);
       const screen = await page.evaluate(() => {
         const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+        const lines = (selector: string) =>
+          Math.round(
+            box(selector).height /
+              parseFloat(getComputedStyle(document.querySelector(selector)!).lineHeight),
+          );
         const title = document.querySelector('h1')!;
         const container = document.querySelector('.hero .container')!;
         const pad = parseFloat(getComputedStyle(container).paddingLeft);
+        const column = {
+          left: container.getBoundingClientRect().left + pad,
+          right: container.getBoundingClientRect().right - pad,
+        };
         const frame = box('[data-home-film-frame]');
+        const words = [...document.querySelectorAll('.hero .words > div')].map((el) =>
+          el.getBoundingClientRect(),
+        );
         return {
           menu: { top: box('.site-header').top, bottom: box('.site-header').bottom },
-          film: { top: box('[data-home-film]').top, bottom: box('[data-home-film]').bottom },
-          frame: {
-            bottom: frame.bottom,
-            shape: (frame.width / frame.height).toFixed(2),
-            // How far the film stops short of the column's edge, on each side.
-            left: Math.round(frame.left - (container.getBoundingClientRect().left + pad)),
-            right: Math.round(container.getBoundingClientRect().right - pad - frame.right),
-          },
           title: {
             top: box('h1').top,
             bottom: box('h1').bottom,
+            left: Math.round(box('h1').left - column.left),
             size: parseFloat(getComputedStyle(title).fontSize),
             lines: Math.round(title.clientHeight / parseFloat(getComputedStyle(title).lineHeight)),
             spill: title.scrollWidth - title.clientWidth,
           },
-          lead: { top: box('.hero .lead').top },
-          // The caption is one line when the film is as wide as the column.
-          captionLines: Math.round(
-            box('.film-caption p').height /
-              parseFloat(getComputedStyle(document.querySelector('.film-caption p')!).lineHeight),
+          lead: {
+            top: box('.hero .lead').top,
+            left: Math.round(box('.hero .lead').left - column.left),
+            right: box('.hero .lead').right,
+          },
+          buttons: [...document.querySelectorAll('.hero .cta a')].map(
+            (el) => el.getBoundingClientRect().bottom,
           ),
+          film: { top: box('[data-home-film]').top, bottom: box('[data-home-film]').bottom },
+          frame: {
+            top: frame.top,
+            bottom: frame.bottom,
+            left: frame.left,
+            width: frame.width,
+            shape: (frame.width / frame.height).toFixed(2),
+            // How much of the column's width the film takes, and how far it stops short of
+            // the column's right edge.
+            share: frame.width / (column.right - column.left),
+            right: Math.round(column.right - frame.right),
+          },
+          captionLines: lines('.film-caption p'),
           toggle: box('[data-home-film-toggle]').bottom,
+          words: {
+            top: box('.hero .words').top,
+            bottom: box('.hero .words').bottom,
+            left: Math.round(box('.hero .words').left - column.left),
+            right: Math.round(column.right - box('.hero .words').right),
+            tops: words.map((r) => Math.round(r.top)),
+            lefts: words.map((r) => Math.round(r.left)),
+          },
         };
       });
       const where = `at ${width}x${height}`;
-      // In order down the page: the menu, the film with its caption, the title, the paragraph.
+      // The menu, then the title across the column, on one calm line: 40px, not a poster.
       expect(screen.menu.top, where).toBe(0);
-      expect(screen.film.top, where).toBeGreaterThanOrEqual(screen.menu.bottom);
-      expect(screen.title.top, where).toBeGreaterThanOrEqual(screen.film.bottom);
-      expect(screen.lead.top, where).toBeGreaterThanOrEqual(screen.title.bottom);
-      // All of the film, its caption and its button are on the first screen.
-      expect(screen.frame.bottom, `the film ${where}`).toBeLessThanOrEqual(height);
-      expect(screen.film.bottom, `the caption ${where}`).toBeLessThanOrEqual(height);
-      expect(screen.toggle, `the Pause button ${where}`).toBeLessThanOrEqual(height);
-      // The film keeps its shape. On a screen 780px tall or more it is as wide as the column,
-      // with its caption on one line. On a shorter one it is narrower, and centered, so that
-      // the title still fits under it.
-      expect(screen.frame.shape, where).toBe('2.00');
-      expect(Math.abs(screen.frame.left - screen.frame.right), where).toBeLessThanOrEqual(1);
-      if (height >= 780) {
-        expect(screen.frame.left, where).toBe(0);
-        expect(screen.captionLines, where).toBe(1);
-      } else {
-        expect(screen.frame.left, where).toBeGreaterThan(0);
-      }
-      // The title is one calm line: 40px, not a poster.
-      expect(screen.title.bottom, `the title ${where}`).toBeLessThanOrEqual(height);
+      expect(screen.title.top, where).toBeGreaterThanOrEqual(screen.menu.bottom);
+      expect(screen.title.left, where).toBe(0);
       expect(screen.title.size, where).toBeLessThanOrEqual(44);
       expect(screen.title.lines, where).toBe(1);
       expect(screen.title.spill, where).toBeLessThanOrEqual(1);
+      // Under it the aim is on the left and the film on the right, starting level.
+      expect(screen.lead.top, where).toBeGreaterThanOrEqual(screen.title.bottom);
+      expect(screen.lead.left, where).toBe(0);
+      expect(screen.lead.right, where).toBeLessThan(screen.frame.left);
+      expect(Math.abs(screen.lead.top - screen.frame.top), where).toBeLessThanOrEqual(1);
+      // The film keeps its shape and ends at the column's right edge. On a screen 720px tall
+      // or more it is a bit over half the column wide, with its caption on two lines. On a
+      // shorter one it is narrower, so that everything under it still fits.
+      expect(screen.frame.shape, where).toBe('2.00');
+      expect(screen.frame.right, where).toBe(0);
+      expect(screen.frame.width, where).toBeGreaterThanOrEqual(384);
+      if (height >= 720) {
+        expect(screen.frame.share, where).toBeGreaterThan(0.5);
+        expect(screen.frame.share, where).toBeLessThan(0.6);
+        expect(screen.captionLines, where).toBe(2);
+      } else {
+        expect(screen.frame.share, where).toBeLessThan(0.5);
+        expect(screen.captionLines, where).toBeLessThanOrEqual(3);
+      }
+      // Under both, in one row as wide as the column, is what each word of the aim means.
+      expect(screen.words.top, where).toBeGreaterThanOrEqual(screen.film.bottom);
+      expect(screen.words.top, where).toBeGreaterThanOrEqual(Math.max(...screen.buttons));
+      expect(screen.words.left, where).toBe(0);
+      expect(screen.words.right, where).toBe(0);
+      expect(new Set(screen.words.tops).size, `the words' row ${where}`).toBe(1);
+      expect(new Set(screen.words.lefts).size, `the words' columns ${where}`).toBe(3);
+      // All of it is on the first screen: nothing is cut off at the foot.
+      expect(screen.frame.bottom, `the film ${where}`).toBeLessThanOrEqual(height);
+      expect(screen.film.bottom, `the caption ${where}`).toBeLessThanOrEqual(height);
+      expect(screen.toggle, `the Pause button ${where}`).toBeLessThanOrEqual(height);
+      expect(Math.max(...screen.buttons), `the buttons ${where}`).toBeLessThanOrEqual(height);
+      expect(screen.words.bottom, `the words ${where}`).toBeLessThanOrEqual(height);
     }
 
     // Nothing on any page is set at poster size: on a wide screen, no text is larger than 44px.
@@ -2464,13 +2523,16 @@ test('on a laptop, blocks that sit side by side on the home page and in the thes
       const spread = (values: number[]) => Math.round(Math.max(...values) - Math.min(...values));
       const beside = (left: string, right: string) => box(left).right <= box(right).left;
       return {
-        // The opening: the aim and its buttons on the left, what its three words mean on the
-        // right. The buttons end where the last word's rule does, and no hole opens over them.
-        heroBeside: beside('.hero-text', '.words'),
-        hero: spread([box('.hero .cta').bottom, box('.words').bottom]),
-        heroTops: spread([box('.hero .lead').top, box('.words').top]),
+        // The opening: the aim and its buttons on the left, the film and its caption on the
+        // right. They start level, the buttons end where the caption does, and no wide hole
+        // opens over the buttons.
+        heroBeside: beside('.hero-text', '[data-home-film]'),
+        hero: spread([box('.hero .cta').bottom, box('[data-home-film]').bottom]),
+        heroTops: spread([box('.hero .lead').top, box('[data-home-film-frame]').top]),
         heroHole: Math.round(box('.hero .cta a').top - box('.hero .lead').bottom),
-        // The three words share the height evenly, and little of it is left empty under them.
+        // Under them the three words stand side by side at one height, and little of it is
+        // left empty under what they mean.
+        wordsBeside: new Set(all('.words > div').map((r) => Math.round(r.top))).size === 1,
         words: spread(all('.words > div').map((r) => r.height)),
         wordsHole: Math.round(
           [...document.querySelectorAll('.words > div')]
@@ -2516,12 +2578,13 @@ test('on a laptop, blocks that sit side by side on the home page and in the thes
       };
     });
     const atHome = (name: keyof typeof home) => `${name} at ${width}: ${home[name]}`;
-    // Below 68rem the aim and the people are each read down the page instead.
+    // Below 68rem the opening and the people are each read down the page instead.
     expect(home.heroBeside, atHome('heroBeside')).toBe(width >= 1100);
+    expect(home.wordsBeside, atHome('wordsBeside')).toBe(width >= 1100);
     expect(home.peopleBeside, atHome('peopleBeside')).toBe(width >= 1100);
     if (home.heroBeside) {
       expect(home.hero, atHome('hero')).toBeLessThanOrEqual(2);
-      expect(home.heroTops, atHome('heroTops')).toBeLessThanOrEqual(8);
+      expect(home.heroTops, atHome('heroTops')).toBeLessThanOrEqual(2);
       expect(home.words, atHome('words')).toBeLessThanOrEqual(1);
       expect(home.wordsHole, atHome('wordsHole')).toBeLessThanOrEqual(100);
     }

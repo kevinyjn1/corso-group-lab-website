@@ -89,14 +89,13 @@ const placements = [
 <Base>
   <section class="hero">
     <div class="container">
-      <HomeFilm />
-      {/*
-        The heading is how Prof. Corso names his life's work in his keynote at the University at
-        Buffalo (November 2026): "human AI teams, both digital and physical". The same talk puts
-        physically grounded agentic upskilling "on the physical side". See lib/thesis.ts.
-      */}
-      <h1 class="display">Human-AI teams, digital and physical</h1>
-      <div class="hero-body">
+      <div class="opening">
+        {/*
+          The heading is how Prof. Corso names his life's work in his keynote at the University at
+          Buffalo (November 2026): "human AI teams, both digital and physical". The same talk puts
+          physically grounded agentic upskilling "on the physical side". See lib/thesis.ts.
+        */}
+        <h1 class="display">Human-AI teams, digital and physical</h1>
         <div class="hero-text">
           <p class="lead">
             The {site.name} at the {site.university} puts a person and an AI on one team, in the
@@ -112,6 +111,7 @@ const placements = [
             </a>
           </div>
         </div>
+        <HomeFilm />
         <dl class="words">
           {thesis.words.map((entry) => (
             <div>
@@ -244,29 +244,53 @@ const placements = [
 <style>
   /* --- Opening -------------------------------------------------------------- */
 
-  /* The film sits directly under the menu. What the group works on follows it. */
-  /* Kept close under the menu, so the film and the title share the first screen of a laptop. */
+  /* Kept close under the menu, so that the whole opening is on the first screen of a laptop:
+     the title, the aim with its buttons, the film beside it, and what the aim's words mean. */
   .hero {
-    padding-block: 1rem clamp(2.5rem, 5vw, 4rem);
+    padding-block: 1.25rem clamp(2.5rem, 5vw, 4rem);
   }
 
-  .hero h1 {
-    margin-top: 1.25rem;
-  }
+  /* The title runs across the top. Under it the aim is on the left and the film on the right,
+     and under both, in one row, is what each word of the aim means.
 
-  /* The aim on the left, and what each of its words means on the right. The buttons sit at the
-     foot of the left side and the list is ruled off at the foot of the right, so the two sides
-     start and end together whichever has more to say. */
-  .hero-body {
+     The film's column is 58% of the page's column, or narrower on a short screen: --below is
+     the room the menu, the title, the film's caption and the row of words take, so that all of
+     them fit above the foot of the screen. The aim takes the rest of the width, and its
+     buttons sit at the foot of its side, level with the foot of the film's caption, so the two
+     sides start and end together whichever has more to say. */
+  .opening {
+    --below: 23rem;
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.5rem clamp(2rem, 5vw, 4rem);
-    margin-top: 0.75rem;
+    grid-template-columns:
+      minmax(0, 1fr)
+      min(58%, max(24rem, calc((100svh - var(--below)) * 2)));
+    grid-template-areas:
+      'title title'
+      'text film'
+      'words words';
+    column-gap: clamp(2rem, 4vw, 3rem);
+  }
+
+  /* On a short screen the film is narrow enough that its caption takes a third line. */
+  @media (max-height: 41rem) {
+    .opening {
+      --below: 24.5rem;
+    }
+  }
+
+  .opening h1 {
+    grid-area: title;
+    margin-bottom: 0.9rem;
   }
 
   .hero-text {
+    grid-area: text;
     display: flex;
     flex-direction: column;
+  }
+
+  .opening :global(.film) {
+    grid-area: film;
   }
 
   .cta {
@@ -277,20 +301,18 @@ const placements = [
     padding-top: 1.5rem;
   }
 
+  /* The three words side by side, each over what it means, ruled off above and below. */
   .words {
+    grid-area: words;
     display: grid;
-    grid-auto-rows: 1fr;
-    margin: 0.4rem 0 0;
-    border-bottom: 1px solid var(--line);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: clamp(1.5rem, 3vw, 2.5rem);
+    margin: 1.5rem 0 0;
+    border-block: 1px solid var(--line);
   }
 
   .words div {
-    display: grid;
-    grid-template-columns: 12rem minmax(0, 1fr);
-    gap: 1rem;
-    align-content: start;
-    padding-block: 0.55rem;
-    border-top: 1px solid var(--line);
+    padding-block: 0.65rem 0.75rem;
   }
 
   .words dt {
@@ -299,6 +321,7 @@ const placements = [
 
   .words dd {
     color: var(--text-2);
+    text-wrap: pretty;
   }
 
   /* --- People --------------------------------------------------------------- */
@@ -431,11 +454,28 @@ const placements = [
   /* --- Responsive ----------------------------------------------------------- */
 
   /* Below this width one side of a pair would run far longer than the other, so each pair is
-     read down the page instead: the aim, then its words; the text, then the roster. */
+     read down the page instead: the film, the title, the aim, then its words; the text, then
+     the roster. */
   @media (max-width: 68rem) {
-    .hero-body,
     .people {
       grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* The film opens the page here, as wide as the column. On a short screen it is narrower,
+       and centered, so that the film, its caption and the title are on the first screen. */
+    .opening {
+      --below: 13rem;
+      --film-width: min(100%, max(24rem, calc((100svh - var(--below)) * 2)));
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas:
+        'film'
+        'title'
+        'text'
+        'words';
+    }
+
+    .opening h1 {
+      margin-block: 1.25rem 0.75rem;
     }
 
     .hero-text,
@@ -443,15 +483,31 @@ const placements = [
       max-width: 46rem;
     }
 
+    /* The words are read down the page too: each word, and beside it what it means. */
     .words {
-      grid-auto-rows: auto;
-      margin-top: 0;
+      grid-template-columns: minmax(0, 1fr);
+      border-top: 0;
+    }
+
+    .words div {
+      display: grid;
+      grid-template-columns: 12rem minmax(0, 1fr);
+      gap: 1rem;
+      padding-block: 0.55rem;
+      border-top: 1px solid var(--line);
     }
 
     .roster {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       max-width: 46rem;
       margin-top: 1.5rem;
+    }
+  }
+
+  /* On a short screen the film's caption takes two lines, since the film is narrower. */
+  @media (max-width: 68rem) and (max-height: 47rem) {
+    .opening {
+      --below: 14.5rem;
     }
   }
 

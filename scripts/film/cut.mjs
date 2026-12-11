@@ -1,5 +1,5 @@
 /**
- * Cuts the film that opens the home page (src/components/HomeFilm.astro) from the site's own
+ * Cuts the film in the home page's opening (src/components/HomeFilm.astro) from the site's own
  * clips in src/assets/clips. Run it again after changing the list of shots:
  *
  *     node scripts/film/cut.mjs

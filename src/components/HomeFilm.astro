@@ -1,9 +1,9 @@
 ---
 /**
- * The film that opens the home page: one piece of the group's real footage, as wide as the
- * page's column, playing without sound and looping. Nothing is written over it. One caption
- * under it names its three parts in the order they play, each a link to the page that shows
- * that footage in full, and one button holds it still.
+ * The film in the home page's opening: one piece of the group's real footage, playing without
+ * sound and looping. The page says how wide it is (src/pages/index.astro). Nothing is written
+ * over it. One caption under it names its three parts in the order they play, each a link to
+ * the page that shows that footage in full, and one button holds it still.
  *
  * The film is cut from the clips in src/assets/clips by scripts/film/cut.mjs. VIGIL comes
  * first, then other research: MILLY catching a skipped step, and mistake detection. Its first
@@ -43,7 +43,7 @@ const chapters = [
       src={still}
       alt={alt}
       widths={[640, 856, 1280]}
-      sizes="(min-width: 75rem) 71.25rem, 94vw"
+      sizes="(min-width: 75rem) 41.5rem, (min-width: 68.01rem) 55vw, 94vw"
       quality={82}
       loading="eager"
       fetchpriority="high"
@@ -84,20 +84,11 @@ const chapters = [
 </script>
 
 <style>
-  /* As wide as the page's column. On a short screen it is narrower, and centered, so that the
-     whole film, its caption and the page's title are on the first screen. --below is the room
-     those take with the menu: the caption is one line under a wide film and two under a
-     narrow one. */
+  /* As wide as the place the page gives it, or as --film-width says where the page sets one,
+     and then centered in that place. */
   .film {
-    --below: 13rem;
-    width: min(100%, max(24rem, calc((100svh - var(--below)) * 2)));
+    width: var(--film-width, 100%);
     margin: 0 auto;
-  }
-
-  @media (max-height: 47rem) {
-    .film {
-      --below: 14.5rem;
-    }
   }
 
   /* The shape of the film: twice as wide as it is tall. */

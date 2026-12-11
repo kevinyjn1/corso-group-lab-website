@@ -1,5 +1,5 @@
 /**
- * The film that opens the home page (src/components/HomeFilm.astro).
+ * The film in the home page's opening (src/components/HomeFilm.astro).
  *
  * The frame holds a still, the film's first frame, with an empty video over it. The video is
  * given its address only when it first plays: the full-size film on a wide screen, the smaller
