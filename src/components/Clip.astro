@@ -31,7 +31,7 @@ const still = await getImage({ src: poster, width: poster.width, format: 'webp',
   <div
     class="clip-frame"
     data-toggle={toggle}
-    style={`aspect-ratio: ${poster.width} / ${poster.height}`}
+    style={`--ar: ${(poster.width / poster.height).toFixed(5)}`}
   >
     <video
       muted
@@ -71,8 +71,11 @@ const still = await getImage({ src: poster, width: poster.width, format: 'webp',
     margin: 0;
   }
 
+  /* The frame has the clip's own proportions (--ar), so it is the right size before the clip
+     has loaded. */
   .clip-frame {
     position: relative;
+    aspect-ratio: var(--ar);
     overflow: hidden;
     background: var(--screen);
   }

@@ -1,0 +1,61 @@
+---
+/**
+ * The button that opens a folded section. A long section of a page (one marked `data-fold`)
+ * shows only its title, its summary and one picture until this is pressed; the parts with the
+ * class `fold-part` are the rest. Pressed again, it folds the section back.
+ *
+ * Arriving by a link to a section opens it. Without scripts nothing is folded and there is no
+ * button. See src/scripts/fold.ts and the rules under "Folded sections" in
+ * src/styles/global.css.
+ */
+interface Props {
+  /** The section's name, read out after the button's own words: "Show more of The thesis". */
+  about: string;
+}
+const { about } = Astro.props;
+---
+
+<div class="fold-row">
+  <button type="button" class="fold-btn" data-fold-toggle aria-expanded="false">
+    <span data-fold-word>Show more</span>
+    <span class="sr-only">of {about}</span>
+  </button>
+</div>
+
+<script>
+  import { mountFolds } from '../scripts/fold';
+
+  mountFolds();
+</script>
+
+<style>
+  /* Offered only where sections are folded: see "Folded sections" in global.css. */
+  .fold-row {
+    display: none;
+  }
+
+  @media screen and (scripting: enabled) {
+    .fold-row {
+      display: block;
+      margin-top: 1rem;
+    }
+  }
+
+  /* A plain button, as wide for "Show less" as for "Show more", so nothing moves when the
+     words change. */
+  .fold-btn {
+    min-width: 7.25rem;
+    padding: 0.3rem 0.75rem;
+    font-size: 1rem;
+    border: 1px solid var(--blue);
+    border-radius: var(--radius);
+    background: var(--bg);
+    font-weight: 600;
+    line-height: 1.5;
+    color: var(--blue);
+  }
+
+  .fold-btn:hover {
+    background: var(--bg-2);
+  }
+</style>

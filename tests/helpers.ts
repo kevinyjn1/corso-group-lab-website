@@ -53,3 +53,19 @@ export function watchForProblems(page: Page): string[] {
   });
   return problems;
 }
+
+/**
+ * Opens every folded section of the page, by pressing each "Show more" as a visitor would. The
+ * long sections of the Research page start folded (src/components/FoldButton.astro); a test of
+ * what a section says or how it is laid out opens them first. On a page with nothing folded
+ * this does nothing.
+ */
+export async function unfold(page: Page) {
+  await page.evaluate(() => {
+    for (const button of document.querySelectorAll<HTMLButtonElement>(
+      '[data-fold-toggle][aria-expanded="false"]',
+    )) {
+      button.click();
+    }
+  });
+}

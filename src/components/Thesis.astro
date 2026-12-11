@@ -7,6 +7,7 @@
  */
 import { Image } from 'astro:assets';
 import Clip from './Clip.astro';
+import FoldButton from './FoldButton.astro';
 import millyLapse from '../assets/clips/milly-lapse.mp4';
 import mistakeResults from '../assets/clips/mistake-results-wide.mp4';
 import millyPoster from '../assets/clips/posters/milly-lapse.jpg';
@@ -32,7 +33,7 @@ const [first, second, third] = thesis.claims;
 const claimsLine = `Three things follow from it: ${thesis.name.toLowerCase()} ${first.quote}, it ${second.quote}, and it is being proven ${third.quote}.`;
 ---
 
-<section class="section thesis" id="thesis">
+<section class="section thesis" id="thesis" data-fold>
   <div class="container">
     <div class="section-head">
       <div>
@@ -42,6 +43,7 @@ const claimsLine = `Three things follow from it: ${thesis.name.toLowerCase()} ${
           and fill the gap between them.
         </p>
         <p>{claimsLine}</p>
+        <FoldButton about="The thesis" />
       </div>
     </div>
 
@@ -118,8 +120,8 @@ const claimsLine = `Three things follow from it: ${thesis.name.toLowerCase()} ${
               </Clip>
             )}
           </div>
-          <p class="claim-body">{claim.body}</p>
-          <ul class="claim-papers">
+          <p class="claim-body fold-part">{claim.body}</p>
+          <ul class="claim-papers fold-part">
             {papersOf(claim.papers).map((pub) => (
               <li>
                 <a href={pub.data.links?.arxiv ?? pub.data.links?.doi} rel="noopener">
@@ -136,8 +138,8 @@ const claimsLine = `Three things follow from it: ${thesis.name.toLowerCase()} ${
       ))}
     </div>
 
-    <h3 class="h3 arc-head">How the group got here</h3>
-    <div class="arc-wrap">
+    <h3 class="h3 arc-head fold-part">How the group got here</h3>
+    <div class="arc-wrap fold-part">
       {[thesis.arc.slice(0, 2), thesis.arc.slice(2, -1)].map((steps, column) => (
         <ol class="arc" start={column * 2 + 1}>
           {steps.map((step) => (
@@ -427,6 +429,15 @@ const claimsLine = `Three things follow from it: ${thesis.name.toLowerCase()} ${
     .claim-figure > :global(figure) {
       display: block;
       grid-row: auto;
+    }
+  }
+
+  /* Folded (see "Folded sections" in global.css), the section keeps its first row of claims,
+     each with its picture: both on a laptop, the first where they are read one after the
+     other. */
+  @media screen and (scripting: enabled) and (max-width: 62rem) {
+    .thesis:not([data-open]) .claim:nth-child(n + 2) {
+      display: none;
     }
   }
 </style>

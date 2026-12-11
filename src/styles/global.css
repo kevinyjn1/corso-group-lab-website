@@ -537,3 +537,16 @@ figcaption {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* --- Folded sections -------------------------------------------------------------------- */
+
+/* A long section (data-fold) shows its title, its summary and one picture until its button is
+   pressed: the rest (.fold-part) is left out of the page until then. Every rule about
+   folding sits inside this one question to the browser, so where scripts will not run, or the
+   browser cannot say, nothing is folded and no button is shown. A printed page is whole too.
+   See src/components/FoldButton.astro. */
+@media screen and (scripting: enabled) {
+  [data-fold]:not([data-open]) .fold-part {
+    display: none;
+  }
+}

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { at } from './base-path';
-import { pages, watchForProblems } from './helpers';
+import { pages, unfold, watchForProblems } from './helpers';
 
 /**
  * The checks every publish must pass, whatever the content says.
@@ -24,16 +24,20 @@ for (const path of pages) {
     await expect(page.locator('h1')).toBeVisible();
 
     // Nothing may push the page wider than the screen: not a long name, a long address, or a
-    // wide picture.
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    );
-    expect(overflow).toBe(0);
+    // wide picture. That holds as the page opens, and with every folded section opened.
+    const overflow = () =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+    expect(await overflow(), 'as the page opens').toBe(0);
+    await unfold(page);
+    expect(await overflow(), 'with every section open').toBe(0);
     expect(problems).toEqual([]);
   });
 
   test(`${path} shows every picture and clip it names`, async ({ page, request }) => {
     await page.goto(at(path));
+    await unfold(page);
     // Pictures further down the page wait until they are scrolled to. Ask for all of them now,
     // and wait until each has either loaded or failed.
     const missing = await page.evaluate(async () => {
@@ -77,6 +81,7 @@ test("only the site's own code can run: every page carries a strict content secu
 }) => {
   for (const path of pages) {
     await page.goto(at(path));
+    await unfold(page);
     const policy = await page
       .locator('meta[http-equiv="content-security-policy"]')
       .getAttribute('content');
@@ -127,6 +132,7 @@ test('every address on every page is an ordinary one: the site, the web, or mail
 }) => {
   for (const path of pages) {
     await page.goto(at(path));
+    await unfold(page);
     const odd = await page.evaluate(() => {
       const found: string[] = [];
       for (const el of document.querySelectorAll('*')) {
@@ -155,6 +161,7 @@ test('every video shown as a card has its picture and can be played', async ({ p
   // an ordinary row with a link. A card with no picture would leave a hole in its row.
   for (const path of ['/media/', '/vigil/']) {
     await page.goto(at(path));
+    await unfold(page);
     const cards = page.locator('article.video');
     const count = await cards.count();
     await expect(cards.locator('.frame button.thumb img'), path).toHaveCount(count);
@@ -165,6 +172,7 @@ test('every internal link resolves', async ({ page, request, baseURL }) => {
   const links = new Set<string>();
   for (const path of pages) {
     await page.goto(at(path));
+    await unfold(page);
     const hrefs = await page
       .locator('a[href]')
       .evaluateAll((anchors) => anchors.map((a) => (a as HTMLAnchorElement).href));
@@ -183,6 +191,7 @@ test('every internal link resolves', async ({ page, request, baseURL }) => {
 test('in-page anchors point at real elements', async ({ page }) => {
   for (const path of ['/research/', '/publications/']) {
     await page.goto(at(path));
+    await unfold(page);
     const missing = await page
       .locator('a[href^="#"]')
       .evaluateAll((anchors) =>
@@ -198,6 +207,7 @@ test('with motion reduced, no page scrolls sideways', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   for (const path of pages) {
     await page.goto(at(path));
+    await unfold(page);
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );

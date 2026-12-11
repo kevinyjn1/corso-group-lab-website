@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { at } from './base-path';
-import { colors, pageNames, pages } from './helpers';
+import { colors, pageNames, pages, unfold } from './helpers';
 
 /**
  * The site as designed, tested against the sample content (sample-content/): what each page
@@ -19,6 +19,7 @@ for (const path of pages) {
     page,
   }) => {
     await page.goto(at(path));
+    await unfold(page);
     await page.evaluate(() => document.fonts.ready);
 
     await expect(page.locator('h1')).toHaveCount(1);
@@ -60,6 +61,7 @@ for (const path of [...pages, wrongAddress]) {
     isMobile,
   }) => {
     await page.goto(at(path));
+    await unfold(page);
     await page.evaluate(() => document.fonts.ready);
 
     const look = await page.evaluate(() => {
@@ -435,6 +437,7 @@ test.describe('the operating room on the Research page', () => {
     page,
   }) => {
     await page.goto(at('/research/'));
+    await unfold(page);
     const room = page.locator('#operating-room');
     await expect(room.getByRole('heading', { level: 2 })).toHaveText(
       'Surgery and the heart, since 2004',
@@ -483,6 +486,7 @@ test.describe('the operating room on the Research page', () => {
     for (const width of [1000, 1280, 1372, 1440]) {
       await page.setViewportSize({ width, height: 872 });
       await page.goto(at('/research/'));
+      await unfold(page);
       await page.evaluate(() => document.fonts.ready);
       const ends = await page.locator('#operating-room .result').evaluateAll((results) => {
         const boxes = results.map((result) => result.getBoundingClientRect());
@@ -512,6 +516,7 @@ test('nothing waits to be revealed: every page is drawn in full before any scrol
     await page.emulateMedia({ reducedMotion });
     for (const path of pages) {
       await page.goto(at(path));
+      await unfold(page);
       // The foot of the page is as ready as its head, with nothing scrolled yet.
       const waiting = await page.evaluate(() => {
         const name = (el: Element) =>
@@ -631,6 +636,7 @@ test('no page draws its figures: every picture of the work is a photograph, a cl
 }) => {
   for (const path of ['/', '/research/', '/vigil/']) {
     await page.goto(at(path));
+    await unfold(page);
     await expect(
       page.locator('canvas, [data-figure], [data-hero-scene], [data-console]'),
     ).toHaveCount(0);
@@ -648,6 +654,7 @@ test('every page title fits on the narrowest phones', async ({ page, isMobile })
     await page.setViewportSize({ width, height: 800 });
     for (const path of pages) {
       await page.goto(at(path));
+      await unfold(page);
       await page.evaluate(() => document.fonts.ready);
       const spill = await page.evaluate(() => {
         const title = document.querySelector('h1')!;
@@ -668,6 +675,7 @@ test('buttons are plain rectangles: maize for the one main action of a section, 
   let seen = 0;
   for (const path of pages) {
     await page.goto(at(path));
+    await unfold(page);
     const buttons = await page.locator('a.btn, button.btn').evaluateAll((all) =>
       all
         .filter((button) => button.checkVisibility())
@@ -736,6 +744,7 @@ test('color fields are flat: no band has a texture, a gradient, or a picture beh
 }) => {
   for (const path of pages) {
     await page.goto(at(path));
+    await unfold(page);
     const fields = await page.evaluate(() => {
       const name = (el: Element) => `<${el.localName}.${el.getAttribute('class') ?? ''}>`;
       const width = document.documentElement.clientWidth;
@@ -798,10 +807,12 @@ test('there is one theme: no toggle on any page, and the page stays white when t
   for (const path of pages) {
     await page.emulateMedia({ colorScheme: 'light' });
     await page.goto(at(path));
+    await unfold(page);
     const light = await palette();
 
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.goto(at(path));
+    await unfold(page);
     expect(await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches)).toBe(
       true,
     );
@@ -996,6 +1007,7 @@ test('every research area is set on one grid: its text in one column, its two re
   isMobile,
 }) => {
   await page.goto(at('/research/'));
+  await unfold(page);
   const areas = page.locator('section.area');
   await expect(areas).toHaveCount(6);
   const leads = new Set<string>();
@@ -1068,6 +1080,7 @@ test('on a laptop, the text and the pictures of a research area end near each ot
   for (const width of [1280, 1440]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto(at('/research/'));
+    await unfold(page);
     await page.evaluate(() => document.fonts.ready);
     // A picture's size comes from its proportions, so nothing has to load to measure the page.
     const gaps = await page.locator('section.area').evaluateAll((areas) =>
@@ -1133,6 +1146,7 @@ async function expectClip(clip: import('@playwright/test').Locator, tag = 'Foota
 
 test('clips of the system play while on screen and can be held still', async ({ page }) => {
   await page.goto(at('/research/'));
+  await unfold(page);
   const clip = page.locator('section.vigil [data-clip]');
   await expectClip(clip);
   const video = clip.locator('video');
@@ -1192,6 +1206,7 @@ test('clips stay still for visitors who ask for reduced motion', async ({ page }
 test('VIGIL is introduced on the home page and leads to its own page', async ({ page }) => {
   // On the Research page the band shows the team's own footage of the system, not a drawing of it.
   await page.goto(at('/research/'));
+  await unfold(page);
   const onResearch = page.locator('section.vigil');
   await expect(onResearch.locator('canvas')).toHaveCount(0);
   await expectClip(onResearch.locator('[data-clip]'));
@@ -1251,6 +1266,7 @@ test('VIGIL is introduced on the home page and leads to its own page', async ({ 
   // The project is named for what it is and who funds it. The site does not rank its own work.
   for (const path of ['/', '/research/', '/vigil/']) {
     await page.goto(at(path));
+    await unfold(page);
     await expect(page.locator('body')).not.toContainText(/flagship/i);
     expect(await page.locator('meta[name="description"]').getAttribute('content')).not.toMatch(
       /flagship/i,
@@ -2092,6 +2108,7 @@ test.describe('the film that opens the home page', () => {
     await page.setViewportSize({ width: 1920, height: 1080 });
     for (const path of pages) {
       await page.goto(at(path));
+      await unfold(page);
       const largest = await page.evaluate(() => {
         const sizes = [...document.querySelectorAll('body *')]
           .filter((el) =>
@@ -2112,6 +2129,7 @@ test('the Research page opens with the thesis, then its proof in the field, then
   page,
 }) => {
   await page.goto(at('/research/'));
+  await unfold(page);
   const order = await page.evaluate(() => {
     const top = (selector: string) =>
       document.querySelector(selector)!.getBoundingClientRect().top + window.scrollY;
@@ -2221,6 +2239,7 @@ test('the thesis makes its claims with real results and the papers behind them',
   page,
 }) => {
   await page.goto(at('/research/'));
+  await unfold(page);
   const thesis = page.locator('#thesis');
   // The section is named for what it is. What the thesis says is the sentence under the name.
   await expect(thesis.getByRole('heading', { level: 2 })).toHaveText('The thesis');
@@ -2422,6 +2441,7 @@ test('on a laptop, blocks that sit side by side on the home page and in the thes
     expect(home.cardLinks, atHome('cardLinks')).toBe(3);
 
     await page.goto(at('/research/'));
+    await unfold(page);
     await page.evaluate(() => document.fonts.ready);
     const ends = await page.evaluate(() => {
       const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
@@ -2511,6 +2531,7 @@ test('on a laptop, neither column of "How the group got here" is left with a hol
   for (const width of [1000, 1100, 1280, 1372, 1440]) {
     await page.setViewportSize({ width, height: 872 });
     await page.goto(at('/research/'));
+    await unfold(page);
     await page.evaluate(() => document.fonts.ready);
     const column = await page.evaluate(() => {
       const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
@@ -2571,6 +2592,7 @@ test('on a laptop, the words and the picture of the VIGIL band end near each oth
     await page.setViewportSize({ width, height: 872 });
     for (const path of ['/', '/research/']) {
       await page.goto(at(path));
+      await unfold(page);
       await page.evaluate(() => document.fonts.ready);
       const band = await page.evaluate(() => {
         const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
@@ -2738,6 +2760,7 @@ test('a grid of cards never ends on a row with an empty cell', async ({ page, is
     if (width) await page.setViewportSize({ width, height: 872 });
     for (const [path, selector] of grids) {
       await page.goto(at(path));
+      await unfold(page);
       const grid = page.locator(selector);
       await expect(grid).toHaveClass(/fill-rows/);
       const gap = await grid.evaluate((el) =>
@@ -2755,6 +2778,7 @@ test('figures from the papers are shown as published, each with its paper', asyn
   // others two.
   for (const [path, count] of [['/research/', 10]] as const) {
     await page.goto(at(path));
+    await unfold(page);
     const figures = page.locator('[data-paper-figure]');
     await expect(figures).toHaveCount(count);
     const papers = new Set<string>();
@@ -2785,6 +2809,7 @@ test('links carry no stray spaces, and no gap opens before the punctuation after
 }) => {
   for (const path of pages) {
     await page.goto(at(path));
+    await unfold(page);
     const flaws = await page.evaluate(() => {
       const found: string[] = [];
       for (const el of document.querySelectorAll('a, em')) {
@@ -3014,4 +3039,324 @@ test('a bar of the publications chart shows its count just above itself', async 
   });
   expect(gap).toBeGreaterThanOrEqual(0);
   expect(gap).toBeLessThan(24);
+});
+
+/**
+ * The Research page is long, so its long sections open folded: the thesis, surgery and the
+ * heart, and the six areas each show their title, their summary, one "Show more" button and
+ * their first pictures. The button opens its own section and folds it back. A link to a section
+ * opens it. The short sections (the VIGIL band, support) have nothing to fold. See
+ * src/components/FoldButton.astro.
+ */
+test.describe('the folded sections of the Research page', () => {
+  /** The sections that fold, in the order of the page. */
+  const folding = [
+    'thesis',
+    'operating-room',
+    'video',
+    'language',
+    'robotics',
+    'human',
+    'health',
+    'learning',
+  ];
+  const opened = (page: Page) =>
+    page.locator('[data-fold][data-open]').evaluateAll((sections) => sections.map((s) => s.id));
+  const pageHeight = (page: Page) => page.evaluate(() => document.documentElement.scrollHeight);
+
+  test('each long section opens as its title, its summary, one button and its first pictures', async ({
+    page,
+    isMobile,
+  }) => {
+    await page.goto(at('/research/'));
+    await page.evaluate(() => document.fonts.ready);
+
+    const sections = page.locator('main [data-fold]');
+    expect(await sections.evaluateAll((all) => all.map((section) => section.id))).toEqual(folding);
+    // One button for each of them, and none anywhere else.
+    await expect(page.getByRole('button', { name: /^Show (more|less)/ })).toHaveCount(
+      folding.length,
+    );
+
+    for (const section of await sections.all()) {
+      const id = await section.getAttribute('id');
+      const heading = section.locator('h2');
+      await expect(heading, id!).toBeVisible();
+      const title = (await heading.innerText()).replace(/\s+/g, ' ').trim();
+      // The summary is the text right under the title.
+      await expect(section.locator('h2 + p'), id!).toBeVisible();
+
+      // The button reads "Show more", and says aloud which section it opens.
+      const button = section.locator('[data-fold-toggle]');
+      await expect(button, id!).toHaveCount(1);
+      await expect(button, id!).toBeVisible();
+      await expect(button.locator('[data-fold-word]'), id!).toHaveText('Show more');
+      await expect(button, id!).toHaveAccessibleName(`Show more of ${title}`);
+      await expect(button, id!).toHaveAttribute('aria-expanded', 'false');
+
+      // The rest of the section is left out until the button is pressed.
+      const parts = section.locator('.fold-part');
+      expect(await parts.count(), id!).toBeGreaterThan(0);
+      for (const part of await parts.all()) await expect(part, id!).toBeHidden();
+    }
+
+    // The thesis keeps its first row of claims, each with its picture and where it is from.
+    const claims = page.locator('#thesis .claim');
+    for (const [i, claim] of (await claims.all()).entries()) {
+      if (isMobile && i > 0) {
+        await expect(claim).toBeHidden();
+        continue;
+      }
+      await expect(claim.locator('h3')).toBeVisible();
+      await expect(claim.locator('.claim-figure img, .claim-figure video').first()).toBeVisible();
+      await expect(claim.locator('figcaption a')).toBeVisible();
+    }
+
+    // Surgery and the heart keeps its first row of results: the picture, its name, its paper.
+    const results = page.locator('#operating-room .result');
+    await expect(results).toHaveCount(4);
+    for (const [i, result] of (await results.all()).entries()) {
+      if (isMobile && i > 0) {
+        await expect(result).toBeHidden();
+        continue;
+      }
+      await expect(result.locator('.result-sheet img')).toBeVisible();
+      await expect(result.locator('.result-name')).toBeVisible();
+      await expect(result.locator('.result-source a')).toBeVisible();
+    }
+
+    // An area keeps its first picture, with the line that says where it is from.
+    for (const area of await page.locator('main section.area').all()) {
+      const id = await area.getAttribute('id');
+      await expect(area.locator('.area-lead img, .area-lead video'), id!).toBeVisible();
+      await expect(area.locator('.area-lead .source, .area-lead .clip-source'), id!).toBeVisible();
+      await expect(area.locator('.area-lead .text, .area-lead .clip-what'), id!).toBeHidden();
+    }
+
+    // Folded, the page is less than half as long as it is with every section open, and it
+    // still fits the width of the screen.
+    const folded = await pageHeight(page);
+    const sideways = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(sideways).toBe(0);
+    await unfold(page);
+    expect(await opened(page)).toEqual(folding);
+    expect(folded).toBeLessThan((await pageHeight(page)) / 2);
+  });
+
+  test('Show more opens its own section in place, and Show less folds it back', async ({
+    page,
+  }) => {
+    await page.goto(at('/research/'));
+    await page.evaluate(() => document.fonts.ready);
+    const section = page.locator('#robotics');
+    const button = section.locator('[data-fold-toggle]');
+    const parts = await section.locator('.fold-part').all();
+
+    // By keyboard, as by mouse.
+    await button.focus();
+    const before = (await button.boundingBox())!;
+    await page.keyboard.press('Enter');
+    await expect(button).toHaveAttribute('aria-expanded', 'true');
+    await expect(button.locator('[data-fold-word]')).toHaveText('Show less');
+    await expect(button).toHaveAccessibleName('Show less of Robot Perception & Embodied AI');
+    for (const part of parts) await expect(part).toBeVisible();
+    await expect(section.locator('.area-lead .text, .area-lead .clip-what')).toBeVisible();
+    expect(await opened(page)).toEqual(['robotics']);
+
+    // The button stays under the reader's hand: it keeps the focus, its place, and its size.
+    await expect(button).toBeFocused();
+    const after = (await button.boundingBox())!;
+    for (const side of ['x', 'y', 'width', 'height'] as const) {
+      expect(Math.abs(after[side] - before[side]), side).toBeLessThan(0.5);
+    }
+
+    await button.click();
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
+    await expect(button).toHaveAccessibleName('Show more of Robot Perception & Embodied AI');
+    for (const part of parts) await expect(part).toBeHidden();
+    expect(await opened(page)).toEqual([]);
+  });
+
+  test('a link to a section opens it: from another page, from the list at the top, and again after it was folded', async ({
+    page,
+  }) => {
+    // From another page, as the home page's film and its research cards link.
+    await page.goto(at('/research/#human'));
+    await expect(page.locator('#human .area-body')).toBeVisible();
+    await expect(page.locator('#human h2')).toBeInViewport();
+    await expect(page.locator('#human').locator('[data-fold-toggle]')).toHaveAccessibleName(
+      /^Show less of /,
+    );
+    expect(await opened(page)).toEqual(['human']);
+
+    // From the list of sections at the top of the page.
+    const toRobotics = page.locator('nav.toc a[href="#robotics"]');
+    await toRobotics.click();
+    await expect(page.locator('#robotics .area-body')).toBeVisible();
+    await expect(page.locator('#robotics h2')).toBeInViewport();
+    expect(await opened(page)).toEqual(['robotics', 'human']);
+
+    // Folded by the reader, then asked for again by the same link.
+    await page.locator('#robotics').locator('[data-fold-toggle]').click();
+    await expect(page.locator('#robotics .area-body')).toBeHidden();
+    await toRobotics.click();
+    await expect(page.locator('#robotics .area-body')).toBeVisible();
+    await expect(page.locator('#robotics h2')).toBeInViewport();
+
+    // Going back returns to the first section, and nothing the reader opened has closed.
+    await page.goBack();
+    await expect(page).toHaveURL(/#human$/);
+    await expect(page.locator('#human h2')).toBeInViewport();
+    expect(await opened(page)).toEqual(['robotics', 'human']);
+  });
+
+  test('every link to a section of the Research page, on any page, opens what it names', async ({
+    page,
+  }) => {
+    const targets = new Set<string>();
+    for (const path of pages) {
+      await page.goto(at(path));
+      for (const href of await page
+        .locator('a[href*="#"]')
+        .evaluateAll((links) => links.map((link) => (link as HTMLAnchorElement).href))) {
+        const url = new URL(href);
+        if (url.pathname === at('/research/') && url.hash.length > 1) targets.add(url.hash);
+      }
+    }
+    // Every folded section is linked to from somewhere, the list at the top of the page at least.
+    for (const id of folding.filter((id) => id !== 'operating-room')) {
+      expect([...targets], 'links to sections').toContain(`#${id}`);
+    }
+    for (const hash of targets) {
+      // A fresh visit each time, so nothing is open from the one before.
+      await page.goto(at('/'));
+      await page.goto(at(`/research/${hash}`));
+      const target = page.locator(hash);
+      await expect(target, hash).toBeVisible();
+      // The section the link points into is open, it alone, and the reader is at its top.
+      const section = await target.evaluate((el) => el.closest('[data-fold]')?.id ?? null);
+      expect(await opened(page), hash).toEqual(section ? [section] : []);
+      if (section) {
+        await expect(target.locator('h2, h3').first(), hash).toBeInViewport();
+        for (const part of await page.locator(`#${section} .fold-part`).all()) {
+          await expect(part, hash).toBeVisible();
+        }
+      }
+    }
+  });
+
+  test('what a reader opened is still open when the page is loaded again or returned to', async ({
+    page,
+  }) => {
+    await page.goto(at('/research/'));
+    await page.locator('#health').locator('[data-fold-toggle]').click();
+    await page.locator('#thesis').locator('[data-fold-toggle]').click();
+    await expect(page.locator('#health .area-body')).toBeVisible();
+
+    await page.reload();
+    await expect(page.locator('#health .area-body')).toBeVisible();
+    await expect(page.locator('#health').locator('[data-fold-toggle]')).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    expect(await opened(page)).toEqual(['thesis', 'health']);
+
+    // Away to a paper's page or another page of the site, and back.
+    await page.goto(at('/people/'));
+    await page.goBack();
+    await expect(page.locator('#health .area-body')).toBeVisible();
+    expect(await opened(page)).toEqual(['thesis', 'health']);
+
+    // A new visit starts folded.
+    await page.goto(at('/people/'));
+    await page.goto(at('/research/'));
+    expect(await opened(page)).toEqual([]);
+  });
+
+  test('on a laptop a folded area is one short row: its words on the left, its picture whole on a sheet on the right', async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, 'a laptop layout');
+    for (const width of [1100, 1280, 1372, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(at('/research/'));
+      await page.evaluate(() => document.fonts.ready);
+      const areas = await page.locator('main section.area').evaluateAll((sections) =>
+        sections.map((section) => {
+          const box = (selector: string) =>
+            section.querySelector(selector)!.getBoundingClientRect();
+          const head = box('.area-head');
+          const column = box('.area-figures');
+          const sheet = box('.area-lead .sheet, .area-lead .clip-frame');
+          const picture = section.querySelector<HTMLElement>('.area-lead img, .area-lead video')!;
+          const shown = picture.getBoundingClientRect();
+          return {
+            id: section.id,
+            height: section.getBoundingClientRect().height,
+            // The words and the picture start on one line, the words on the left.
+            level: Math.abs(head.top - column.top),
+            beside: head.right <= column.left,
+            // The sheet is as wide as its column, and the picture is whole in the middle of it.
+            sheetWidth: Math.abs(sheet.width - column.width),
+            offCenter: Math.abs(shown.left + shown.width / 2 - (sheet.left + sheet.width / 2)),
+            pictureHeight: shown.height,
+            stretched: Math.abs(
+              shown.width / shown.height -
+                Number(getComputedStyle(picture).getPropertyValue('--ar')),
+            ),
+            fit: getComputedStyle(picture).objectFit,
+          };
+        }),
+      );
+      expect(areas.length, `at ${width}`).toBe(6);
+      for (const area of areas) {
+        const where = `${area.id} at ${width}`;
+        expect(area.height, where).toBeLessThan(450);
+        expect(area.level, where).toBeLessThanOrEqual(1);
+        expect(area.beside, where).toBe(true);
+        expect(area.sheetWidth, where).toBeLessThanOrEqual(1);
+        expect(area.offCenter, where).toBeLessThanOrEqual(1);
+        // 12rem at most, and never squeezed out of its own proportions.
+        expect(area.pictureHeight, where).toBeLessThanOrEqual(192.5);
+        expect(area.pictureHeight, where).toBeGreaterThan(100);
+        expect(area.stretched, where).toBeLessThan(0.02);
+      }
+      const sideways = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(sideways, `at ${width}`).toBe(0);
+    }
+  });
+
+  test('printed, the page is whole: nothing is folded and no button is drawn', async ({ page }) => {
+    await page.goto(at('/research/'));
+    await page.emulateMedia({ media: 'print' });
+    for (const part of await page.locator('.fold-part').all()) await expect(part).toBeVisible();
+    for (const button of await page.locator('[data-fold-toggle]').all()) {
+      await expect(button).toBeHidden();
+    }
+  });
+});
+
+test.describe('with JavaScript disabled, the Research page', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('is whole: nothing is folded, and no button is offered that could not work', async ({
+    page,
+  }) => {
+    await page.goto(at('/research/'));
+    const parts = page.locator('.fold-part');
+    expect(await parts.count()).toBeGreaterThan(20);
+    for (const part of await parts.all()) await expect(part).toBeVisible();
+    const buttons = page.locator('[data-fold-toggle]');
+    await expect(buttons).toHaveCount(8);
+    for (const button of await buttons.all()) await expect(button).toBeHidden();
+    // Every claim and every result is there, on a phone too.
+    for (const item of await page.locator('#thesis .claim, #operating-room .result').all()) {
+      await expect(item).toBeVisible();
+    }
+  });
 });

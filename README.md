@@ -212,7 +212,7 @@ src/
   layouts/Base.astro  Page shell: head, fonts, header, footer
   components/         Header, footer, publication row, figures, clips, charts
   pages/              One file per page
-  scripts/            Browser code: clips, the home page's film, the publication filter
+  scripts/            Browser code: clips, the home page's film, folded sections, the publication filter
   styles/global.css   Design tokens and shared styles
 sample-content/       A frozen copy of the content, for building and testing the code
 scripts/              The content gate, and the tests of the gate and of the rules

@@ -3,6 +3,7 @@ import Base from '../layouts/Base.astro';
 import PageHead from '../components/PageHead.astro';
 import PubItem from '../components/PubItem.astro';
 import AreaLead from '../components/AreaLead.astro';
+import FoldButton from '../components/FoldButton.astro';
 import OperatingRoom from '../components/OperatingRoom.astro';
 import PaperFigure from '../components/PaperFigure.astro';
 import Thesis from '../components/Thesis.astro';
@@ -70,24 +71,25 @@ const sections = areas.map((area) => {
   <OperatingRoom />
 
   {sections.map(({ area, visual, picks, releases }) => (
-    <section class="section area" id={area.id} data-topic={area.id}>
+    <section class="section area" id={area.id} data-topic={area.id} data-fold>
       <div class="container">
         <div class="area-grid">
           <header class="area-head">
             <h2 class="h2">{area.data.title}</h2>
             <p class="lead">{area.data.summary}</p>
+            <FoldButton about={area.data.title} />
           </header>
 
           <div class="area-figures">
             <div class="area-lead">
               <AreaLead area={area.id as AreaId} />
             </div>
-            <div class="area-second">
+            <div class="area-second fold-part">
               <PaperFigure name={visual.second} />
             </div>
           </div>
 
-          <div class="area-body">
+          <div class="area-body fold-part">
             <div class="prose">
               {area.data.body.map((paragraph) => (
                 <p>{paragraph}</p>
@@ -112,7 +114,7 @@ const sections = areas.map((area) => {
           </div>
         </div>
 
-        <div class="papers">
+        <div class="papers fold-part">
           <h3 class="h3">Selected papers</h3>
           <ul class="rows">
             {picks.map((pub) => (
@@ -198,6 +200,35 @@ const sections = areas.map((area) => {
   /* A clip gets the same thin line as a figure's sheet, so the two pictures of an area match. */
   .area-figures :global(.clip-frame) {
     border: 1px solid var(--line);
+  }
+
+  /* A folded area is its name, its sentence and its first picture. The picture is shown whole
+     but smaller, about the height of the words beside it, with the line that says where it is
+     from. What to notice in it comes back with the rest of the area. */
+  @media screen and (scripting: enabled) {
+    .area:not([data-open]) .area-figures {
+      --figure-max-h: 12rem;
+    }
+
+    /* A clip is then set as a paper's figure is: whole, in the middle of a white sheet as wide
+       as the column. */
+    .area:not([data-open]) .area-figures :global(.clip-frame) {
+      aspect-ratio: auto;
+      padding: clamp(0.6rem, 1.4vw, 1rem);
+      background: #fff;
+    }
+
+    .area:not([data-open]) .area-figures :global(.clip-frame video) {
+      width: min(100%, calc(var(--figure-max-h) * var(--ar)));
+      height: auto;
+      aspect-ratio: var(--ar);
+      margin-inline: auto;
+    }
+
+    .area:not([data-open]) .area-figures :global(.paper-figure .text),
+    .area:not([data-open]) .area-figures :global(.clip-what) {
+      display: none;
+    }
   }
 
   .threads {

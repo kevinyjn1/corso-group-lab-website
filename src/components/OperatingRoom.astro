@@ -5,6 +5,7 @@
  * results are in src/lib/operating-room.ts.
  */
 import { Image } from 'astro:assets';
+import FoldButton from './FoldButton.astro';
 import { paperOf, paperUrl, shortCite } from '../lib/cite';
 import { getPublications } from '../lib/content';
 import { OPERATING_ROOM } from '../lib/operating-room';
@@ -16,7 +17,7 @@ const operatingRoom = OPERATING_ROOM.map((result) => {
 });
 ---
 
-<section class="section stage" id="operating-room">
+<section class="section stage" id="operating-room" data-fold>
   <div class="container">
     <div class="section-head">
       <div>
@@ -25,6 +26,7 @@ const operatingRoom = OPERATING_ROOM.map((result) => {
           Two decades of work by Prof. Corso and the group, in four results as their papers show
           them.
         </p>
+        <FoldButton about="Surgery and the heart, since 2004" />
       </div>
     </div>
     <ol class="results">
@@ -43,7 +45,7 @@ const operatingRoom = OPERATING_ROOM.map((result) => {
             <span class="result-year">{result.year}</span>
             {result.name}
           </h3>
-          <p class="result-what">{result.what}</p>
+          <p class="result-what fold-part">{result.what}</p>
           <p class="result-source">
             {result.href ? (
               <a href={result.href} rel="noopener">
@@ -133,6 +135,20 @@ const operatingRoom = OPERATING_ROOM.map((result) => {
   @media (max-width: 38rem) {
     .results {
       grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /* Folded (see "Folded sections" in global.css), the section keeps its first row of results:
+     all four on a laptop, two on a tablet, one on a phone. */
+  @media screen and (scripting: enabled) and (max-width: 62rem) {
+    .stage:not([data-open]) .result:nth-child(n + 3) {
+      display: none;
+    }
+  }
+
+  @media screen and (scripting: enabled) and (max-width: 38rem) {
+    .stage:not([data-open]) .result:nth-child(n + 2) {
+      display: none;
     }
   }
 </style>
