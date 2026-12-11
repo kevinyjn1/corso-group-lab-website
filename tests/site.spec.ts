@@ -26,7 +26,7 @@ for (const path of pages) {
     await expect(page).toHaveTitle(/Corso Group/);
 
     // The title is the page's plain name, the one the menu gives it. The home page is not in the
-    // menu: its title is the group's aim.
+    // menu: its title is what the group works on.
     const names = await page.evaluate(() => {
       const plain = (el: Element | null) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
       const title = document.querySelector('h1')!.cloneNode(true) as HTMLElement;
@@ -1209,7 +1209,7 @@ test('VIGIL is introduced on the home page and leads to its own page', async ({ 
   await expect(band).toContainText(
     'Vectors of Intelligent Guidance in Long-Reach Rural Healthcare',
   );
-  // That clip already plays in the wall at the top of the home page, so here the band shows a
+  // That clip already plays in the film at the top of the home page, so here the band shows a
   // photograph of the system at work: described, loaded, and captioned under the picture.
   await expect(band.locator('canvas, [data-clip], video')).toHaveCount(0);
   const photo = band.locator('figure.vigil-photo');
@@ -1231,11 +1231,12 @@ test('VIGIL is introduced on the home page and leads to its own page', async ({ 
     };
   });
   expect(under).toEqual({ below: true, left: 0, width: 0 });
-  // No picture of the wall is shown a second time further down the page.
-  const wall = await page
-    .locator('[data-clip-wall] img')
+  // The film's still is not shown a second time further down the page.
+  const film = await page
+    .locator('[data-home-film] img')
     .evaluateAll((stills) => stills.map((still) => (still as HTMLImageElement).alt));
-  expect(wall).not.toContain(await photo.locator('img').getAttribute('alt'));
+  expect(film).toHaveLength(1);
+  expect(film).not.toContain(await photo.locator('img').getAttribute('alt'));
 
   // Two links, each named for where it goes.
   await expect(band.locator('.vigil-links a')).toHaveText([
@@ -1549,8 +1550,8 @@ test('the home page is a brief introduction: its footage, what the group is for,
   page,
 }) => {
   await page.goto(at('/'));
-  // The page opens with the wall of clips, directly under the menu. The group's aim follows it
-  // as an ordinary heading and paragraph: the wall, the title, then the text.
+  // The page opens with a film of the group's work, directly under the menu. What the group
+  // is for follows it as an ordinary heading and paragraph: the film, the title, then the text.
   const opening = await page.evaluate(() => {
     const first = document.querySelector('main > section')!;
     return {
@@ -1563,17 +1564,20 @@ test('the home page is a brief introduction: its footage, what the group is for,
   });
   expect(opening).toEqual({ section: 'hero', parts: ['figure', 'h1', 'div'], paragraph: 'lead' });
 
-  // The headline is the group's thesis, in the words of the talk's title, with no period after
-  // it and no word of it picked out.
+  // The headline is what the group works on, in Prof. Corso's own words for it ("human AI
+  // teams, both digital and physical"), with no period after it and no word of it picked out.
   const headline = page.locator('h1');
-  await expect(headline).toHaveText('Physically-grounded agentic upskilling');
+  await expect(headline).toHaveText('Human-AI teams, digital and physical');
   expect(await headline.evaluate((h1) => h1.children.length)).toBe(0);
-  // It is defined in a sentence that names the group, and each word is explained.
-  await expect(page.locator('.hero .lead')).toContainText(
-    'guides a person through a physical task',
+  // The paragraph names the group, then its aim on the physical side, physically grounded
+  // agentic upskilling, and defines it. Each word of that aim is explained beside it.
+  const lead = page.locator('.hero .lead');
+  await expect(lead).toHaveText(
+    /^\s*The Corso Group at the University of Michigan puts a person and an AI on one team/,
   );
-  await expect(page.locator('.hero .lead')).toContainText(
-    'Corso Group at the University of Michigan',
+  await expect(lead).toContainText('in the digital world and in the physical one');
+  await expect(lead).toContainText(
+    'physically grounded agentic upskilling: AI that guides a person through a physical task',
   );
   await expect(page.locator('.hero .words div')).toHaveCount(3);
   await expect(page.locator('.hero .words dt')).toHaveText([
@@ -1593,7 +1597,7 @@ test('the home page is a brief introduction: its footage, what the group is for,
       all.map((section) => (section.querySelector('h1, h2')?.textContent ?? '').trim()),
     );
   expect(sections).toEqual([
-    'Physically-grounded agentic upskilling',
+    'Human-AI teams, digital and physical',
     'People',
     'Research areas',
     'VIGIL',
@@ -1629,23 +1633,25 @@ test('the home page is a brief introduction: its footage, what the group is for,
   }
 });
 
-test.describe('the wall of clips that opens the home page', () => {
-  /** What each of the six clips is doing, in the order of the tiles. */
-  const clips = (page: import('@playwright/test').Page) =>
-    page.locator('[data-clip-wall] video').evaluateAll((videos) =>
-      (videos as HTMLVideoElement[]).map((video) => ({
-        file: video.dataset.src ?? '',
+test.describe('the film that opens the home page', () => {
+  /** What the film is doing. */
+  const film = (page: import('@playwright/test').Page) =>
+    page.locator('[data-home-film] video').evaluate((el) => {
+      const video = el as HTMLVideoElement;
+      return {
+        large: video.dataset.src ?? '',
+        small: video.dataset.srcSmall ?? '',
         loaded: video.getAttribute('src') ?? '',
         paused: video.paused,
         time: video.currentTime,
         frames: video.videoWidth > 0,
-      })),
-    );
+      };
+    });
   const canPlayH264 = (page: import('@playwright/test').Page) =>
     page.evaluate(
       () => document.createElement('video').canPlayType('video/mp4; codecs="avc1.640028"') !== '',
     );
-  /** Every request for a clip that the page makes. */
+  /** Every request for a video file that the page makes. */
   const watchClips = (page: import('@playwright/test').Page) => {
     const fetched: string[] = [];
     page.on('request', (request) => {
@@ -1654,137 +1660,119 @@ test.describe('the wall of clips that opens the home page', () => {
     return fetched;
   };
 
-  test('six real clips, three across and two down on a desktop, each over its own still', async ({
+  test('one real film under the menu, as wide as the page, over its own first frame', async ({
     page,
     isMobile,
   }) => {
+    // A screen tall enough for the film at its full width: see the first-screen test below.
+    if (!isMobile) await page.setViewportSize({ width: 1372, height: 900 });
     await page.goto(at('/'));
     await page.evaluate(() => document.fonts.ready);
-    const wall = page.locator('figure[data-clip-wall]');
-    await expect(wall).toHaveCount(1);
-    const tiles = wall.locator('[data-clip-wall-tiles] > .wall-tile');
-    await expect(tiles).toHaveCount(6);
-    await expect(wall.locator('video')).toHaveCount(6);
+    const figure = page.locator('figure[data-home-film]');
+    await expect(figure).toHaveCount(1);
+    // One film, and no other moving picture in the page's opening.
+    await expect(page.locator('.hero video')).toHaveCount(1);
+    await expect(page.locator('.hero canvas, .hero iframe')).toHaveCount(0);
 
-    // The grid: three across and two down on a desktop, two across and three down on a phone.
-    // Every tile is the same size and the shape of the footage, with 4px of the page between.
-    const grid = await wall.evaluate((figure) => {
-      const boxes = [...figure.querySelector('[data-clip-wall-tiles]')!.children].map((tile) =>
-        tile.getBoundingClientRect(),
-      );
-      const distinct = (values: number[]) => [...new Set(values.map((value) => Math.round(value)))];
-      const spread = (values: number[]) => Math.max(...values) - Math.min(...values);
-      const container = figure.parentElement!;
+    const frame = figure.locator('[data-home-film-frame]');
+    const shape = await frame.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      const container = el.closest('.container')!;
       const inner = container.getBoundingClientRect();
       const pad = parseFloat(getComputedStyle(container).paddingLeft);
       return {
-        columns: distinct(boxes.map((box) => box.left)).length,
-        rows: distinct(boxes.map((box) => box.top)).length,
-        // Read left to right, top row first.
-        inOrder: boxes.every(
-          (box, i) => i === 0 || box.top > boxes[i - 1].top + 1 || box.left > boxes[i - 1].left + 1,
-        ),
-        uneven: Math.round(
-          spread(boxes.map((box) => box.width)) + spread(boxes.map((box) => box.height)),
-        ),
-        shape: (boxes[0].width / boxes[0].height).toFixed(2),
-        gapAcross: Math.round(boxes[1].left - boxes[0].right),
-        gapDown: Math.round(boxes.find((box) => box.top > boxes[0].top + 1)!.top - boxes[0].bottom),
-        // The wall runs the full width of the page's one column.
-        left: Math.abs(Math.round(boxes[0].left - (inner.left + pad))),
-        right: Math.abs(Math.round(inner.right - pad - boxes.at(-1)!.right)),
+        // Twice as wide as it is tall.
+        shape: (box.width / box.height).toFixed(2),
+        // It runs the full width of the page's one column.
+        left: Math.abs(Math.round(box.left - (inner.left + pad))),
+        right: Math.abs(Math.round(inner.right - pad - box.right)),
         // It is the first thing under the menu.
         underMenu: Math.round(
-          boxes[0].top - document.querySelector('.site-header')!.getBoundingClientRect().bottom,
+          box.top - document.querySelector('.site-header')!.getBoundingClientRect().bottom,
         ),
       };
     });
-    expect(grid).toMatchObject({
-      columns: isMobile ? 2 : 3,
-      rows: isMobile ? 3 : 2,
-      inOrder: true,
-      uneven: 0,
-      shape: '1.78',
-      gapAcross: 4,
-      gapDown: 4,
-      left: 0,
-      right: 0,
-    });
-    expect(grid.underMenu).toBeGreaterThanOrEqual(0);
-    expect(grid.underMenu).toBeLessThanOrEqual(32);
+    expect(shape).toMatchObject({ shape: '2.00', left: 0, right: 0 });
+    expect(shape.underMenu).toBeGreaterThanOrEqual(0);
+    expect(shape.underMenu).toBeLessThanOrEqual(32);
 
-    // Each tile is a still, described for people who cannot see it, with its clip over it. The
-    // clip is silent, loops, and is not announced a second time.
+    // The frame holds a still, described for people who cannot see it, with the film over it.
+    // The still is the film's first frame and its shape, so none of it is cut off. The film is
+    // silent, loops, and is not announced a second time.
+    expect(await frame.evaluate((el) => [...el.children].map((child) => child.localName))).toEqual([
+      'img',
+      'video',
+    ]);
+    const still = frame.locator('img');
+    await expect(still).toHaveAttribute('alt', /\S.{300,}/);
+    await expect(still).toHaveCSS('object-fit', 'cover');
+    await expect
+      .poll(() => still.evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBeGreaterThan(0);
+    // (A browser rounds the size of a picture chosen for a dense screen, hence "close to".)
+    expect(
+      await still.evaluate((img: HTMLImageElement) => img.naturalWidth / img.naturalHeight),
+    ).toBeCloseTo(2, 1);
+    const video = frame.locator('video');
+    await expect(video).toHaveJSProperty('muted', true);
+    await expect(video).toHaveJSProperty('loop', true);
+    await expect(video).toHaveJSProperty('controls', false);
+    await expect(video).toHaveAttribute('playsinline', '');
+    await expect(video).toHaveAttribute('preload', 'none');
+    await expect(video).toHaveAttribute('aria-hidden', 'true');
+    await expect(video).toHaveAttribute('tabindex', '-1');
+
+    // Both copies of the film are on the site: MP4 files that can start playing before they
+    // have arrived in full, and light enough for a first screen.
+    const copies: [string, number][] = [
+      ['data-src', 5_000_000],
+      ['data-src-small', 2_200_000],
+    ];
     const files = new Set<string>();
-    const stills = new Set<string>();
-    for (const tile of await tiles.all()) {
-      expect(await tile.evaluate((el) => [...el.children].map((child) => child.localName))).toEqual(
-        ['img', 'video'],
-      );
-      const still = tile.locator('img');
-      await expect(still).toHaveAttribute('alt', /\S.{80,}/);
-      await expect(still).toHaveCSS('object-fit', 'cover');
-      await expect
-        .poll(() => still.evaluate((img: HTMLImageElement) => img.naturalWidth))
-        .toBeGreaterThan(0);
-      stills.add(await still.evaluate((img: HTMLImageElement) => img.currentSrc));
-      const video = tile.locator('video');
-      await expect(video).toHaveJSProperty('muted', true);
-      await expect(video).toHaveJSProperty('loop', true);
-      await expect(video).toHaveJSProperty('controls', false);
-      await expect(video).toHaveAttribute('playsinline', '');
-      await expect(video).toHaveAttribute('preload', 'none');
-      await expect(video).toHaveAttribute('aria-hidden', 'true');
-      await expect(video).toHaveAttribute('tabindex', '-1');
-      await expect(video).toHaveAttribute('data-src', /\.mp4$/);
-      files.add((await video.getAttribute('data-src'))!);
-    }
-    // Six different clips over six different stills.
-    expect(files.size).toBe(6);
-    expect(stills.size).toBe(6);
-
-    // The clips themselves are on the site: MP4 files, and light enough to play six at once.
-    let weight = 0;
-    for (const file of files) {
+    for (const [name, limit] of copies) {
+      await expect(video).toHaveAttribute(name, /\.mp4$/);
+      const file = (await video.getAttribute(name))!;
+      files.add(file);
       const response = await page.request.get(new URL(file, page.url()).href);
       expect(response.status(), file).toBe(200);
       const bytes = await response.body();
       expect(bytes.subarray(4, 8).toString('latin1'), file).toBe('ftyp');
-      expect(bytes.byteLength, file).toBeLessThan(600_000);
-      weight += bytes.byteLength;
+      expect(bytes.indexOf('moov'), `${file}: the index comes before the pictures`).toBeLessThan(
+        bytes.indexOf('mdat'),
+      );
+      expect(bytes.byteLength, file).toBeLessThan(limit);
     }
-    expect(weight).toBeLessThan(2_000_000);
+    expect(files.size).toBe(2);
 
-    // Two of the clips have a white ground. Each stands on the white page inside a 1px line.
-    const lined = await tiles.evaluateAll((all) =>
-      all.map((tile) => {
-        const line = getComputedStyle(tile, '::after');
-        return line.content === 'none' ? '' : `${line.borderTopWidth} ${line.borderTopStyle}`;
-      }),
-    );
-    expect(lined).toEqual(['', '', '1px solid', '1px solid', '', '']);
+    // Some of the footage has a white ground. The film stands on the white page inside a 1px
+    // line.
+    const line = await frame.evaluate((el) => {
+      const style = getComputedStyle(el, '::after');
+      return `${style.borderTopWidth} ${style.borderTopStyle}`;
+    });
+    expect(line).toBe('1px solid');
   });
 
-  test('nothing is written over the wall, and one caption under it names each clip with a link', async ({
+  test('nothing is written over the film, and one caption under it names its parts with links', async ({
     page,
   }) => {
     await page.goto(at('/'));
     await page.evaluate(() => document.fonts.ready);
-    const wall = page.locator('figure[data-clip-wall]');
-    const over = await wall.evaluate((figure) => {
-      const tiles = figure.querySelector('[data-clip-wall-tiles]')!;
-      const area = tiles.getBoundingClientRect();
-      const name = (el: Element) =>
-        `<${el.localName}.${el.getAttribute('class') ?? ''}> ${(el.textContent ?? '').trim().slice(0, 30)}`;
-      // Anything on the page with words of its own, or a control, that lies over the tiles.
+    const figure = page.locator('figure[data-home-film]');
+    const over = await figure.evaluate((el) => {
+      const frame = el.querySelector('[data-home-film-frame]')!;
+      const area = frame.getBoundingClientRect();
+      const name = (node: Element) =>
+        `<${node.localName}.${node.getAttribute('class') ?? ''}> ${(node.textContent ?? '').trim().slice(0, 30)}`;
+      // Anything on the page with words of its own, or a control, that lies over the film.
       const written = [...document.querySelectorAll('body *')]
         .filter(
-          (el) =>
-            el.matches('button, a, input, select, svg') ||
-            [...el.childNodes].some((node) => node.nodeType === 3 && node.textContent!.trim()),
+          (node) =>
+            node.matches('button, a, input, select, svg') ||
+            [...node.childNodes].some((child) => child.nodeType === 3 && child.textContent!.trim()),
         )
-        .filter((el) => {
-          const box = el.getBoundingClientRect();
+        .filter((node) => {
+          const box = node.getBoundingClientRect();
           return (
             box.width > 0 &&
             box.height > 0 &&
@@ -1795,32 +1783,32 @@ test.describe('the wall of clips that opens the home page', () => {
           );
         })
         .map(name);
-      // What a visitor's pointer meets on each tile: at its middle and near each corner, the
-      // tile's own clip or still, and nothing laid over it.
+      // What a visitor's pointer meets on the film: at its middle and near each corner, the
+      // film or its still, and nothing laid over it.
       const covered: string[] = [];
-      for (const tile of tiles.children) {
-        const box = tile.getBoundingClientRect();
-        for (const [x, y] of [
-          [0.5, 0.5],
-          [0.08, 0.12],
-          [0.92, 0.12],
-          [0.08, 0.88],
-          [0.92, 0.88],
-        ]) {
-          const top = document.elementFromPoint(box.left + box.width * x, box.top + box.height * y);
-          if (!top || top.parentElement !== tile || !top.matches('img, video')) {
-            covered.push(top ? name(top) : 'off screen');
-          }
+      for (const [x, y] of [
+        [0.5, 0.5],
+        [0.04, 0.08],
+        [0.96, 0.08],
+        [0.04, 0.92],
+        [0.96, 0.92],
+      ]) {
+        const top = document.elementFromPoint(
+          area.left + area.width * x,
+          area.top + area.height * y,
+        );
+        if (!top || top.parentElement !== frame || !top.matches('img, video')) {
+          covered.push(top ? name(top) : 'off screen');
         }
       }
       return {
-        words: (tiles as HTMLElement).innerText.trim(),
-        text: (tiles.textContent ?? '').trim(),
+        words: (frame as HTMLElement).innerText.trim(),
+        text: (frame.textContent ?? '').trim(),
         written,
         covered,
         // Nothing drawn by the style sheet either: no words, no veil of color, no gradient.
-        drawn: [...tiles.children]
-          .flatMap((tile) => ['::before', '::after'].map((part) => getComputedStyle(tile, part)))
+        drawn: ['::before', '::after']
+          .map((part) => getComputedStyle(frame, part))
           .filter(
             (style) =>
               (style.content !== 'none' && style.content !== '""') ||
@@ -1831,28 +1819,28 @@ test.describe('the wall of clips that opens the home page', () => {
     });
     expect(over).toEqual({ words: '', text: '', written: [], covered: [], drawn: 0 });
 
-    // The caption is under the wall, in the ordinary small type of a caption.
-    const caption = wall.locator('figcaption');
+    // The caption is under the film, in the ordinary small type of a caption.
+    const caption = figure.locator('figcaption');
     await expect(caption).toHaveCount(1);
-    await expect(caption.locator('p')).toHaveText(/^\s*From top left: .+, and .+\.\s*$/);
+    await expect(caption.locator('p')).toHaveText(/^\s*\S[^,]+, [^,]+, and .+\.\s*$/);
     await expect(caption.locator('p')).toHaveCSS('font-size', '14.4px');
-    const under = await wall.evaluate((figure) => {
-      const tiles = figure.querySelector('[data-clip-wall-tiles]')!.getBoundingClientRect();
-      const words = figure.querySelector('figcaption')!.getBoundingClientRect();
+    const under = await figure.evaluate((el) => {
+      const frame = el.querySelector('[data-home-film-frame]')!.getBoundingClientRect();
+      const words = el.querySelector('figcaption')!.getBoundingClientRect();
       return {
-        gap: Math.round(words.top - tiles.bottom),
-        left: Math.round(words.left - tiles.left),
-        right: Math.round(tiles.right - words.right),
+        gap: Math.round(words.top - frame.bottom),
+        left: Math.round(words.left - frame.left),
+        right: Math.round(frame.right - words.right),
       };
     });
     expect(under.gap).toBeGreaterThan(0);
     expect(under.gap).toBeLessThanOrEqual(16);
     expect(under).toMatchObject({ left: 0, right: 0 });
 
-    // It names the six clips in the order of the tiles, and each name is a link to the place
-    // on the site that shows that clip in full.
+    // It names the film's three parts in the order they play, and each name is a link to the
+    // place on the site that shows that footage in full.
     const names = caption.locator('p a');
-    await expect(names).toHaveCount(6);
+    await expect(names).toHaveCount(3);
     const links = await names.evaluateAll((all) =>
       (all as HTMLAnchorElement[]).map((link) => ({
         name: link.textContent ?? '',
@@ -1860,7 +1848,9 @@ test.describe('the wall of clips that opens the home page', () => {
         underlined: getComputedStyle(link).textDecorationLine,
       })),
     );
-    expect(new Set(links.map(({ name }) => name)).size).toBe(6);
+    expect(new Set(links.map(({ name }) => name)).size).toBe(3);
+    expect(links[0].name).toContain('MILLY');
+    expect(links[1].name).toContain('VIGIL');
     for (const { name, href, underlined } of links) {
       expect(name, name).toMatch(/^\S.{12,}\S$/);
       expect(underlined, name).toBe('underline');
@@ -1868,9 +1858,9 @@ test.describe('the wall of clips that opens the home page', () => {
         new RegExp(`^${at('/')}(vigil|research)/#[a-z-]+$`),
       );
     }
-    // A clip of results says which paper it is from.
+    // Footage of results says which paper it is from.
     await expect(caption.locator('p')).toContainText(/\([A-Z][^()]+, [A-Za-z]+ (19|20)\d\d\)/);
-    // Each link arrives at a part of its page that is there.
+    // Each link arrives at a part of its page that is there, and that shows footage.
     for (const href of new Set(links.map(({ href }) => href))) {
       await page.goto(href);
       await expect(page.locator(new URL(href).hash), href).toHaveCount(1);
@@ -1878,74 +1868,70 @@ test.describe('the wall of clips that opens the home page', () => {
     }
   });
 
-  test('on a desktop all six play, and one Pause button holds them all still', async ({
-    page,
-    isMobile,
-  }) => {
-    test.skip(isMobile, 'On a phone the wall is six stills: see the next test.');
+  test('the film plays, and one Pause button holds it still', async ({ page, isMobile }) => {
     await page.goto(at('/'));
     test.skip(!(await canPlayH264(page)), 'This browser build cannot decode H.264.');
-    const wall = page.locator('figure[data-clip-wall]');
-    const button = wall.getByRole('button');
+    const figure = page.locator('figure[data-home-film]');
+    const button = figure.getByRole('button');
     await expect(button).toHaveCount(1);
 
-    // All six play at once, each from its own file, and each has frames to show over its still.
+    // It plays, with frames to show over its still. A wide screen fetches the full-size film,
+    // a narrow one the smaller copy.
     await expect
-      .poll(async () => (await clips(page)).filter((clip) => !clip.paused && clip.frames).length)
-      .toBe(6);
-    for (const clip of await clips(page)) expect(clip.loaded).toBe(clip.file);
-    await expect(wall.locator('video[data-ready]')).toHaveCount(6);
-    for (const video of await wall.locator('video').all()) await expect(video).toBeVisible();
-    const before = await clips(page);
-    await expect
-      .poll(async () => (await clips(page)).every((clip, i) => clip.time !== before[i].time))
+      .poll(async () => {
+        const now = await film(page);
+        return !now.paused && now.frames;
+      })
       .toBe(true);
+    const playing = await film(page);
+    expect(playing.loaded).toBe(isMobile ? playing.small : playing.large);
+    await expect(figure.locator('video[data-ready]')).toHaveCount(1);
+    await expect(figure.locator('video')).toBeVisible();
+    await expect.poll(async () => (await film(page)).time !== playing.time).toBe(true);
 
     // The button is a plain one at the end of the caption's line, and says what pressing it does.
     await expect(button).toBeVisible();
     await expect(button).toHaveText('Pause');
-    await expect(button).toHaveAccessibleName('Pause the clips');
+    await expect(button).toHaveAccessibleName('Pause the film');
     await expect(button).toHaveCSS('border-radius', '4px');
     await expect(button).toHaveCSS('border', `1px solid ${colors.blue}`);
     await expect(button).toHaveCSS('background-color', colors.white);
     expect(await button.evaluate((el) => el.closest('figcaption') !== null)).toBe(true);
     const place = JSON.stringify(await button.boundingBox());
-    const words = JSON.stringify(await wall.locator('figcaption p').boundingBox());
+    const words = JSON.stringify(await figure.locator('figcaption p').boundingBox());
 
     await button.click();
-    await expect.poll(async () => (await clips(page)).filter((clip) => clip.paused).length).toBe(6);
+    await expect.poll(async () => (await film(page)).paused).toBe(true);
     // Only its label changes: it is not a switch that is "pressed", and nothing moves.
     await expect(button).toHaveText('Play');
-    await expect(button).toHaveAccessibleName('Play the clips');
+    await expect(button).toHaveAccessibleName('Play the film');
     await expect(button).not.toHaveAttribute('aria-pressed');
     expect(JSON.stringify(await button.boundingBox())).toBe(place);
-    expect(JSON.stringify(await wall.locator('figcaption p').boundingBox())).toBe(words);
-    // Held means held: no picture moves on, and scrolling away and back starts none of them.
-    const held = (await clips(page)).map((clip) => clip.time);
+    expect(JSON.stringify(await figure.locator('figcaption p').boundingBox())).toBe(words);
+    // Held means held: the picture does not move on, and scrolling away and back does not
+    // start it.
+    const held = (await film(page)).time;
     await page.locator('footer').scrollIntoViewIfNeeded();
-    await wall.scrollIntoViewIfNeeded();
+    await figure.scrollIntoViewIfNeeded();
     await page.waitForTimeout(400);
-    expect((await clips(page)).map((clip) => (clip.paused ? clip.time : 'playing'))).toEqual(held);
+    const after = await film(page);
+    expect(after.paused ? after.time : 'playing').toBe(held);
     await expect(button).toHaveText('Play');
 
-    // Pressed again, all six play.
+    // Pressed again, it plays.
     await button.click();
     await expect(button).toHaveText('Pause');
-    await expect(button).toHaveAccessibleName('Pause the clips');
-    await expect
-      .poll(async () => (await clips(page)).filter((clip) => !clip.paused).length)
-      .toBe(6);
-    // Off screen they stop, so the page never decodes video that nobody is looking at, and
-    // they start again when the wall is back in view.
+    await expect(button).toHaveAccessibleName('Pause the film');
+    await expect.poll(async () => (await film(page)).paused).toBe(false);
+    // Off screen it stops, so the page never decodes video that nobody is looking at, and it
+    // starts again when it is back in view.
     await page.locator('footer').scrollIntoViewIfNeeded();
-    await expect.poll(async () => (await clips(page)).filter((clip) => clip.paused).length).toBe(6);
-    await wall.scrollIntoViewIfNeeded();
-    await expect
-      .poll(async () => (await clips(page)).filter((clip) => !clip.paused).length)
-      .toBe(6);
+    await expect.poll(async () => (await film(page)).paused).toBe(true);
+    await figure.scrollIntoViewIfNeeded();
+    await expect.poll(async () => (await film(page)).paused).toBe(false);
   });
 
-  test('on a phone the wall is its six stills: no clip is fetched, and there is nothing to pause', async ({
+  test('on a phone the film is as wide as the page and plays its smaller copy', async ({
     page,
     isMobile,
   }) => {
@@ -1953,92 +1939,87 @@ test.describe('the wall of clips that opens the home page', () => {
     if (!isMobile) await page.setViewportSize({ width: 390, height: 844 });
     const fetched = watchClips(page);
     await page.goto(at('/'));
-    const wall = page.locator('figure[data-clip-wall]');
-    const stills = wall.locator('img');
-    await expect(stills).toHaveCount(6);
-    for (const still of await stills.all()) {
-      await expect(still).toBeVisible();
-      await expect
-        .poll(() => still.evaluate((img: HTMLImageElement) => img.naturalWidth))
-        .toBeGreaterThan(0);
-    }
-    const columns = await wall
-      .locator('.wall-tile')
-      .evaluateAll(
-        (tiles) => new Set(tiles.map((tile) => Math.round(tile.getBoundingClientRect().left))).size,
-      );
-    expect(columns).toBe(2);
-    for (const video of await wall.locator('video').all()) await expect(video).toBeHidden();
-    await expect(wall.locator('[data-clip-wall-toggle]')).toBeHidden();
-    // The caption still names each of the six.
-    await expect(wall.locator('figcaption a')).toHaveCount(6);
+    const figure = page.locator('figure[data-home-film]');
+    const still = figure.locator('img');
+    await expect(still).toBeVisible();
+    await expect
+      .poll(() => still.evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBeGreaterThan(0);
+    const fit = await figure.evaluate((el) => {
+      const frame = el.querySelector('[data-home-film-frame]')!.getBoundingClientRect();
+      const container = el.closest('.container')!;
+      const inner = container.getBoundingClientRect();
+      const pad = parseFloat(getComputedStyle(container).paddingLeft);
+      return {
+        shape: (frame.width / frame.height).toFixed(2),
+        short: Math.abs(Math.round(inner.width - 2 * pad - frame.width)),
+        // The caption and its button stay inside the page.
+        spill: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      };
+    });
+    expect(fit).toEqual({ shape: '2.00', short: 0, spill: 0 });
+    // There is a film to pause here too, and the caption still names its three parts.
+    await expect(figure.getByRole('button')).toBeVisible();
+    await expect(figure.locator('figcaption a')).toHaveCount(3);
 
-    // Scrolled through from top to bottom and back, the page asks for no clip of the wall.
+    test.skip(!(await canPlayH264(page)), 'This browser build cannot decode H.264.');
+    const state = await film(page);
+    await expect.poll(async () => (await film(page)).loaded).toBe(state.small);
+    // Scrolled through from top to bottom and back, the page never asks for the full-size film.
     await page.locator('footer').scrollIntoViewIfNeeded();
-    await wall.scrollIntoViewIfNeeded();
+    await figure.scrollIntoViewIfNeeded();
     await page.waitForTimeout(500);
-    const states = await clips(page);
-    expect(states.every((clip) => clip.paused && clip.loaded === '')).toBe(true);
-    const wallFiles = states.map((clip) => new URL(clip.file, page.url()).href);
-    expect(fetched.filter((url) => wallFiles.includes(url))).toEqual([]);
+    expect((await film(page)).loaded).toBe(state.small);
+    expect(fetched).not.toContain(new URL(state.large, page.url()).href);
   });
 
-  test('the wall stays still for visitors who ask for reduced motion, until they ask it to play', async ({
+  test('the film stays still for visitors who ask for reduced motion, until they ask it to play', async ({
     page,
-    isMobile,
   }) => {
     const fetched = watchClips(page);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(at('/'));
-    const wall = page.locator('figure[data-clip-wall]');
-    // The six stills are shown, and they are all that is fetched.
-    for (const still of await wall.locator('img').all()) {
-      await expect(still).toBeVisible();
-      await expect
-        .poll(() => still.evaluate((img: HTMLImageElement) => img.naturalWidth))
-        .toBeGreaterThan(0);
-    }
+    const figure = page.locator('figure[data-home-film]');
+    // The still is shown, and it is all that is fetched.
+    const still = figure.locator('img');
+    await expect(still).toBeVisible();
+    await expect
+      .poll(() => still.evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBeGreaterThan(0);
     await page.waitForTimeout(600);
-    const still = await clips(page);
-    expect(still.map((clip) => clip.paused)).toEqual(Array(6).fill(true));
-    expect(still.map((clip) => clip.loaded)).toEqual(Array(6).fill(''));
-    expect(still.map((clip) => clip.time)).toEqual(Array(6).fill(0));
+    expect(await film(page)).toMatchObject({ paused: true, loaded: '', time: 0 });
     expect(fetched).toEqual([]);
     // Scrolling away and back starts nothing.
     await page.locator('footer').scrollIntoViewIfNeeded();
-    await wall.scrollIntoViewIfNeeded();
+    await figure.scrollIntoViewIfNeeded();
     await page.waitForTimeout(400);
-    expect((await clips(page)).map((clip) => clip.paused)).toEqual(Array(6).fill(true));
+    expect((await film(page)).paused).toBe(true);
     expect(fetched).toEqual([]);
 
-    const button = wall.locator('[data-clip-wall-toggle]');
-    if (isMobile) {
-      await expect(button).toBeHidden();
-      return;
-    }
     // Playing is the visitor's choice: the button offers it, and gives it back.
+    const button = figure.locator('[data-home-film-toggle]');
     await expect(button).toBeVisible();
     await expect(button).toHaveText('Play');
-    await expect(button).toHaveAccessibleName('Play the clips');
+    await expect(button).toHaveAccessibleName('Play the film');
     test.skip(!(await canPlayH264(page)), 'This browser build cannot decode H.264.');
     await button.click();
     await expect(button).toHaveText('Pause');
-    await expect
-      .poll(async () => (await clips(page)).filter((clip) => !clip.paused).length)
-      .toBe(6);
+    await expect.poll(async () => (await film(page)).paused).toBe(false);
     await button.click();
     await expect(button).toHaveText('Play');
-    await expect.poll(async () => (await clips(page)).filter((clip) => clip.paused).length).toBe(6);
+    await expect.poll(async () => (await film(page)).paused).toBe(true);
   });
 
-  test('on a laptop the first screen shows the menu, the whole wall, the title, and the start of the aim', async ({
+  test('on a laptop the first screen shows the menu, the whole film, and the title', async ({
     page,
     isMobile,
   }) => {
     test.skip(isMobile, 'This test sets its own screen sizes.');
     for (const [width, height] of [
       [1372, 900],
+      [1440, 780],
       [1280, 720],
+      [1366, 650],
       [1440, 900],
       [1920, 1080],
     ]) {
@@ -2049,13 +2030,18 @@ test.describe('the wall of clips that opens the home page', () => {
       const screen = await page.evaluate(() => {
         const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
         const title = document.querySelector('h1')!;
-        const lead = document.querySelector('.hero .lead')!;
+        const container = document.querySelector('.hero .container')!;
+        const pad = parseFloat(getComputedStyle(container).paddingLeft);
+        const frame = box('[data-home-film-frame]');
         return {
           menu: { top: box('.site-header').top, bottom: box('.site-header').bottom },
-          wall: { top: box('[data-clip-wall]').top, bottom: box('[data-clip-wall]').bottom },
-          tiles: {
-            top: box('[data-clip-wall-tiles]').top,
-            bottom: box('[data-clip-wall-tiles]').bottom,
+          film: { top: box('[data-home-film]').top, bottom: box('[data-home-film]').bottom },
+          frame: {
+            bottom: frame.bottom,
+            shape: (frame.width / frame.height).toFixed(2),
+            // How far the film stops short of the column's edge, on each side.
+            left: Math.round(frame.left - (container.getBoundingClientRect().left + pad)),
+            right: Math.round(container.getBoundingClientRect().right - pad - frame.right),
           },
           title: {
             top: box('h1').top,
@@ -2064,32 +2050,41 @@ test.describe('the wall of clips that opens the home page', () => {
             lines: Math.round(title.clientHeight / parseFloat(getComputedStyle(title).lineHeight)),
             spill: title.scrollWidth - title.clientWidth,
           },
-          lead: {
-            top: box('.hero .lead').top,
-            line: parseFloat(getComputedStyle(lead).lineHeight),
-          },
-          toggle: box('[data-clip-wall-toggle]').bottom,
+          lead: { top: box('.hero .lead').top },
+          // The caption is one line when the film is as wide as the column.
+          captionLines: Math.round(
+            box('.film-caption p').height /
+              parseFloat(getComputedStyle(document.querySelector('.film-caption p')!).lineHeight),
+          ),
+          toggle: box('[data-home-film-toggle]').bottom,
         };
       });
       const where = `at ${width}x${height}`;
-      // In order down the page: the menu, the wall with its caption, the title, the paragraph.
+      // In order down the page: the menu, the film with its caption, the title, the paragraph.
       expect(screen.menu.top, where).toBe(0);
-      expect(screen.wall.top, where).toBeGreaterThanOrEqual(screen.menu.bottom);
-      expect(screen.title.top, where).toBeGreaterThanOrEqual(screen.wall.bottom);
+      expect(screen.film.top, where).toBeGreaterThanOrEqual(screen.menu.bottom);
+      expect(screen.title.top, where).toBeGreaterThanOrEqual(screen.film.bottom);
       expect(screen.lead.top, where).toBeGreaterThanOrEqual(screen.title.bottom);
-      // All of the wall, its caption and its button are on the first screen.
-      expect(screen.tiles.bottom, `the tiles ${where}`).toBeLessThanOrEqual(height);
-      expect(screen.wall.bottom, `the caption ${where}`).toBeLessThanOrEqual(height);
+      // All of the film, its caption and its button are on the first screen.
+      expect(screen.frame.bottom, `the film ${where}`).toBeLessThanOrEqual(height);
+      expect(screen.film.bottom, `the caption ${where}`).toBeLessThanOrEqual(height);
       expect(screen.toggle, `the Pause button ${where}`).toBeLessThanOrEqual(height);
+      // The film keeps its shape. On a screen 780px tall or more it is as wide as the column,
+      // with its caption on one line. On a shorter one it is narrower, and centered, so that
+      // the title still fits under it.
+      expect(screen.frame.shape, where).toBe('2.00');
+      expect(Math.abs(screen.frame.left - screen.frame.right), where).toBeLessThanOrEqual(1);
+      if (height >= 780) {
+        expect(screen.frame.left, where).toBe(0);
+        expect(screen.captionLines, where).toBe(1);
+      } else {
+        expect(screen.frame.left, where).toBeGreaterThan(0);
+      }
       // The title is one calm line: 40px, not a poster.
       expect(screen.title.bottom, `the title ${where}`).toBeLessThanOrEqual(height);
       expect(screen.title.size, where).toBeLessThanOrEqual(44);
       expect(screen.title.lines, where).toBe(1);
       expect(screen.title.spill, where).toBeLessThanOrEqual(1);
-      // At least the first line of the paragraph under it can be read without scrolling.
-      expect(screen.lead.top + screen.lead.line, `the paragraph ${where}`).toBeLessThanOrEqual(
-        height,
-      );
     }
 
     // Nothing on any page is set at poster size: on a wide screen, no text is larger than 44px.
@@ -2660,8 +2655,8 @@ test('on a laptop, blocks that sit side by side on the other pages end together'
         // Who it is for: two columns of text, then three cells of one height.
         who: spread(all('.who-text > p').map((r) => r.bottom)),
         benefits: spread(all('.benefits > li').map((r) => r.bottom)),
-        // The interface: the rules of the three reasons end with the text beside them.
-        room: spread([box('.room-grid .credit').bottom, box('.reasons').bottom]),
+        // The interface: the account, then three cells of one height.
+        room: spread(all('.reasons > li').map((r) => r.bottom)),
         scope: spread(all('.scope > div:not(.scope-now)').map((r) => r.bottom)),
         record: spread([box('.record > .video').bottom, box('.record-list').bottom]),
         team: spread([

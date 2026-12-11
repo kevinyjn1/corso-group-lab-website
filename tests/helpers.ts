@@ -15,10 +15,10 @@ export const pages = [
 
 /**
  * The plain name of each page, which is its title: what the menu calls it. The home page is not
- * in the menu, and its title is the group's aim, in the words of Prof. Corso's 2026 talk.
+ * in the menu, and its title is what the group works on, in Prof. Corso's words for it.
  */
 export const pageNames: Record<string, string> = {
-  '/': 'Physically-grounded agentic upskilling',
+  '/': 'Human-AI teams, digital and physical',
   '/research/': 'Research',
   '/vigil/': 'VIGIL',
   '/publications/': 'Publications',

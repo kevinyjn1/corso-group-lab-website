@@ -1,7 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
-import ClipWall from '../components/ClipWall.astro';
+import HomeFilm from '../components/HomeFilm.astro';
 import PubItem from '../components/PubItem.astro';
 import VigilBand from '../components/VigilBand.astro';
 import { AREA_VISUALS, type AreaId } from '../lib/area-visuals';
@@ -12,9 +12,9 @@ import { href, pi, site } from '../lib/site';
 import { thesis } from '../lib/thesis';
 
 /*
- * The home page is a brief introduction to the group: its footage, what it is for, who is in
- * it, what it works on, its project in the field, and its newest papers. The argument behind
- * the heading, with its results, is on the Research page.
+ * The home page is a brief introduction to the group: a film of its work, what it is for, who
+ * is in it, what it works on, its project in the field, and its newest papers. The argument
+ * for physically grounded upskilling, with its results, is on the Research page.
  */
 
 const publications = await getPublications();
@@ -89,14 +89,19 @@ const placements = [
 <Base>
   <section class="hero">
     <div class="container">
-      <ClipWall />
-      {/* The heading is the title of Prof. Corso's 2026 talk, word for word. See lib/thesis.ts. */}
-      <h1 class="display">Physically-grounded agentic upskilling</h1>
+      <HomeFilm />
+      {/*
+        The heading is how Prof. Corso names his life's work in his keynote at the University at
+        Buffalo (November 2026): "human AI teams, both digital and physical". The same talk puts
+        physically grounded agentic upskilling "on the physical side". See lib/thesis.ts.
+      */}
+      <h1 class="display">Human-AI teams, digital and physical</h1>
       <div class="hero-body">
         <div class="hero-text">
           <p class="lead">
-            {thesis.definition} That is the aim of the {site.name} at the {site.university}: put the
-            person and the AI on one team, and ground the AI in reality.
+            The {site.name} at the {site.university} puts a person and an AI on one team, in the
+            digital world and in the physical one. On the physical side its aim is physically
+            grounded agentic upskilling: {thesis.definition}
           </p>
           <div class="cta">
             <a class="btn btn--primary" href={href('/research/#thesis')}>
@@ -239,9 +244,8 @@ const placements = [
 <style>
   /* --- Opening -------------------------------------------------------------- */
 
-  /* The wall of clips sits directly under the menu. The group's aim follows it. */
-  /* Kept close under the menu, so the wall, the aim and the two buttons share the first screen
-     of a laptop. */
+  /* The film sits directly under the menu. What the group works on follows it. */
+  /* Kept close under the menu, so the film and the title share the first screen of a laptop. */
   .hero {
     padding-block: 1rem clamp(2.5rem, 5vw, 4rem);
   }

@@ -1,0 +1,173 @@
+---
+/**
+ * The film that opens the home page: one piece of the group's real footage, as wide as the
+ * page's column, playing without sound and looping. Nothing is written over it. One caption
+ * under it names its three parts in the order they play, each a link to the page that shows
+ * that footage in full, and one button holds it still.
+ *
+ * The film is cut from the clips in src/assets/clips by scripts/film/cut.mjs, in three
+ * chapters: a person and an AI working as a team, VIGIL at work, and other research. Its first
+ * frame is the still that is shown until it plays, and instead of it for visitors who ask for
+ * reduced motion or to save data. See src/scripts/home-film.ts.
+ */
+import { Image } from 'astro:assets';
+import { paperOf, shortCite } from '../lib/cite';
+import { getPublications } from '../lib/content';
+import { href } from '../lib/site';
+import { vigil } from '../lib/vigil';
+import film from '../assets/film/home-film.mp4';
+import filmSmall from '../assets/film/home-film-small.mp4';
+import still from '../assets/film/home-film.jpg';
+
+const publications = await getPublications();
+
+/** What the film shows from start to end, for people who cannot see it. */
+const alt =
+  "A film of the group's work, without sound. A person at a lab bench starts making coffee while a monitor shows the camera's view and the recipe, and a caption appears: Mistake! Step 4 (weigh beans) detected. Expecting step 2 (assemble cone). A clinician asks aloud, \"Hi VIGIL, what's in this view?\", and the answer is written out: an apical four-chamber view with suboptimal visibility. Lines of light projected onto a bed show a patient where to lie. A 3D model of a patient's legs follows the ultrasound probe as it moves. An ultrasound of the heart is framed in green, yellow or red as the view gets better or worse. Last, four first-person videos of hands at work play side by side, each marked where a model detects a mistake.";
+
+/** The film's three chapters, in order, as the caption names them. */
+const chapters = [
+  { name: 'MILLY catching a skipped step', href: href('/research/#thesis') },
+  {
+    name: 'VIGIL guiding ultrasound exams',
+    href: href(`${vigil.path}#how`),
+  },
+  {
+    name: 'a model detecting mistakes in first-person video',
+    paper: shortCite(paperOf(publications, 'li2026mistake', 'Home, film')),
+    href: href('/research/#human'),
+  },
+];
+---
+
+<figure class="film" data-home-film>
+  <div class="film-frame" data-home-film-frame>
+    <Image
+      src={still}
+      alt={alt}
+      widths={[640, 856, 1280]}
+      sizes="(min-width: 75rem) 71.25rem, 94vw"
+      quality={82}
+      loading="eager"
+      fetchpriority="high"
+    />
+    {/* The still under it carries the description, so the film itself is not announced. */}
+    <video
+      muted
+      loop
+      playsinline
+      preload="none"
+      data-src={film}
+      data-src-small={filmSmall}
+      width={still.width}
+      height={still.height}
+      aria-hidden="true"
+      tabindex="-1"
+    />
+  </div>
+  <figcaption class="film-caption">
+    <p>
+      {chapters.map((chapter, i) => [
+        i === chapters.length - 1 ? 'and ' : '',
+        <a href={chapter.href}>{chapter.name}</a>,
+        `${chapter.paper ? ` (${chapter.paper})` : ''}${i < chapters.length - 1 ? ', ' : '.'}`,
+      ])}
+    </p>
+    {/* Shown by the script: without it nothing plays, so there is nothing to pause. */}
+    <button type="button" class="film-toggle" data-home-film-toggle hidden>
+      Pause
+    </button>
+  </figcaption>
+</figure>
+
+<script>
+  import { mountHomeFilm } from '../scripts/home-film';
+
+  mountHomeFilm();
+</script>
+
+<style>
+  /* As wide as the page's column. On a short screen it is narrower, and centered, so that the
+     whole film, its caption and the page's title are on the first screen. --below is the room
+     those take with the menu: the caption is one line under a wide film and two under a
+     narrow one. */
+  .film {
+    --below: 13rem;
+    width: min(100%, max(24rem, calc((100svh - var(--below)) * 2)));
+    margin: 0 auto;
+  }
+
+  @media (max-height: 47rem) {
+    .film {
+      --below: 14.5rem;
+    }
+  }
+
+  /* The shape of the film: twice as wide as it is tall. */
+  .film-frame {
+    position: relative;
+    aspect-ratio: 2 / 1;
+    overflow: hidden;
+    background: var(--bg-2);
+  }
+
+  .film-frame :global(img),
+  .film-frame video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* The film covers its still only once it has a frame to show. */
+  .film-frame video {
+    visibility: hidden;
+  }
+
+  .film-frame video[data-ready] {
+    visibility: visible;
+  }
+
+  /* Some of the footage has a white ground, and the film dips to white between its chapters.
+     The page's line color, as a tint, keeps its edge on the white page and does not show on
+     the dark footage. */
+  .film-frame::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 1px solid rgb(0 39 76 / 0.155);
+    pointer-events: none;
+  }
+
+  /* The caption, with the button at the end of its line. */
+  .film-caption {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 1.5rem;
+    margin-top: 0.6rem;
+  }
+
+  /* Where the film is narrow the caption takes two lines, of about the same length. */
+  .film-caption p {
+    text-wrap: balance;
+  }
+
+  /* As wide for "Play" as for "Pause", so the caption does not move when the word changes. */
+  .film-toggle {
+    flex: none;
+    min-width: 4.25rem;
+    padding: 0.2rem 0.75rem;
+    border: 1px solid var(--blue);
+    border-radius: var(--radius);
+    background: var(--bg);
+    font-weight: 600;
+    line-height: 1.5;
+    color: var(--blue);
+  }
+
+  .film-toggle:hover {
+    background: var(--bg-2);
+  }
+</style>

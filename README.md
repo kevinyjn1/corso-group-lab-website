@@ -212,11 +212,12 @@ src/
   layouts/Base.astro  Page shell: head, fonts, header, footer
   components/         Header, footer, publication row, figures, clips, charts
   pages/              One file per page
-  scripts/            Browser code: clips, the clip wall, the publication filter
+  scripts/            Browser code: clips, the home page's film, the publication filter
   styles/global.css   Design tokens and shared styles
 sample-content/       A frozen copy of the content, for building and testing the code
 scripts/              The content gate, and the tests of the gate and of the rules
   review/             The monthly review and the requests in plain words
+  film/cut.mjs        Cuts the home page's film from the clips in src/assets/clips
 tests/
   publish.spec.ts     The checks every publish must pass, whatever the content says
   site.spec.ts        The tests of the design, written against the sample content
@@ -350,14 +351,18 @@ page at `/vigil/`.
   never as a profile, and a link to one term of a course sits on that term. And no running
   totals: a count of things that keep growing ("48 items in all") is left out unless the number
   is the point.
-- **The home page** opens with a wall of six clips of the group's own footage, three across and
-  two down, playing at once (`src/components/ClipWall.astro`). Nothing is written over it. One
-  line under it names each clip and links to the page that shows it in full, and one button
-  holds all six still. The clips are smaller copies, in `src/assets/clips/wall/`, of the clips
-  in `src/assets/clips/`, each with its first frame beside it. On a phone, and for visitors who
-  ask for reduced motion, only the stills are fetched (`src/scripts/clip-wall.ts`). Under the
-  wall, the heading is the title of Prof. Corso's 2026 talk, and the paragraph says what the
-  group is for.
+- **The home page** opens with one film of the group's own footage, as wide as the page's
+  column, playing without sound and looping (`src/components/HomeFilm.astro`). It has three
+  parts: a person and an AI working as a team, VIGIL at work, and other research. Nothing is
+  written over it. One line under it names the three parts and links each to the page that
+  shows that footage in full, and one button holds the film still. The film is cut from the
+  clips in `src/assets/clips/` by `scripts/film/cut.mjs`, which lists every shot: to change the
+  film, change that list and run `node scripts/film/cut.mjs` (it needs ffmpeg). It writes the
+  film, a smaller copy for narrow screens, and the film's first frame into `src/assets/film/`.
+  For visitors who ask for reduced motion or to save data, only the first frame is fetched
+  until they press Play (`src/scripts/home-film.ts`). Under the film, the heading is Prof.
+  Corso's own name for the group's work, "human-AI teams, digital and physical", and the
+  paragraph says what the group is for on the physical side.
 - **The thesis** opens the Research page: to guide a person, an AI has to understand the task,
   understand the human, and fill the gap between them. The page's lead uses the words of
   Prof. Corso's Toyota Professorship lecture.

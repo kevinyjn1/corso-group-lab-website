@@ -497,38 +497,35 @@ const inSentence = (label: string) => label.charAt(0).toLowerCase() + label.slic
           <h2 class="h2">The interface</h2>
         </div>
       </div>
-      <div class="room-grid">
-        <div class="room-text">
-          <p>
-            The team planned to deliver its guidance on a headset, the HoloLens 2, then dropped the
-            plan. In the clinic, VIGIL projects its guidance onto the patient and the room and
-            speaks through an earpiece, so nothing sits between the clinician and the person they
-            are caring for.
-          </p>
-          <p class="credit">
-            The move to projected guidance was led by Anhong Guo, of Computer Science and
-            Engineering at Michigan.
-          </p>
-        </div>
-        <ul class="reasons">
-          <li>
-            <span class="service-name">No headset</span>
-            <span class="benefit-gain">
-              Nothing heavy to wear, and none of the motion sickness a headset brings.
-            </span>
-          </li>
-          <li>
-            <span class="service-name">Eye contact stays</span>
-            <span class="benefit-gain">
-              The clinician looks at the patient, not at a screen in front of their eyes.
-            </span>
-          </li>
-          <li>
-            <span class="service-name">It fits the room</span>
-            <span class="benefit-gain">The interface blends into the physical environment.</span>
-          </li>
-        </ul>
+      <div class="room-text">
+        <p>
+          In the clinic, VIGIL projects its guidance onto the patient and the room and speaks
+          through an earpiece, so nothing sits between the clinician and the person they are caring
+          for.
+        </p>
+        <p class="credit">
+          The move to projected guidance was led by Anhong Guo, of Computer Science and Engineering
+          at Michigan.
+        </p>
       </div>
+      <ul class="reasons">
+        <li>
+          <span class="service-name">No headset</span>
+          <span class="benefit-gain">
+            Nothing heavy to wear, and none of the motion sickness a headset brings.
+          </span>
+        </li>
+        <li>
+          <span class="service-name">Eye contact stays</span>
+          <span class="benefit-gain">
+            The clinician looks at the patient, not at a screen in front of their eyes.
+          </span>
+        </li>
+        <li>
+          <span class="service-name">It fits the room</span>
+          <span class="benefit-gain">The interface blends into the physical environment.</span>
+        </li>
+      </ul>
     </div>
   </section>
 
@@ -1074,7 +1071,8 @@ const inSentence = (label: string) => label.charAt(0).toLowerCase() + label.slic
     gap: 1rem clamp(2rem, 5vw, 4.5rem);
   }
 
-  .benefits {
+  .benefits,
+  .reasons {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     column-gap: 2rem;
@@ -1090,32 +1088,14 @@ const inSentence = (label: string) => label.charAt(0).toLowerCase() + label.slic
 
   /* --- The interface -------------------------------------------------------- */
 
-  /* The account on the left and the three reasons on the right, in rows that share out the
-     height of the account, so the two sides end together. */
-  .room-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
-    gap: 2rem clamp(2rem, 5vw, 4.5rem);
-    align-items: stretch;
-  }
-
-  .reasons {
-    display: grid;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    border-top: 1px solid var(--line);
-  }
-
-  /* The credit stands at the foot of the account, on the list's last line. */
+  /* The account, at the width of a paragraph, and under it the three reasons, one to a column,
+     as the three groups are under "Who it is for". */
   .room-text {
-    display: flex;
-    flex-direction: column;
+    max-width: 46rem;
   }
 
   .credit {
-    margin-top: auto;
-    padding-top: 1rem;
+    margin-top: 0.75rem;
     font-size: 1rem;
     color: var(--text-2);
   }
@@ -1434,8 +1414,7 @@ const inSentence = (label: string) => label.charAt(0).toLowerCase() + label.slic
 
     .head-foot,
     .photos,
-    .why,
-    .room-grid {
+    .why {
       grid-template-columns: minmax(0, 1fr);
     }
 
@@ -1444,7 +1423,8 @@ const inSentence = (label: string) => label.charAt(0).toLowerCase() + label.slic
     }
 
     .who-text,
-    .benefits {
+    .benefits,
+    .reasons {
       grid-template-columns: minmax(0, 1fr);
     }
 
