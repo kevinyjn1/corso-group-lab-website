@@ -8,7 +8,8 @@ import { formatDate, type MediaItem } from '../lib/content';
 import { thumbnail } from '../lib/thumbnails';
 
 interface Props {
-  item: MediaItem;
+  /** The item's fields are all a card reads. */
+  item: Pick<MediaItem, 'data'>;
   /** How wide the card is shown, for choosing an image size. */
   sizes?: string;
 }
@@ -48,18 +49,23 @@ const thumb = thumbnail(youtubeId);
 </article>
 
 <script>
-  for (const frame of document.querySelectorAll<HTMLElement>('[data-video]')) {
-    const button = frame.querySelector('button');
-    button?.addEventListener('click', () => {
-      const player = document.createElement('iframe');
-      player.src = `https://www.youtube-nocookie.com/embed/${frame.dataset.video}?autoplay=1&rel=0`;
-      player.title = button.getAttribute('aria-label')?.replace('Play video: ', '') ?? 'Video';
-      player.allow = 'accelerometer; autoplay; encrypted-media; picture-in-picture';
-      player.allowFullscreen = true;
-      frame.replaceChildren(player);
-      frame.dataset.playing = '';
-    });
-  }
+  // One listener for the whole page, so that a card drawn after the page loaded plays as well:
+  // the admin page draws the cards of a draft, and starts this script when it draws the first
+  // (src/scripts/draw/kinds/media.ts).
+  document.addEventListener('click', (event) => {
+    const pressed = event.target instanceof Element ? event.target : null;
+    const button = pressed?.closest('[data-video] > button');
+    const frame = button?.parentElement;
+    if (!button || !frame) return;
+
+    const player = document.createElement('iframe');
+    player.src = `https://www.youtube-nocookie.com/embed/${frame.dataset.video}?autoplay=1&rel=0`;
+    player.title = button.getAttribute('aria-label')?.replace('Play video: ', '') ?? 'Video';
+    player.allow = 'accelerometer; autoplay; encrypted-media; picture-in-picture';
+    player.allowFullscreen = true;
+    frame.replaceChildren(player);
+    frame.dataset.playing = '';
+  });
 </script>
 
 <style>

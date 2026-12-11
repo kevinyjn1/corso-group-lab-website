@@ -1,0 +1,44 @@
+---
+/**
+ * What the drawing of a talk, an interview, an article or an essay
+ * (src/scripts/draw/kinds/media.ts) needs from the build: the two forms the Media page lists an
+ * item in, each drawn once so that its styles are on the admin page.
+ *
+ * A video the site has a thumbnail for is a card with that picture, and the build alone knows
+ * where a picture ended up. So there is a card here for every thumbnail the site has, whoever's
+ * video it is, and the drawing takes the picture from it.
+ */
+import MediaCards from '../MediaCards.astro';
+import MediaRow from '../MediaRow.astro';
+import { getMedia } from '../../lib/content';
+import { thumbnailIds } from '../../lib/thumbnails';
+
+const [sample] = await getMedia();
+const pictures = thumbnailIds.map((youtubeId) => ({
+  data: {
+    title: 'A video',
+    kind: 'video' as const,
+    outlet: 'YouTube',
+    url: `https://www.youtube.com/watch?v=${youtubeId}`,
+    youtubeId,
+  },
+}));
+---
+
+<template data-drawing="media">
+  <div class="drawing">
+    <ul class="rows">{sample && <MediaRow item={sample} />}</ul>
+  </div>
+  <div class="drawing">
+    <MediaCards items={pictures} />
+  </div>
+</template>
+
+<style>
+  /* A drawing stands in a column of the preview, which can be narrow on a wide screen. Its row
+     or its card is measured against this box and takes the form the page gives it at that
+     width (the "drawing" rules in MediaRow and MediaCards). */
+  .drawing {
+    container: drawing / inline-size;
+  }
+</style>

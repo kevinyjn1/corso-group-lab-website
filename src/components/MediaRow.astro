@@ -129,4 +129,31 @@ const { title, outlet, date, url, summary, kind } = item.data;
       display: inline;
     }
   }
+
+  /* The same form where the row is drawn in a narrow box on a wide screen: the admin page's
+     preview of a draft (src/components/drawings/), which measures a row against its own column
+     and not against the window. On the page a row is 706.56px wide when the screen is 48rem
+     wide, and 707.5px when it is one pixel wider: 44.2rem lies between the two. Keep this block
+     the same as the one above: tests/drawing-media.spec.ts holds one to the other. */
+  @container drawing (max-width: 44.2rem) {
+    .row {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: none;
+      align-content: start;
+    }
+
+    .row > * {
+      grid-column: 1;
+      grid-row: auto;
+    }
+
+    .where {
+      display: block;
+      margin-top: 0.2rem;
+    }
+
+    .sep {
+      display: inline;
+    }
+  }
 </style>

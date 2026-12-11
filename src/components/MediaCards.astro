@@ -1,0 +1,61 @@
+---
+/**
+ * Talks the site can play in place, as cards with their thumbnails: three to a row, two on a
+ * tablet, one on a phone. The Media page lists its talks this way.
+ */
+import VideoCard from './VideoCard.astro';
+import type { MediaItem } from '../lib/content';
+
+interface Props {
+  /** Videos the site has a thumbnail for (playsInPlace). */
+  items: Pick<MediaItem, 'data'>[];
+}
+
+const { items } = Astro.props;
+---
+
+<ul class="cards">
+  {items.map((item) => (
+    <li>
+      <VideoCard item={item} sizes="(min-width: 62rem) 30vw, (min-width: 40rem) 46vw, 92vw" />
+    </li>
+  ))}
+</ul>
+
+<style>
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2.5rem clamp(1.5rem, 3vw, 2.5rem);
+  }
+
+  @media (max-width: 62rem) {
+    .cards {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 40rem) {
+    .cards {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /* The same steps where a card is drawn in a narrow box on a wide screen: the admin page's
+     preview of a draft (src/components/drawings/), which measures the list against its own
+     column and not against the window. On the page the list is 58rem wide when the screen is
+     62rem wide. It is 588.8px wide when the screen is 40rem wide and 589.7px when it is one
+     pixel wider: 36.85rem lies between the two. Keep these the same as the two blocks above:
+     tests/drawing-media.spec.ts holds one to the other. */
+  @container drawing (max-width: 58rem) {
+    .cards {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @container drawing (max-width: 36.85rem) {
+    .cards {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

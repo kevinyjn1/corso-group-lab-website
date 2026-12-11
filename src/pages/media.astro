@@ -1,9 +1,9 @@
 ---
 import Base from '../layouts/Base.astro';
 import PageHead from '../components/PageHead.astro';
+import MediaCards from '../components/MediaCards.astro';
 import MediaLead from '../components/MediaLead.astro';
 import MediaRow from '../components/MediaRow.astro';
-import VideoCard from '../components/VideoCard.astro';
 import { MEDIA_KINDS, getMedia } from '../lib/content';
 import { site } from '../lib/site';
 import { playsInPlace } from '../lib/thumbnails';
@@ -75,18 +75,7 @@ const kinds = (Object.keys(MEDIA_KINDS) as (keyof typeof MEDIA_KINDS)[]).map((ki
         <div class="section-head">
           <h2 class="h2">{title}</h2>
         </div>
-        {cards.length > 0 && (
-          <ul class="cards">
-            {cards.map((item) => (
-              <li>
-                <VideoCard
-                  item={item}
-                  sizes="(min-width: 62rem) 30vw, (min-width: 40rem) 46vw, 92vw"
-                />
-              </li>
-            ))}
-          </ul>
-        )}
+        {cards.length > 0 && <MediaCards items={cards} />}
         {rows.length > 0 && (
           <ul class="rows">
             {rows.map((item) => (
@@ -109,29 +98,14 @@ const kinds = (Object.keys(MEDIA_KINDS) as (keyof typeof MEDIA_KINDS)[]).map((ki
     border-block: 1px solid var(--line);
   }
 
-  .cards {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 2.5rem clamp(1.5rem, 3vw, 2.5rem);
-  }
-
-  .cards + .rows {
+  /* A list of rows under the cards of a kind (MediaCards). */
+  :global(.cards) + .rows {
     margin-top: clamp(2.5rem, 5vw, 4rem);
-  }
-
-  @media (max-width: 62rem) {
-    .cards {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
   }
 
   @media (max-width: 40rem) {
     .jump ul {
       flex-direction: column;
-    }
-
-    .cards {
-      grid-template-columns: minmax(0, 1fr);
     }
   }
 </style>

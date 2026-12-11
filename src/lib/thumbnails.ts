@@ -13,6 +13,9 @@ const thumbs = import.meta.glob<{ default: ImageMetadata }>('../assets/media/*.j
   eager: true,
 });
 
+/** The YouTube id of every video the site has a thumbnail for. */
+export const thumbnailIds = Object.keys(thumbs).map((path) => path.replace(/^.*\/|\.jpg$/g, ''));
+
 /** The thumbnail of the video with this YouTube id, if the site has one. */
 export function thumbnail(youtubeId: string | undefined): ImageMetadata | undefined {
   return youtubeId ? thumbs[`../assets/media/${youtubeId}.jpg`]?.default : undefined;

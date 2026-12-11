@@ -115,10 +115,12 @@ export function describeAll(
           boxes: [element, ...element.querySelectorAll('*')].map((part) => {
             const box = part.getBoundingClientRect();
             const name = `${part.localName}${part.classList.length ? `.${[...part.classList].join('.')}` : ''}`;
+            // An element that is not shown has no box, and so no place to compare.
+            const shown = part.getClientRects().length > 0;
             return [
-              name,
-              round(box.left - origin.left),
-              round(box.top - origin.top),
+              shown ? name : `${name} (not shown)`,
+              shown ? round(box.left - origin.left) : 0,
+              shown ? round(box.top - origin.top) : 0,
               round(box.width),
               round(box.height),
             ] as [string, number, number, number, number];
@@ -201,7 +203,7 @@ export function overflows(page: Page): Promise<string[]> {
           part.scrollWidth > part.clientWidth + 1
         ) {
           out.push(
-            `${drawing.dataset.id}: ${part.localName}.${part.className} is ${box.left}-${box.right}, ` +
+            `${drawing.dataset.id}: ${part.localName}.${part.getAttribute('class') ?? ''} is ${box.left}-${box.right}, ` +
               `${part.scrollWidth} in ${part.clientWidth}; its drawing is ${frame.left}-${frame.right}`,
           );
         }
