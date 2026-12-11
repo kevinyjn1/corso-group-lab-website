@@ -104,7 +104,7 @@ function network({ arxiv = ARXIV, crossref = CROSSREF } = {}) {
 
 /** The rules, standing in for a build: every entry passes unless its text says "BAD". */
 const passes = async (dir) => {
-  for (const folder of ['publications', 'people', 'media', 'resources', 'courses', 'areas']) {
+  for (const folder of ['publications', 'people', 'media', 'resources', 'areas']) {
     for (const name of await readdir(join(dir, folder))) {
       if ((await readFile(join(dir, folder, name), 'utf8')).includes('BAD')) {
         return { entry: `${folder}/${name}`, message: 'year: Expected number, received string' };
@@ -465,7 +465,6 @@ test('the first prompt lists every entry and marks what the site already has', a
     'people',
     'media',
     'resources',
-    'courses',
     'areas',
   ]);
   assert.equal(
@@ -473,10 +472,7 @@ test('the first prompt lists every entry and marks what the site already has', a
     'ResWAM: Learning What Changes, Not What Stays, for World-Action Models (2026)',
   );
   assert.equal(data.index.people['yayuan-li'], 'Yayuan Li (phd, current, 2027)');
-  assert.equal(
-    data.index.courses['cse-642'],
-    'CSE 642: Techniques in AI: Vision for HCI (Fall 2009)',
-  );
+  assert.equal(data.index.resources['m-pact'], 'M-PACT (software, 2018)');
   assert.equal(data.index.areas.video, 'Video & Scene Understanding');
 
   // The paper the site already lists is marked. The one it lacks gets a free id made its way.
@@ -545,7 +541,9 @@ test('the second prompt gives the entries in full, examples, the taken ids and t
       { folder: 'people', id: '../publications/fan2026reswam' },
       { folder: '../people', id: 'yayuan-li' },
       { folder: 'constructor', id: 'name' },
+      // The site once listed courses. That folder is no longer one of its own.
       { folder: 'courses', id: 'cse-642' },
+      { folder: 'resources', id: 'm-pact' },
       'not an entry',
     ],
     newIn: ['media', 'secrets', 'media'],
@@ -561,7 +559,7 @@ test('the second prompt gives the entries in full, examples, the taken ids and t
   assert.equal(schema, WRITE_SCHEMA);
   assert.match(prompt, /^This is step 2 of 2: write\./);
   // Only entries that exist, each once.
-  assert.deepEqual(shown, ['people/yayuan-li', 'courses/cse-642']);
+  assert.deepEqual(shown, ['people/yayuan-li', 'resources/m-pact']);
   const data = dataOf(prompt);
   assert.deepEqual(Object.keys(data.request), ['number', 'title', 'text']);
   assert.ok(!prompt.includes('jjcorso'));
@@ -584,13 +582,13 @@ test('the second prompt gives the entries in full, examples, the taken ids and t
       yaml: await readFile(join(SAMPLE, 'people/yayuan-li.yaml'), 'utf8'),
     },
     {
-      folder: 'courses',
-      id: 'cse-642',
-      yaml: await readFile(join(SAMPLE, 'courses/cse-642.yaml'), 'utf8'),
+      folder: 'resources',
+      id: 'm-pact',
+      yaml: await readFile(join(SAMPLE, 'resources/m-pact.yaml'), 'utf8'),
     },
   ]);
   // Two examples for every folder touched: by an entry, by a new entry, or by a paper looked up.
-  assert.deepEqual(Object.keys(data.examples), ['publications', 'people', 'media', 'courses']);
+  assert.deepEqual(Object.keys(data.examples), ['publications', 'people', 'media', 'resources']);
   for (const [folder, examples] of Object.entries(data.examples)) {
     assert.equal(examples.length, 2);
     for (const { id, yaml } of examples) {
@@ -684,7 +682,6 @@ test('the forms of the two answers use only what the service can hold a model to
     'people',
     'media',
     'resources',
-    'courses',
     'areas',
   ]);
 });
@@ -1003,17 +1000,17 @@ test('an add, a change and a removal pass the real gate and the real rules, and 
       },
       {
         action: 'remove',
-        folder: 'courses',
-        id: 'cse-642',
+        folder: 'resources',
+        id: 'm-pact',
         yaml: '',
-        why: 'The request asks to remove the 2009 course.',
+        why: 'The request asks to remove the 2018 release.',
       },
     ],
-    { summary: 'Add the paper "ResWAM", mark Yayuan Li as a graduate, and remove CSE 642.' },
+    { summary: 'Add the paper "ResWAM", mark Yayuan Li as a graduate, and remove M-PACT.' },
   );
   const status = drafted({
     lookups: [{ source: 'arXiv', id: '2611.19559', title: 'ResWAM: Learning What Changes' }],
-    shown: ['people/yayuan-li', 'courses/cse-642'],
+    shown: ['people/yayuan-li', 'resources/m-pact'],
   });
   // No stand-in for the rules here: this runs the same check a publish runs.
   const result = await applyAnswer({
@@ -1030,7 +1027,7 @@ test('an add, a change and a removal pass the real gate and the real rules, and 
   assert.deepEqual(result.changes, [
     { file: 'publications/fan2026reswam.yaml', action: 'add' },
     { file: 'people/yayuan-li.yaml', action: 'change' },
-    { file: 'courses/cse-642.yaml', action: 'remove' },
+    { file: 'resources/m-pact.yaml', action: 'remove' },
   ]);
   assert.deepEqual(await filesUnder(out), [
     'body.md',
@@ -1047,11 +1044,11 @@ test('an add, a change and a removal pass the real gate and the real rules, and 
     await readFile(join(out, 'files/people/yayuan-li.yaml'), 'utf8'),
     'name: Yayuan Li\nrole: phd\nstatus: alumni\nyear: 2026\nfocus: Mistake understanding in egocentric video, physical task guidance, and hand-centric video generation.\nfirstPosition: MIT\n',
   );
-  assert.equal(await readFile(join(out, 'removed.txt'), 'utf8'), 'courses/cse-642.yaml\n');
+  assert.equal(await readFile(join(out, 'removed.txt'), 'utf8'), 'resources/m-pact.yaml\n');
   assert.equal(await readFile(join(out, 'kind.txt'), 'utf8'), 'pr\n');
   assert.equal(
     await readFile(join(out, 'title.txt'), 'utf8'),
-    'Request #12: Add the paper "ResWAM", mark Yayuan Li as a graduate, and remove CSE 642\n',
+    'Request #12: Add the paper "ResWAM", mark Yayuan Li as a graduate, and remove M-PACT\n',
   );
 
   const body = await readFile(join(out, 'body.md'), 'utf8');
@@ -1076,10 +1073,7 @@ test('an add, a change and a removal pass the real gate and the real rules, and 
     body,
     /- \*\*Changed entry:\*\* `people\/yayuan-li\.yaml` - Yayuan Li {2}\n {2}Changed: `status`, `year`\. Added: `firstPosition`\./,
   );
-  assert.match(
-    body,
-    /- \*\*Removed entry:\*\* `courses\/cse-642\.yaml` - CSE 642: Techniques in AI: Vision for HCI/,
-  );
+  assert.match(body, /- \*\*Removed entry:\*\* `resources\/m-pact\.yaml` - M-PACT/);
   assert.match(
     body,
     /## Looked up\n[\s\S]*- From arXiv, 2611\.19559: ResWAM: Learning What Changes \[arxiv\.org\]\(https:\/\/arxiv\.org\/abs\/2611\.19559\)/,
@@ -1098,9 +1092,9 @@ test('an add, a change and a removal pass the real gate and the real rules, and 
   const comment = await readFile(join(out, 'comment.md'), 'utf8');
   assert.match(
     comment,
-    /^\*\*Drafted: 3 changes to approve\.\*\* Add the paper "ResWAM", mark Yayuan Li as a graduate, and remove CSE 642\./,
+    /^\*\*Drafted: 3 changes to approve\.\*\* Add the paper "ResWAM", mark Yayuan Li as a graduate, and remove M-PACT\./,
   );
-  assert.match(comment, /- \*\*Removed entry:\*\* `courses\/cse-642\.yaml`/);
+  assert.match(comment, /- \*\*Removed entry:\*\* `resources\/m-pact\.yaml`/);
   assert.match(comment, /Nothing is published until a person approves it there\./);
   assert.ok(!comment.includes('Reply here to answer'));
 
@@ -1228,7 +1222,7 @@ test('a change keeps every field it does not touch, byte for byte', async (t) =>
 
 test('every entry of the sample content is already written the way this script writes one', async () => {
   // If this fails, a change to an entry would also rewrite lines the request never mentioned.
-  for (const folder of ['publications', 'people', 'media', 'resources', 'courses', 'areas']) {
+  for (const folder of ['publications', 'people', 'media', 'resources', 'areas']) {
     for (const name of await readdir(join(SAMPLE, folder))) {
       const text = await readFile(join(SAMPLE, folder, name), 'utf8');
       assert.equal(stringify(parse(text), { lineWidth: 0, singleQuote: true }), text, name);
@@ -1238,6 +1232,11 @@ test('every entry of the sample content is already written the way this script w
 
 test('changes that are not what this tool may propose are refused, each with a reason', async (t) => {
   const { root, content, out } = await workspace(t);
+  await mkdir(join(content, 'courses'), { recursive: true });
+  await writeFile(
+    join(content, 'courses/cse-642.yaml'),
+    'order: 1\ncode: CSE 642\ntitle: A Course\n',
+  );
   const big = `title: ${'x'.repeat(70 * 1024)}\n`;
   const changes = [
     // Folders.
@@ -1247,6 +1246,11 @@ test('changes that are not what this tool may propose are refused, each with a r
     add('a4', paperYaml(), 'constructor'),
     add('a5', paperYaml(), ''),
     { ...add('a6'), folder: ['publications'] },
+    // The site once listed courses. A change to one is refused like any folder not the site's,
+    // also where the content still holds that folder.
+    add('rob-599', 'order: 0\ncode: ROB 599\ntitle: A Course\n', 'courses'),
+    { action: 'change', folder: 'courses', id: 'cse-642', yaml: 'title: Changed\n', why: '' },
+    { action: 'remove', folder: 'courses', id: 'cse-642', yaml: '', why: '' },
     // Ids, and paths dressed as ids.
     add('../x'),
     add('people/../../x'),
@@ -1277,7 +1281,7 @@ test('changes that are not what this tool may propose are refused, each with a r
       yaml: 'name: Someone Else\nrole: phd\nstatus: current\n',
       why: '',
     },
-    { action: 'remove', folder: 'courses', id: 'cse-642', yaml: '', why: '' },
+    { action: 'remove', folder: 'resources', id: 'm-pact', yaml: '', why: '' },
     // YAML that is not one entry.
     add('y1', '- a list\n- of things\n'),
     add('y2', 'just a sentence'),
@@ -1312,13 +1316,18 @@ test('changes that are not what this tool may propose are refused, each with a r
   const reason = (about) => result.dropped.find((item) => item.about === about)?.reason;
   assert.match(
     reason('secrets/a1'),
-    /Its folder is not one of the site's: publications, people, media, resources, courses, areas\./,
+    /Its folder is not one of the site's: publications, people, media, resources, areas\./,
   );
   assert.match(reason('../people/a2'), /Its folder is not one/);
   assert.match(reason('publications/../people/a3'), /Its folder is not one/);
   assert.match(reason('constructor/a4'), /Its folder is not one/);
   assert.match(reason('?/a5'), /Its folder is not one/);
   assert.match(reason('?/a6'), /Its folder is not one/);
+  assert.match(reason('courses/rob-599'), /Its folder is not one/);
+  assert.deepEqual(
+    result.dropped.filter(({ about }) => about === 'courses/cse-642').map(({ reason }) => reason),
+    Array(2).fill(reason('courses/rob-599')),
+  );
   for (const id of [
     '../x',
     'people/../../x',
@@ -1348,7 +1357,7 @@ test('changes that are not what this tool may propose are refused, each with a r
   assert.match(reason('publications/no-such-paper'), /The site has no entry with this id\./);
   assert.match(reason('people/no-such-person'), /The site has no entry with this id\./);
   assert.match(reason('people/yayuan-li'), /The model was not shown this entry/);
-  assert.match(reason('courses/cse-642'), /The model was not shown this entry/);
+  assert.match(reason('resources/m-pact'), /The model was not shown this entry/);
   assert.match(reason('publications/y1'), /this YAML is a list\./);
   assert.match(reason('publications/y2'), /this YAML is a single value\./);
   assert.match(reason('publications/y3'), /Its YAML is not valid/);
@@ -1368,7 +1377,11 @@ test('changes that are not what this tool may propose are refused, each with a r
   // Nothing was written anywhere but the one entry, and the content was not touched.
   assert.deepEqual(await filesUnder(join(out, 'files')), ['publications/twice.yaml']);
   assert.deepEqual(await readdir(root), ['content', 'out']);
-  assert.deepEqual(await filesUnder(content), await filesUnder(SAMPLE));
+  assert.deepEqual(
+    (await filesUnder(content)).filter((file) => file !== 'courses/cse-642.yaml'),
+    await filesUnder(SAMPLE),
+  );
+  assert.match(await readFile(join(content, 'courses/cse-642.yaml'), 'utf8'), /^order: 1\n/);
   assert.equal(
     await readFile(join(content, 'people/yayuan-li.yaml'), 'utf8'),
     await readFile(join(SAMPLE, 'people/yayuan-li.yaml'), 'utf8'),
@@ -1455,7 +1468,7 @@ test('a change that makes another entry fail is dropped too, and the rest go thr
   const answer = answerWith([
     add('corso2026new'),
     { action: 'remove', folder: 'resources', id: 'a2d', yaml: '', why: 'Asked.' },
-    { action: 'remove', folder: 'courses', id: 'cse-642', yaml: '', why: 'Asked.' },
+    { action: 'remove', folder: 'resources', id: 'm-pact', yaml: '', why: 'Asked.' },
   ]);
   const result = await applyAnswer({
     content,
@@ -1467,7 +1480,7 @@ test('a change that makes another entry fail is dropped too, and the rest go thr
   });
   assert.deepEqual(result.changes, [
     { file: 'publications/corso2026new.yaml', action: 'add' },
-    { file: 'courses/cse-642.yaml', action: 'remove' },
+    { file: 'resources/m-pact.yaml', action: 'remove' },
   ]);
   assert.deepEqual(result.dropped, [
     {
@@ -1477,7 +1490,7 @@ test('a change that makes another entry fail is dropped too, and the rest go thr
         'With this change, the rest of the content no longer passes the checks. areas/video.yaml: releases: no release has the id "a2d"',
     },
   ]);
-  assert.equal(await readFile(join(out, 'removed.txt'), 'utf8'), 'courses/cse-642.yaml\n');
+  assert.equal(await readFile(join(out, 'removed.txt'), 'utf8'), 'resources/m-pact.yaml\n');
   assert.match(
     result.body,
     /## Left out by the checks \(1\)\n\n- resources\/a2d \(remove\): With this change, the rest of the content no longer passes the checks\./,
@@ -1764,7 +1777,7 @@ test('questions alone are a reply that asks them, and questions beside changes k
     [
       '**Nothing was drafted yet.** The request needs an answer first. Nothing can be changed until it is clear who is meant.',
       '**Questions (2)**\n\n- Which Jane Doe: the PhD student or the collaborator?\n- In which year did she graduate?\n\nReply here to answer.',
-      '**Outside this tool (1)**\n\nThis tool adds, changes, and removes entries: papers, people, talks and articles, datasets and software, courses, and the text of the research areas. The rest of the request needs a person:\n\n- Her photo on the People page is not an entry.\n',
+      '**Outside this tool (1)**\n\nThis tool adds, changes, and removes entries: papers, people, talks and articles, datasets and software, and the text of the research areas. The rest of the request needs a person:\n\n- Her photo on the People page is not an entry.\n',
     ].join('\n\n'),
   );
 

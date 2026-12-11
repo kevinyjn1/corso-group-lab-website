@@ -36,7 +36,6 @@ export const FOLDERS = {
   people: LIST,
   media: LIST,
   resources: LIST,
-  courses: LIST,
   areas: FIXED,
 };
 

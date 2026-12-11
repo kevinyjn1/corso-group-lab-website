@@ -56,15 +56,6 @@ function sentence(result, entry) {
 }
 
 const student = (fields) => ({ name: 'Sam Rivera', role: 'phd', status: 'current', ...fields });
-const course = (fields) => ({
-  order: 0,
-  code: 'ROB 599',
-  title: 'Perception for Embodied Agents',
-  institution: 'michigan',
-  terms: ['Fall 2026'],
-  current: true,
-  ...fields,
-});
 const paper = (fields) => ({
   title: 'A Paper',
   authors: ['S. Rivera', 'J. J. Corso'],
@@ -150,111 +141,6 @@ test('the month of graduation comes from the settings', async (t) => {
   assert.deepEqual(lines(await find(content, '2026-11-01', november)), [
     'student-year people/sam-rivera.yaml check',
   ]);
-});
-
-/* --- course-current ------------------------------------------------------------------------- */
-
-test('a course is pointed out once its newest term has ended, and not a day before', async (t) => {
-  // The clean content's ROB 599 is marked as being taught in Fall 2026, which ends December 20.
-  const content = await contentWith(t);
-  assert.deepEqual(lines(await find(content, '2026-12-19')), [], 'the term ends tomorrow');
-  assert.deepEqual(lines(await find(content, '2026-12-20')), [], 'the term ends today');
-  const after = await find(content, '2026-12-21');
-  assert.deepEqual(lines(after), ['course-current courses/rob-599.yaml check']);
-  assert.equal(
-    sentence(after, 'courses/rob-599.yaml'),
-    'ROB 599 "Perception for Embodied Agents" is marked as being taught now and leads the Teaching page, but its newest term, Fall 2026, ended on 2026-12-20.',
-  );
-});
-
-test('each term of the year ends on its own day', async (t) => {
-  for (const [term, lastDay, dayAfter] of [
-    ['Winter 2027', '2027-04-30', '2027-05-01'],
-    ['Spring 2027', '2027-06-30', '2027-07-01'],
-    ['Summer 2027', '2027-08-31', '2027-09-01'],
-    ['Fall 2027', '2027-12-20', '2027-12-21'],
-  ]) {
-    const content = await contentWith(t, { 'courses/rob-599.yaml': course({ terms: [term] }) });
-    assert.deepEqual(lines(await find(content, lastDay), 'course-current'), [], term);
-    assert.deepEqual(
-      lines(await find(content, dayAfter), 'course-current'),
-      ['course-current courses/rob-599.yaml check'],
-      term,
-    );
-  }
-});
-
-test('the newest term is found wherever it stands in the list, in each form the content uses', async (t) => {
-  const content = await contentWith(t, {
-    'courses/rob-599.yaml': course({
-      terms: ['Fall 2025 (as EECS 598)', 'winter  2027', 'Fall 2026'],
-    }),
-    // A course that is not marked is never pointed out, however long ago it was taught.
-    'courses/long-ago.yaml': course({ code: 'CSE 555', terms: ['Spring 2013'], current: false }),
-  });
-  assert.deepEqual(lines(await find(content, '2027-04-30')), []);
-  const after = await find(content, '2027-05-01');
-  assert.deepEqual(lines(after), ['course-current courses/rob-599.yaml check']);
-  assert.match(
-    sentence(after, 'courses/rob-599.yaml'),
-    /newest term, winter 2027, ended on 2027-04-30\.$/,
-  );
-});
-
-test('a term the review cannot read is never called ended: a note says so', async (t) => {
-  const unreadable = async (terms) => {
-    const content = await contentWith(t, { 'courses/rob-599.yaml': course({ terms }) });
-    return find(content, '2026-12-21');
-  };
-
-  const odd = await unreadable(['Autumn 2025']);
-  assert.deepEqual(lines(odd), []);
-  assert.deepEqual(odd.notes, [
-    'ROB 599 "Perception for Embodied Agents" is marked as being taught now, but its term "Autumn 2025" cannot be read, so the review cannot tell whether the course has ended (courses/rob-599.yaml).',
-  ]);
-
-  // A readable term that has ended does not settle it while another cannot be read.
-  const mixed = await unreadable(['Spring/Summer 2027', 'Fall 2025']);
-  assert.deepEqual(lines(mixed), []);
-  assert.match(mixed.notes[0], /its term "Spring\/Summer 2027" cannot be read/);
-
-  // A readable term that is still running does.
-  const running = await unreadable(['sometime soon', 'Winter 2027']);
-  assert.deepEqual(lines(running), []);
-  assert.deepEqual(running.notes, []);
-
-  for (const term of ['Fall 26', 'Fall 2026 2027', 'Fall 2026 - Winter 2027', '2026', 'Fall']) {
-    const result = await unreadable([term]);
-    assert.deepEqual(lines(result), [], term);
-    assert.equal(result.notes.length, 1, term);
-  }
-});
-
-test('when no course is marked as being taught, a note says so and nothing is flagged', async (t) => {
-  const content = await contentWith(t, { 'courses/rob-599.yaml': course({ current: false }) });
-  const result = await find(content, '2028-01-01');
-  assert.deepEqual(lines(result, 'course-current'), []);
-  assert.ok(
-    result.notes.includes(
-      'No course is marked as being taught now, so the Teaching page leads with no course.',
-    ),
-  );
-});
-
-test('the term ends come from the settings', async (t) => {
-  const content = await contentWith(t, {
-    'courses/autumn.yaml': course({ code: 'ROB 101', title: 'A Course', terms: ['Autumn 2026'] }),
-  });
-  const result = await find(content, TODAY, {
-    ...SETTINGS,
-    termEnds: { ...SETTINGS.termEnds, Fall: '12-05', Autumn: '12-09' },
-  });
-  assert.deepEqual(lines(result), [
-    'course-current courses/autumn.yaml check',
-    'course-current courses/rob-599.yaml check',
-  ]);
-  assert.match(sentence(result, 'courses/autumn.yaml'), /Autumn 2026, ended on 2026-12-09\.$/);
-  assert.match(sentence(result, 'courses/rob-599.yaml'), /Fall 2026, ended on 2026-12-05\.$/);
 });
 
 /* --- old-preprint --------------------------------------------------------------------------- */
@@ -603,7 +489,6 @@ test('flags are listed likely first, then by rule, then by entry', async (t) => 
   ]);
   assert.deepEqual(result.counts, {
     'student-year': 3,
-    'course-current': 0,
     'old-preprint': 1,
     featured: 2,
     'future-date': 1,
@@ -665,10 +550,9 @@ test('a setting of the wrong kind is replaced by the usual value, and a note say
     'people/sam-rivera.yaml': student({ year: 2026 }),
     'publications/thirteen.yaml': paper({ date: '2025-11' }),
   });
-  const usual = await find(content, '2026-12-21');
-  const result = await find(content, '2026-12-21', {
+  const usual = await find(content);
+  const result = await find(content, TODAY, {
     graduationMonth: 13,
-    termEnds: { Fall: 'December 20' },
     preprintMonths: 'twelve',
     preprintSettledMonths: '36',
     maxPreprints: 0,
@@ -677,9 +561,8 @@ test('a setting of the wrong kind is replaced by the usual value, and a note say
     checked: ['publications/thirteen.yaml'],
   });
   assert.deepEqual(result.flags, usual.flags);
-  assert.equal(usual.flags.length, 3);
+  assert.equal(usual.flags.length, 2);
   assert.deepEqual(result.notes, [
-    'The setting "termEnds" must give each term the day it ends, such as "Fall": "12-20", so the usual term ends were used.',
     'The setting "graduationMonth" must be a whole number from 1 to 12, so the usual value, 9, was used.',
     'The setting "preprintMonths" must be a whole number from 1 to 1200, so the usual value, 12, was used.',
     'The setting "preprintSettledMonths" must be a whole number from 1 to 1200, so the usual value, 36, was used.',
@@ -693,7 +576,7 @@ test('a setting of the wrong kind is replaced by the usual value, and a note say
     { preprintMonths: 40 },
     { preprintSettledMonths: 12 },
   ]) {
-    const result = await find(content, '2026-12-21', crossed);
+    const result = await find(content, TODAY, crossed);
     assert.deepEqual(result.flags, usual.flags);
     assert.deepEqual(result.notes, [
       'The setting "preprintSettledMonths" must be more than "preprintMonths", so the usual values, 12 and 36, were used.',
@@ -705,15 +588,13 @@ test('a setting of the wrong kind is replaced by the usual value, and a note say
 
 test('an empty site is read without trouble', async (t) => {
   const content = await contentWith(t);
-  for (const folder of ['people', 'courses', 'publications', 'media']) {
+  for (const folder of ['people', 'publications', 'media']) {
     await rm(join(content, folder), { recursive: true });
     await mkdir(join(content, folder));
   }
   const result = await find(content);
   assert.deepEqual(result.flags, []);
-  assert.deepEqual(result.notes, [
-    'No course is marked as being taught now, so the Teaching page leads with no course.',
-  ]);
+  assert.deepEqual(result.notes, []);
 });
 
 test('a missing folder and a broken entry are noted, and the rest is still checked', async (t) => {
@@ -724,27 +605,23 @@ test('a missing folder and a broken entry are noted, and the rest is still check
     'publications/empty.yaml': '',
   });
   await rm(join(content, 'media'), { recursive: true });
-  await rm(join(content, 'courses'), { recursive: true });
   const result = await find(content);
   assert.deepEqual(lines(result), ['student-year people/sam-rivera.yaml likely']);
-  // Nothing is said about courses that could not be looked at.
   assert.deepEqual(result.notes, [
     '2 entries in people/ could not be read and were not checked: a-list.yaml, broken.yaml.',
-    'The folder courses/ could not be read, so nothing in it was checked.',
     'One entry in publications/ could not be read and was not checked: empty.yaml.',
     'The folder media/ could not be read, so nothing in it was checked.',
   ]);
 
   const nowhere = await find(join(content, 'no-such-folder'));
   assert.deepEqual(nowhere.flags, []);
-  assert.equal(nowhere.notes.length, 4);
+  assert.equal(nowhere.notes.length, 3);
 });
 
 test('values of the wrong kind are left alone, never guessed at', async (t) => {
   const content = await contentWith(t, {
     'people/text-year.yaml': student({ name: ['Sam', 'Rivera'], year: 'last year' }),
     'people/no-fields.yaml': '{}\n',
-    'courses/text-terms.yaml': course({ current: 'yes', terms: 'Fall 2020' }),
     'publications/odd-dates.yaml': paper({
       title: { en: 'A Paper' },
       year: 'MMXX',
@@ -763,7 +640,6 @@ test('an entry with no name or title is called by its file', async (t) => {
   const content = await contentWith(t, {
     'people/nameless.yaml': student({ name: undefined, year: 2025 }),
     'publications/untitled.yaml': paper({ title: undefined, year: 2024 }),
-    'courses/rob-599.yaml': course({ code: undefined, title: undefined, terms: ['Fall 2025'] }),
   });
   const result = await find(content);
   assert.match(
@@ -773,10 +649,6 @@ test('an entry with no name or title is called by its file', async (t) => {
   assert.match(
     sentence(result, 'publications/untitled.yaml'),
     /^The entry publications\/untitled\.yaml has been/,
-  );
-  assert.match(
-    sentence(result, 'courses/rob-599.yaml'),
-    /^The entry courses\/rob-599\.yaml is marked/,
   );
 });
 
@@ -793,12 +665,12 @@ test('markup and very long text in an entry do not reach the sentences', async (
       year: 2024,
     }),
     'publications/lines.yaml': paper({ title: 'One line\nand another\tand\r\nmore', year: 2024 }),
-    'courses/rob-599.yaml': course({
-      code: `${markup}${'ROB '.repeat(500)}`,
-      title: 'word '.repeat(2000),
-      terms: [`Fall 2025 (${'as '.repeat(1000)})`, `${markup}Autumn ${' '.repeat(3000)}2025`],
+    // With no date it is named in a note as well as in a flag.
+    'media/second-talk.yaml': talk({
+      title: `${markup}${'A Talk '.repeat(900)}`,
+      date: undefined,
+      featured: 2,
     }),
-    'media/second-talk.yaml': talk({ title: `${markup}${'A Talk '.repeat(900)}`, featured: 2 }),
   });
   const result = await find(content);
   assert.equal(result.flags.length, 5);

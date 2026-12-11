@@ -61,6 +61,24 @@ test('anything outside the known folders is left behind, not copied and not run'
   assert.deepEqual((await readdir(out)).sort(), Object.keys(FOLDERS).sort());
 });
 
+test('a folder of entries the site no longer has is left behind like any other', async (t) => {
+  // The site once listed courses. A content repository that still holds that folder is not at
+  // fault for it: its entries are not read, not counted, and not copied.
+  const { incoming, out } = await workspace(t);
+  await mkdir(join(incoming, 'courses'), { recursive: true });
+  await writeFile(
+    join(incoming, 'courses', 'cse-642.yaml'),
+    'order: 1\ncode: CSE 642\ntitle: A course\ninstitution: buffalo\nterms:\n  - Fall 2009\n',
+  );
+  // Not even what would be refused in a folder of the site's.
+  await writeFile(join(incoming, 'courses', 'Not An Entry.txt'), '[unclosed');
+  const { problems, counts } = await gate(incoming, out);
+  assert.deepEqual(problems, []);
+  assert.equal('courses' in FOLDERS, false);
+  assert.equal('courses' in counts, false);
+  assert.deepEqual((await readdir(out)).sort(), Object.keys(FOLDERS).sort());
+});
+
 test('a link to another place on the disk is refused', async (t) => {
   const { root, incoming, out } = await workspace(t);
   await writeFile(join(root, 'secret.yaml'), 'title: not content\n');
@@ -173,8 +191,8 @@ test('a missing folder is reported, and nothing is written when anything is wron
   const { incoming, out } = await workspace(t);
   await mkdir(out, { recursive: true });
   await writeFile(join(out, 'earlier.txt'), 'the last good copy');
-  await rm(join(incoming, 'courses'), { recursive: true });
-  assert.match(await onlyProblem(incoming, out), /^courses\/: this folder is missing/);
+  await rm(join(incoming, 'resources'), { recursive: true });
+  assert.match(await onlyProblem(incoming, out), /^resources\/: this folder is missing/);
   // The earlier clean copy is untouched.
   assert.deepEqual(await readdir(out), ['earlier.txt']);
 });

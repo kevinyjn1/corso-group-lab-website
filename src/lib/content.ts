@@ -8,7 +8,6 @@ export type Publication = CollectionEntry<'publications'>;
 export type Person = CollectionEntry<'people'>;
 export type Area = CollectionEntry<'areas'>;
 export type Resource = CollectionEntry<'resources'>;
-export type Course = CollectionEntry<'courses'>;
 export type Topic = Area['id'];
 
 /** Newest first: by year, then by month when known, then alphabetically by title. */
@@ -37,10 +36,6 @@ export async function getResources(): Promise<Resource[]> {
   return (await getCollection('resources')).sort(
     (a, b) => b.data.year - a.data.year || a.data.name.localeCompare(b.data.name),
   );
-}
-
-export async function getCourses(): Promise<Course[]> {
-  return (await getCollection('courses')).sort((a, b) => a.data.order - b.data.order);
 }
 
 export type MediaItem = CollectionEntry<'media'>;

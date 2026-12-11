@@ -52,7 +52,7 @@ const MOST_TEXT = 200_000;
 const text = (value: unknown) =>
   typeof value === 'string' && value.trim() ? value.trim() : undefined;
 
-/** The six kinds of entry, named as their folders are, and how each is spoken of. */
+/** The five kinds of entry, named as their folders are, and how each is spoken of. */
 const KINDS: Record<
   string,
   { one: string; many: string; page: string; title: (entry: Entry) => string | undefined }
@@ -76,12 +76,6 @@ const KINDS: Record<
     page: 'Code & Data',
     title: (entry) => text(entry.name),
   },
-  courses: {
-    one: 'course',
-    many: 'courses',
-    page: 'Teaching',
-    title: (entry) => [text(entry.code), text(entry.title)].filter(Boolean).join(': ') || undefined,
-  },
   areas: {
     one: 'research area',
     many: 'research areas',
@@ -90,7 +84,7 @@ const KINDS: Record<
   },
 };
 
-/** An entry's file: a folder of one of the six kinds, and a plain name ending in ".yaml". */
+/** An entry's file: a folder of one of the five kinds, and a plain name ending in ".yaml". */
 const ENTRY = /^([a-z]+)\/([a-z0-9][a-z0-9-]*)\.yaml$/;
 
 /*

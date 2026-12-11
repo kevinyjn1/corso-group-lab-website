@@ -20,7 +20,10 @@ import { FOLDERS } from '../content-gate.mjs';
 import { USER_AGENT } from './lib.mjs';
 import { askAddress, checkLinks, isPrivateAddress, isPrivateHost } from './links.mjs';
 
-/** A small content folder: a few real entries, and files the check must leave alone. */
+/**
+ * A small content folder: a few entries as the site keeps them, and files the check must leave
+ * alone.
+ */
 const FIXTURE = fileURLToPath(new URL('./fixtures/links/content/', import.meta.url));
 const SCRIPT = fileURLToPath(new URL('./links.mjs', import.meta.url));
 const TODAY = '2026-12-10';
@@ -29,8 +32,7 @@ const TODAY = '2026-12-10';
 const BITBUCKET = 'https://bitbucket.org/surenkum/bimodal_sparse';
 const DOI_XU = 'https://doi.org/10.1109/CVPR.2015.7298839';
 const DOI_KUMAR = 'https://doi.org/10.1109/TPAMI.2017.2693987';
-const COURSE =
-  'https://github.com/yayuanli-org/awesome-physical-ai/tree/main/courses/umich-26fall-rob599-physically-grounded-ai-agents';
+const REPO = 'https://github.com/yayuanli-org/awesome-physical-ai';
 const PEGGY = 'https://peggysmedleyshow.com/the-academic-side-of-ai';
 const TIME =
   'https://time.com/article/2026/08/26/why-i-stopped-fighting-ai-in-my-classroom-and-started-teaching-with-it/';
@@ -45,7 +47,7 @@ const EVERY_ADDRESS = [
   BITBUCKET,
   DOI_XU,
   DOI_KUMAR,
-  COURSE,
+  REPO,
   PEGGY,
   TIME,
   A2D_PAPER,
@@ -64,7 +66,7 @@ async function workspace(t) {
   return { root, content };
 }
 
-/** A content folder with its six folders and no entries, for a test to fill. */
+/** A content folder with every folder of the site and no entries, for a test to fill. */
 async function emptyWorkspace(t) {
   const root = await mkdtemp(join(tmpdir(), 'review-links-'));
   t.after(() => rm(root, { recursive: true, force: true }));
@@ -218,7 +220,7 @@ test('every answer is sorted into one of four groups', async (t) => {
     [LINKEDIN]: 999,
     // unreachable: no such name, no answer in time, and a server in trouble.
     [PEGGY]: failure('ENOTFOUND'),
-    [COURSE]: timedOut(),
+    [REPO]: timedOut(),
     [HUB]: 503,
   });
   const result = await checkLinks({ content, today: TODAY, sources: {}, ask });
@@ -233,13 +235,13 @@ test('every answer is sorted into one of four groups', async (t) => {
       { url: A2D_PAPER, status: 404, in: ['publications/xu2015humans.yaml', 'resources/a2d.yaml'] },
     ],
     unreachable: [
-      { url: COURSE, reason: 'no answer in 20 seconds', in: ['courses/rob-599-agents.yaml'] },
+      { url: REPO, reason: 'no answer in 20 seconds', in: ['resources/awesome-physical-ai.yaml'] },
       {
         url: PEGGY,
         reason: 'the name does not resolve',
         in: ['media/peggy-smedley-show-the-academic-side-of-ai.yaml'],
       },
-      { url: HUB, reason: 'the server answered 503', in: ['courses/rob-599-agents.yaml'] },
+      { url: HUB, reason: 'the server answered 503', in: ['resources/awesome-physical-ai.yaml'] },
     ],
     refusedHosts: [
       { host: 'doi.org', count: 2 },
@@ -324,7 +326,7 @@ test('an address that cannot be reached is asked a second time before it is repo
     [PEGGY]: [failure('ENOTFOUND'), 200],
     [HUB]: [503, 404],
     [TIME]: [502, 403],
-    [COURSE]: [timedOut(), failure('ECONNREFUSED')],
+    [REPO]: [timedOut(), failure('ECONNREFUSED')],
     [BITBUCKET]: 410,
     [DOI_XU]: 403,
   });
@@ -332,7 +334,7 @@ test('an address that cannot be reached is asked a second time before it is repo
 
   // The second tries come after everything has been asked once, and only for those four.
   assert.deepEqual(asked.slice(0, 11).toSorted(), EVERY_ADDRESS);
-  assert.deepEqual(asked.slice(11).toSorted(), [COURSE, PEGGY, TIME, HUB]);
+  assert.deepEqual(asked.slice(11).toSorted(), [REPO, PEGGY, TIME, HUB]);
 
   // Each is sorted by its second answer.
   assert.deepEqual(result.counts, {
@@ -352,7 +354,11 @@ test('an address that cannot be reached is asked a second time before it is repo
     ],
   );
   assert.deepEqual(result.unreachable, [
-    { url: COURSE, reason: 'the connection was refused', in: ['courses/rob-599-agents.yaml'] },
+    {
+      url: REPO,
+      reason: 'the connection was refused',
+      in: ['resources/awesome-physical-ai.yaml'],
+    },
   ]);
   assert.deepEqual(result.refusedHosts, [
     { host: 'doi.org', count: 1 },
@@ -483,7 +489,7 @@ test('when no site can be reached, nothing throws and a note names the likely ca
 
 test('a missing folder and a broken entry are noted, and the rest is still checked', async (t) => {
   const { content } = await workspace(t);
-  await rm(join(content, 'courses'), { recursive: true });
+  await rm(join(content, 'resources'), { recursive: true });
   await writeFile(join(content, 'media', 'broken.yaml'), 'title: "unclosed\nyear: 2026\n');
   const { ask, asked } = fakeAsk();
   const result = await checkLinks({ content, today: TODAY, sources: {}, ask });
@@ -494,10 +500,11 @@ test('a missing folder and a broken entry are noted, and the rest is still check
   );
   assert.equal(
     result.notes[1],
-    'The content has no courses/ folder, so no addresses were read from it.',
+    'The content has no resources/ folder, so no addresses were read from it.',
   );
-  assert.deepEqual(asked, [BITBUCKET, DOI_XU, DOI_KUMAR, A2D_PAPER, A2D_DATA, A2D_SITE]);
-  assert.equal(result.counts.ok, 6);
+  // What is left is what the papers link to.
+  assert.deepEqual(asked, [BITBUCKET, DOI_XU, DOI_KUMAR, A2D_PAPER, A2D_DATA]);
+  assert.equal(result.counts.ok, 5);
 });
 
 test('nothing a site sends reaches the result but the number of its status', async (t) => {

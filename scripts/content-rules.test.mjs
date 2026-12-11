@@ -69,8 +69,6 @@ test('entries written the way a form writes them are accepted', async (t) => {
       "title: A talk\nkind: video\noutlet: A Channel\ndate: 2027-03-09\nurl: https://example.org/talk\nyoutubeId: ''\nsummary: ''\nfeatured: null\nproject: ''\n",
     'media/year-only.yaml':
       'title: An article\nkind: press\noutlet: A Paper\ndate: 2027\nurl: http://example.org/article\n',
-    'courses/form-course.yaml':
-      "order: 99\ncode: ROB 000\ntitle: A course\ninstitution: michigan\nterms: [Fall 2027, '']\nsummary: ''\nurl: ''\nlinks: null\n",
     'resources/form-release.yaml':
       "name: A dataset\nkind: dataset\nyear: 2027\nsummary: What it is.\ntopics: [robotics]\nawards: ['']\nlinks:\n  - label: Project\n    href: https://example.org/data\n",
   });

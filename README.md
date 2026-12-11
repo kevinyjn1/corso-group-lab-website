@@ -32,8 +32,8 @@ The first test run needs a browser: `npx playwright install chromium`.
 
 ## Content
 
-The site's code is here. Its content (every paper, person, talk, release, course, and research
-area) is in a second repository,
+The site's code is here. Its content (every paper, person, talk, release, and research area) is
+in a second repository,
 [corso-group-lab-website-content](https://github.com/kevinyjn1/corso-group-lab-website-content),
 where people who are not programmers change it: by asking in plain words, or by editing an
 entry's file in the browser. **That repository's README is the guide to changing and to managing
@@ -49,7 +49,6 @@ Each entry is one small YAML file named by its id, in a folder per kind:
 | `people/`       | person, current or alumni          |
 | `media/`        | talk, podcast, article, or essay   |
 | `resources/`    | dataset or software release        |
-| `courses/`      | course                             |
 | `areas/`        | research area (a fixed set of six) |
 
 The site builds from the folder named in `CONTENT_DIR`. Without it, it builds from
@@ -91,7 +90,7 @@ setup guards.
   were added to the content repository, and by its own workflows, whose drafts a person approves.
 - **Content is untrusted until checked.** Before a publish,
   [`scripts/content-gate.mjs`](scripts/content-gate.mjs) copies from the content repository only
-  what it recognizes (the six folders, plain `.yaml` files with simple names, one entry each, of a
+  what it recognizes (the five folders, plain `.yaml` files with simple names, one entry each, of a
   sane size, with no links to other places and no YAML tricks) and never runs anything it reads.
   Then the rules above check every field, and
   [`tests/publish.spec.ts`](tests/publish.spec.ts) tests every page of the build.
@@ -152,13 +151,12 @@ running the code in [`scripts/review/`](scripts/review/) in three steps:
      sentence, an address inside a private network, or the four hosts named in
      [`links.json`](scripts/review/sources/links.json), which turn every robot away: LinkedIn
      under two names, Medium, and one blog.
-   - [`stale.mjs`](scripts/review/stale.mjs) reads the entries and the date for seven signs of
+   - [`stale.mjs`](scripts/review/stale.mjs) reads the entries and the date for six signs of
      age: a current member whose expected year of finishing has passed, or has come and it is
-     September or later; a course marked as taught now whose newest term has ended; a preprint
-     between one and three years old, which may have been published since; featured talks whose
-     numbers tie or skip, or whose newest is over a year old; a paper or talk dated after today;
-     one name twice in the same list of people; and a preprint whose title the site also lists
-     as a published paper. An entry that a person has looked at and found right can be named in
+     September or later; a preprint between one and three years old, which may have been
+     published since; featured talks whose numbers tie or skip, or whose newest is over a year
+     old; a paper or talk dated after today; one name twice in the same list of people; and a
+     preprint whose title the site also lists as a published paper. An entry that a person has looked at and found right can be named in
      [`stale.json`](scripts/review/sources/stale.json), and is then not pointed out again.
 
    One that fails does not stop the others; the proposal says which check did not run.
@@ -237,7 +235,7 @@ answers with a pull request, running [`request.mjs`](scripts/review/request.mjs)
    It is told to use only what the request and the records say, to keep every line the request
    does not mention, and to ask rather than guess.
 3. **Apply.** Nothing in the answer is trusted. A change is kept only if it is one whole entry
-   in one of the six folders with a simple name, and the content still passes the gate and the
+   in one of the five folders with a simple name, and the content still passes the gate and the
    rules with it. The rest is dropped with the reason. What is kept is opened as a pull request
    that lists each change, what was dropped, and the model's questions; with nothing to keep,
    the reasons are posted on the issue.
@@ -283,10 +281,10 @@ opened, and once more for each entry the draft changes.
 A draft is not built yet, so a preview draws its entries in the browser, with the markup and
 under the styles of the page each kind is shown on: a paper as its row of the Publications page,
 a person as their card or row of the People page, and so on for talks and press, code and data,
-courses and research areas. Each kind has three small pieces that are kept together:
+and research areas. Each kind has three small pieces that are kept together:
 
 - what the entry says on its page, worked out in one file of `src/lib/` that the page's
-  component and the drawing both use (`pub-row.ts`, `people.ts`, `courses.ts`, `areas.ts`);
+  component and the drawing both use (`pub-row.ts`, `people.ts`, `areas.ts`);
 - a drawer in [src/scripts/draw/kinds/](src/scripts/draw/kinds/), which writes that component's
   markup in the browser;
 - a part in [src/components/drawings/](src/components/drawings/), which puts the component on
@@ -462,7 +460,7 @@ page at `/vigil/`.
 - **Details.** Four rules, each with a test behind it. Do not say twice what the page already
   shows right there. A pattern has no exceptions: every row of a timeline is a date, every title
   of a list is in one case. A link opens the thing its words name: a post is linked as the post,
-  never as a profile, and a link to one term of a course sits on that term. And no running
+  never as a profile. And no running
   totals: a count of things that keep growing ("48 items in all") is left out unless the number
   is the point.
 - **The home page** opens with one film of the group's own footage, as wide as the page's
@@ -567,7 +565,7 @@ Upload the contents of `dist/` to the host. CI runs the end-to-end tests against
 
 ## Where the content came from
 
-The publication list, alumni, courses, and honors were compiled from the previous website and from
+The publication list, alumni, and honors were compiled from the previous website and from
 Prof. Corso's public curriculum vitae (April 2025). Papers from 2025 onward, their venues, and the
 citation figures were checked against his Google Scholar profile and arXiv in November 2026. Alumni
 positions are as stated in that CV, which is the newest public source for them. Current members

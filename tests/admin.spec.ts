@@ -751,7 +751,10 @@ test('a preview says what it could not read, and never takes a draft at its word
           'name: <img src=x onerror="document.title=\'pwned\'">\nrole: phd\nstatus: current\n',
         ),
         added('publications/broken.yaml', 'title: [unclosed\n  - nonsense: {\n'),
-        removed('courses/old-course.yaml', 'order: 1\ncode: EX 101\ntitle: An Example\n'),
+        removed(
+          'resources/old-release.yaml',
+          'name: An Example Release\nkind: dataset\nyear: 2019\n',
+        ),
         // Changed, but with no patch to read (GitHub leaves it out of a large change).
         { filename: 'areas/video.yaml', status: 'modified', sha: 'd'.repeat(40) },
         // A field with a name every object answers to is a field like any other.
@@ -763,8 +766,10 @@ test('a preview says what it could not read, and never takes a draft at its word
         },
         added('README.md', '# A guide\n'),
         added('scripts/run.sh', 'echo hello\n'),
-        // So is a folder with such a name: it is not one of the six kinds.
+        // So is a folder with such a name: it is not one of the five kinds.
         added('constructor/prototype.yaml', 'title: Not an entry\n'),
+        // And so is a folder the site once read and no longer does: it listed courses.
+        added('courses/old-course.yaml', 'order: 1\ncode: EX 101\ntitle: An Example\n'),
       ],
     },
     blobs: { ['e'.repeat(40)]: 'name: Odd Fields\nconstructor: after\n' },
@@ -779,7 +784,7 @@ test('a preview says what it could not read, and never takes a draft at its word
     'A new person for the People page.',
     'A change to a person on the People page.',
     'A change to a research area on the Research page.',
-    'Takes a course off the Teaching page.',
+    'Takes a release off the Code & Data page.',
   ]);
   await expect(
     shown.locator('.entry', { hasText: 'Odd Fields' }).locator('.fields tbody tr'),
@@ -795,11 +800,12 @@ test('a preview says what it could not read, and never takes a draft at its word
   await expect(shown.locator('.entry', { hasText: 'video' }).locator('.entry-note')).toHaveText(
     'This entry could not be read here. Read it on GitHub before approving.',
   );
-  await expect(shown.locator('.entry', { hasText: 'EX 101: An Example' })).toHaveCount(1);
+  await expect(shown.locator('.entry', { hasText: 'An Example Release' })).toHaveCount(1);
+  await expect(shown.locator('.entry', { hasText: 'EX 101' })).toHaveCount(0);
   // Files that are not entries are named, and left to GitHub.
   const others = shown.locator('.panel-others');
   await expect(others).toContainText(
-    'It also changes 3 files that are not entries: README.md, scripts/run.sh, and constructor/prototype.yaml.',
+    'It also changes 4 files that are not entries: README.md, scripts/run.sh, constructor/prototype.yaml, and courses/old-course.yaml.',
   );
   const repo = await repository(page);
   await expect(others.locator('a')).toHaveAttribute(
@@ -969,7 +975,7 @@ test('the page says who can use it, and how the monthly review looks for what is
     'It asks each outside address that an entry gives as a link whether it still answers, and lists the ones that answer "not found" or "gone". Sites known to refuse every automatic visitor, such as LinkedIn and Medium, are not asked.',
   );
   await expect(looks.nth(3)).toHaveText(
-    `For example a current member past the year they expected to finish, a course marked as taught now after its newest term ended, or a preprint between ${stale.preprintMonths} and ${stale.preprintSettledMonths} months old.`,
+    `For example a current member past the year they expected to finish, or a preprint between ${stale.preprintMonths} and ${stale.preprintSettledMonths} months old.`,
   );
   await expect(review.locator('.misses')).toHaveText(
     'What it can miss: a paper that does not list Prof. Corso as an author, a paper the indexes have not caught up with, a talk or article published anywhere but those feeds, and videos, because YouTube asks robots not to read its channels. Ask for those below, under Ask for a change.',
@@ -995,7 +1001,7 @@ test('the page says who can use it, and how the monthly review looks for what is
     'Jason Corso on YouTube',
   ]);
   expect(links.ignoreHosts).toEqual(expect.arrayContaining(['linkedin.com', 'medium.com']));
-  for (const rule of ['student-year', 'course-current', 'old-preprint']) {
+  for (const rule of ['student-year', 'old-preprint']) {
     expect(stale.rules[rule], rule).toBe(true);
   }
 });

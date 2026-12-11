@@ -2,16 +2,14 @@
  * The "stale" part of the monthly review: entries that time has overtaken.
  *
  * Most of what goes wrong on a site like this one goes wrong without anyone touching it. A
- * student's expected year passes, a term ends, a preprint is published, and the entry still says
- * what was true on the day it was written. This script reads the content and today's date, and
+ * student's expected year passes, a preprint is published, and the entry still says what was
+ * true on the day it was written. This script reads the content and today's date, and
  * nothing else, and points out each such entry in one plain sentence for a person to look at.
  * It proposes nothing, changes nothing, and never uses the network.
  *
  * What it points out. Each rule has a short name, used in the result and in the settings:
  * - student-year: a current member whose expected year of finishing has passed. From the month
  *   of graduation in that year itself it says, more softly, that they may have graduated.
- * - course-current: a course marked as being taught now whose newest term has ended. A term the
- *   script cannot read is never called ended: a note says that it could not be read.
  * - old-preprint: a preprint between two ages, which may have appeared at a venue since. A
  *   younger one has had little time to be published. An older one that was never published has
  *   settled as a preprint, and asking about it again every month would be noise: those are
@@ -37,7 +35,6 @@ import { normalizeTitle, readArgs, readSources, writeJson } from './lib.mjs';
 /** Every rule and the function that applies it, in the order their flags are listed. */
 const CHECKS = {
   'student-year': studentYear,
-  'course-current': courseCurrent,
   'old-preprint': oldPreprint,
   featured: featuredMedia,
   'future-date': futureDate,
@@ -54,11 +51,6 @@ const DEFAULTS = {
   rules: Object.fromEntries(RULES.map((rule) => [rule, true])),
   /** The month, 1 to 12, from which a student who expected to finish this year may have. */
   graduationMonth: 9,
-  /**
-   * The day each term ends, as "MM-DD". These are the terms of the University of Michigan. A
-   * term whose name is not listed here cannot be read, and is never called ended.
-   */
-  termEnds: { Winter: '04-30', Spring: '06-30', Summer: '08-31', Fall: '12-20' },
   /** A preprint older than this many months is pointed out... */
   preprintMonths: 12,
   /**
@@ -78,7 +70,7 @@ const DEFAULTS = {
 };
 
 /** The folders of the content this part reads. */
-const FOLDERS = ['people', 'courses', 'publications', 'media'];
+const FOLDERS = ['people', 'publications', 'media'];
 
 /** The longest a name, a title, and a file name may run inside a sentence. */
 const NAME = 60;
@@ -107,11 +99,9 @@ export async function findStale({ content, today, sources }) {
   const setup = [];
   const settings = readSettings(sources, setup);
 
-  const context = { now, settings, notes: said, missing: new Set() };
+  const context = { now, settings, notes: said };
   for (const folder of FOLDERS) {
-    const entries = await readFolder(content, folder, unread);
-    if (!entries) context.missing.add(folder);
-    context[folder] = entries ?? [];
+    context[folder] = (await readFolder(content, folder, unread)) ?? [];
   }
 
   const flags = [];
@@ -198,71 +188,6 @@ function studentYear({ people, now, settings }) {
     }
   }
   return flags;
-}
-
-/**
- * A course marked `current` whose newest term ended before today. The Teaching page leads with
- * such a course. Also says, as a note, when no course at all is marked.
- */
-function courseCurrent({ courses, now, settings, notes, missing }) {
-  const flags = [];
-  const endOf = termReader(settings.termEnds);
-  const marked = courses.filter((course) => course.data.current === true);
-  if (marked.length === 0 && !missing.has('courses')) {
-    notes.push(
-      'No course is marked as being taught now, so the Teaching page leads with no course.',
-    );
-  }
-  for (const course of marked) {
-    const { code, title, terms } = course.data;
-    const name = [plain(code, 30), plain(title, NAME) && `"${plain(title, NAME)}"`]
-      .filter(Boolean)
-      .join(' ');
-    const what = `${name || `The entry ${plain(course.file, FILE)}`} is marked as being taught now`;
-    const read = (Array.isArray(terms) ? terms : []).map((term) => ({ term, end: endOf(term) }));
-    const unreadable = read.filter(({ end }) => !end);
-    // The newest term is the one that ends last, wherever it stands in the list.
-    const newest = read
-      .filter(({ end }) => end)
-      .sort((a, b) => compare(a.end, b.end))
-      .at(-1);
-
-    // A term that is still running settles it, whatever the unreadable terms may be.
-    if (newest && newest.end >= now.text) continue;
-    if (read.length === 0) {
-      notes.push(
-        `${what} but lists no term, so the review cannot tell whether it has ended (${plain(course.file, FILE)}).`,
-      );
-    } else if (unreadable.length > 0) {
-      notes.push(
-        `${what}, but its term "${plain(unreadable[0].term, 30)}" cannot be read, so the review cannot tell whether the course has ended (${plain(course.file, FILE)}).`,
-      );
-    } else {
-      flags.push({
-        entry: course.file,
-        weight: 'check',
-        what: `${what} and leads the Teaching page, but its newest term, ${plain(newest.term, 30)}, ended on ${newest.end}.`,
-      });
-    }
-  }
-  return flags;
-}
-
-/**
- * A reader of terms as the content writes them, "Fall 2026" or "Fall 2015 (as EECS 598)". It
- * gives the day the term ended as "YYYY-MM-DD", or null for a term it cannot read.
- * @param {Record<string, string>} termEnds
- */
-function termReader(termEnds) {
-  const ends = new Map(
-    Object.entries(termEnds).map(([season, end]) => [season.trim().toLowerCase(), end]),
-  );
-  return (term) => {
-    if (typeof term !== 'string' || term.length > 80) return null;
-    const match = /^(\S.*?)\s+(\d{4})(?:\s*\([^()]*\))?$/.exec(term.trim());
-    const end = match && ends.get(match[1].toLowerCase());
-    return end ? `${match[2]}-${end}` : null;
-  };
 }
 
 /**
@@ -554,18 +479,6 @@ function readSettings(sources, notes) {
     return DEFAULTS[name];
   };
 
-  let termEnds = DEFAULTS.termEnds;
-  if (given.termEnds !== undefined) {
-    const ends = isRecord(given.termEnds) ? Object.entries(given.termEnds) : [];
-    if (ends.length > 0 && ends.every(([season, end]) => season.trim() && isMonthDay(end))) {
-      termEnds = Object.fromEntries(ends);
-    } else {
-      notes.push(
-        'The setting "termEnds" must give each term the day it ends, such as "Fall": "12-20", so the usual term ends were used.',
-      );
-    }
-  }
-
   const graduationMonth = number('graduationMonth', 1, 12);
   let preprintMonths = number('preprintMonths', 1, 1200);
   let preprintSettledMonths = number('preprintSettledMonths', 1, 1200);
@@ -581,7 +494,6 @@ function readSettings(sources, notes) {
   return {
     rules: Object.fromEntries(RULES.map((rule) => [rule, rules[rule] !== false])),
     graduationMonth,
-    termEnds,
     preprintMonths,
     preprintSettledMonths,
     maxPreprints: number('maxPreprints', 1, 1000),
@@ -615,14 +527,6 @@ function readWhen(value) {
   if (month !== null && (month < 1 || month > 12)) return null;
   if (day !== null && new Date(Date.UTC(year, month - 1, day)).getUTCDate() !== day) return null;
   return { text, year, month, day };
-}
-
-/** True for "MM-DD" that names a real day of the year. */
-function isMonthDay(value) {
-  // 2024 is a leap year, so February 29 is accepted.
-  return (
-    typeof value === 'string' && /^\d{2}-\d{2}$/.test(value) && readWhen(`2024-${value}`) !== null
-  );
 }
 
 /**

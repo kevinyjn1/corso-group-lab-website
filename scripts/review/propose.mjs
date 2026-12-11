@@ -28,7 +28,7 @@ import { fileURLToPath } from 'node:url';
 import { gate } from '../content-gate.mjs';
 import { compare, readHidden } from './rehearse.mjs';
 
-/** The kinds of entry a draft may hold. People, courses, releases and areas are never drafted. */
+/** The kinds of entry a draft may hold. People, releases and areas are never drafted. */
 const DRAFTED = ['publications', 'media'];
 const ENTRY_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*\.yaml$/;
 const MAX_ENTRY_BYTES = 64 * 1024;

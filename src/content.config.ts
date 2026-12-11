@@ -177,31 +177,6 @@ const resources = defineCollection({
   }),
 });
 
-const courses = defineCollection({
-  loader: entries('courses'),
-  schema: z.strictObject({
-    order: z.number().int(),
-    code: text,
-    title: text,
-    institution: z.enum(['michigan', 'buffalo']),
-    /** Terms taught, newest first, for example "Fall 2023". */
-    terms: texts(1),
-    summary: maybe(text),
-    url: maybe(url),
-    /**
-     * When the page at `url` is that of one offering among several, the term it belongs to. That
-     * term is then the link, and the title is not, so no link promises more than it opens.
-     */
-    urlTerm: maybe(text),
-    /** True for a course being taught this term: it is featured at the top of the page. */
-    current: orElse(z.boolean(), false),
-    /** Who the course is taught with, for example "Yayuan Li". */
-    with: maybe(text),
-    /** Extra links for a current course, such as readings or related writing. */
-    links: z.preprocess((value) => blank(value) ?? [], z.array(labeledLink)),
-  }),
-});
-
 const media = defineCollection({
   loader: entries('media'),
   schema: z.strictObject({
@@ -223,4 +198,4 @@ const media = defineCollection({
   }),
 });
 
-export const collections = { publications, people, areas, resources, courses, media };
+export const collections = { publications, people, areas, resources, media };

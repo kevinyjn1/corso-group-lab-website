@@ -1,0 +1,11 @@
+name: Awesome Physical AI
+kind: software
+year: 2026
+summary: A hub of papers on physical AI.
+topics:
+  - robotics
+links:
+  - label: Code
+    href: https://github.com/yayuanli-org/awesome-physical-ai
+  - label: Website
+    href: https://yayuanli-org.github.io/awesome-physical-ai/

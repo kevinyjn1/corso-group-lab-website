@@ -4,7 +4,7 @@
  *
  * Someone who is allowed to change the site writes what they want as a GitHub issue ("add this
  * paper: https://arxiv.org/abs/2611.19559", "Jane Doe graduated in May and is now at MIT",
- * "remove the 2019 course"). This script turns that into changed entry files. A workflow opens
+ * "remove the 2019 podcast"). This script turns that into changed entry files. A workflow opens
  * them as a pull request, and a person reads it and merges it, or does not. Nothing here
  * publishes.
  *
@@ -673,7 +673,6 @@ const ABOUT = {
     `${data.name} (${[data.role, data.status, data.year].filter(Boolean).join(', ')})`,
   media: (data) => `${data.title} (${[data.outlet, data.date].filter(Boolean).join(', ')})`,
   resources: (data) => `${data.name} (${[data.kind, data.year].filter(Boolean).join(', ')})`,
-  courses: (data) => `${data.code}: ${data.title} (${list(data.terms).join(', ')})`,
   areas: (data) => String(data.title),
 };
 
@@ -683,7 +682,6 @@ const KIND = {
   people: 'status',
   media: 'kind',
   resources: 'kind',
-  courses: 'institution',
 };
 
 /** Two entries of a folder to show how the site writes them: the newest, and one of another kind. */
@@ -1266,13 +1264,10 @@ async function keepSound({ taken, content, work, dropped, check }) {
   throw new Error('The checks did not settle.');
 }
 
-/** What an entry is called in a sentence: its title or name, or for a course its code and title. */
-function labelOf(folder, data) {
+/** What an entry is called in a sentence: its title or name. */
+function labelOf(data) {
   const entry = object(data);
-  const label =
-    folder === 'courses'
-      ? [entry.code, entry.title].filter((part) => typeof part === 'string').join(': ')
-      : (entry.title ?? entry.name);
+  const label = entry.title ?? entry.name;
   return typeof label === 'string' || typeof label === 'number' ? String(label) : '';
 }
 
@@ -1314,7 +1309,7 @@ function fieldsChanged(before, after) {
 
 const WHAT = { add: 'New entry', change: 'Changed entry', remove: 'Removed entry' };
 const CAN_DO =
-  'This tool adds, changes, and removes entries: papers, people, talks and articles, datasets and software, courses, and the text of the research areas.';
+  'This tool adds, changes, and removes entries: papers, people, talks and articles, datasets and software, and the text of the research areas.';
 /** Said the way the monthly review says it (propose.mjs), so that one guide answers both. */
 const NOT_CONNECTED =
   'This repository is not connected to the Claude API (the repository variables `ANTHROPIC_FEDERATION_RULE_ID` and `ANTHROPIC_ORGANIZATION_ID` are not set)';
@@ -1367,7 +1362,7 @@ function writeUp({ about, state, read, kept, dropped, run }) {
 
   const changeLines = (full) =>
     kept.map((change) => {
-      const label = labelOf(change.folder, change.data ?? change.before);
+      const label = labelOf(change.data ?? change.before);
       const first = `- **${WHAT[change.action]}:** \`${change.file}\`${label ? ` - ${inert(label, 200)}` : ''}`;
       if (!full) return first;
       return [

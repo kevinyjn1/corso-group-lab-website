@@ -1,7 +1,7 @@
 /**
  * The link check of the monthly review: which outside addresses in the content no longer work.
  *
- * Every paper, talk, course and release on the site points somewhere else: a publisher, a code
+ * Every paper, talk and release on the site points somewhere else: a publisher, a code
  * repository, a video. Those places move and close, and nobody notices until a visitor follows a
  * link to nothing. This script collects every outside address in the content, asks each one
  * once, and writes down the ones that are gone, so that a person can repair or remove them.
