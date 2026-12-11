@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { at } from './base-path';
 import { colors, pages } from './helpers';
@@ -65,24 +66,51 @@ const everything = [
   }),
 ];
 
+/** What GitHub is to answer in a test. A test may change it between two questions. */
+interface Answers {
+  open: unknown;
+  all?: unknown;
+  /** Every question is refused with this status. */
+  status?: number;
+  /** The files each draft changes, by the draft's number. */
+  files?: Record<string, unknown>;
+  /** A file's whole text, by the name GitHub gives that version of it. */
+  blobs?: Record<string, string>;
+  /** What became of each draft, by its number. */
+  pulls?: Record<string, unknown>;
+}
+
 /** Answers in GitHub's place, and notes what it was asked. */
-async function github(page: Page, record: { open: unknown; all?: unknown; status?: number }) {
+async function github(page: Page, record: Answers) {
   const asked: string[] = [];
   await page.route('https://api.github.com/**', async (route) => {
     const url = new URL(route.request().url());
     asked.push(`${url.pathname}?${url.searchParams}`);
     const headers = { 'access-control-allow-origin': '*' };
-    if (record.status) {
-      return route.fulfill({ status: record.status, headers, json: { message: 'no' } });
+    const no = (status: number) => route.fulfill({ status, headers, json: { message: 'no' } });
+    if (record.status) return no(record.status);
+    const [kind, ...rest] = url.pathname.split('/').slice(4);
+    if (kind === 'issues') {
+      const body = url.searchParams.get('state') === 'open' ? record.open : (record.all ?? []);
+      return route.fulfill({ headers, json: body });
     }
-    const body = url.searchParams.get('state') === 'open' ? record.open : (record.all ?? []);
-    await route.fulfill({ headers, json: body });
+    if (kind === 'pulls' && rest[1] === 'files') {
+      const files = record.files?.[rest[0]];
+      return files ? route.fulfill({ headers, json: files }) : no(404);
+    }
+    if (kind === 'pulls' && rest.length === 1) {
+      return route.fulfill({ headers, json: record.pulls?.[rest[0]] ?? { state: 'open' } });
+    }
+    if (kind === 'git' && rest[0] === 'blobs' && record.blobs?.[rest[1]] !== undefined) {
+      return route.fulfill({ headers, contentType: 'text/plain', body: record.blobs[rest[1]] });
+    }
+    return no(404);
   });
   return asked;
 }
 
 const list = (page: Page, name: string) => page.locator(`[data-admin-list="${name}"]`);
-const rows = (page: Page, name: string) => list(page, name).locator('li');
+const rows = (page: Page, name: string) => list(page, name).locator('> ul > li');
 /** The sentences a list shows. Those for its other states are in the page, not shown. */
 const said = (page: Page, name: string) => list(page, name).locator('p:visible');
 /** Where each list is on GitHub, and how the page names it. */
@@ -393,4 +421,364 @@ test.describe('with JavaScript disabled, the admin page', () => {
       await expect(line).toBeHidden();
     }
   });
+});
+
+/*
+ * A draft's buttons: Preview, Approve and Decline.
+ */
+
+const SAMPLE = new URL('../sample-content/', import.meta.url);
+const sample = (file: string) => readFileSync(new URL(file, SAMPLE), 'utf8');
+
+/** A new file, as GitHub lists it among a draft's files: its patch is the whole file. */
+function added(filename: string, text: string) {
+  const lines = text.replace(/\n$/, '').split('\n');
+  return {
+    filename,
+    status: 'added',
+    sha: 'a'.repeat(40),
+    patch: `@@ -0,0 +1,${lines.length} @@\n${lines.map((line) => `+${line}`).join('\n')}`,
+  };
+}
+
+/** A removed file: its patch is the whole file as it was. */
+function removed(filename: string, text: string) {
+  const lines = text.replace(/\n$/, '').split('\n');
+  return {
+    filename,
+    status: 'removed',
+    sha: 'b'.repeat(40),
+    patch: `@@ -1,${lines.length} +0,0 @@\n${lines.map((line) => `-${line}`).join('\n')}`,
+  };
+}
+
+/** A paper of the sample content, proposed as if the site did not list it yet. */
+const PAPER = 'publications/fan2026reswam.yaml';
+
+/** A person as their entry is after a draft, and the draft's change to it, in two places. */
+const PERSON = 'people/pat-example.yaml';
+const personAfter = `name: Pat Example
+role: phd
+status: alumni
+program: ROB
+year: 2026
+focus: Video understanding
+thesis: On Things
+firstPosition: Example Labs
+url: https://example.org/pat
+`;
+const personPatch = `@@ -2,3 +2,3 @@
+ role: phd
+-status: current
++status: alumni
+ program: ROB
+@@ -5,4 +5,5 @@
+-year: 2027
++year: 2026
+ focus: Video understanding
++thesis: On Things
++firstPosition: Example Labs
+ url: https://example.org/pat
+-note: A note
+\\ No newline at end of file`;
+
+/** The descriptions the two workflows write, with what they say about each entry. */
+const reviewBody = `Nothing in it is published until a person approves it.
+
+## Proposed entries (2)
+
+Each is in "Files changed". Read it against its source before approving.
+
+- **New paper:** A paper \\(new\\) (\`${PAPER}\`)  
+  Source: [arxiv.org](https://arxiv.org/abs/2601.00001)  
+  The model's reason: One of its authors is J. J. Corso, and the site does not list it \\(yet\\).
+- **New paper:** Another (\`publications/untitled-paper.yaml\`)  
+  Source: not given. Check this entry with extra care.
+
+## To accept
+`;
+const requestBody = `## Changes to approve (1)
+
+- **Changed entry:** \`${PERSON}\` - Pat Example  
+  Changed: \`status\`, \`year\`.  
+  The model's reason: The request says Pat defended in May 2026 <b>and left</b>.
+
+Closes #10
+`;
+
+const drafts = [
+  entry(12, 'Monthly review, January 2027: 2 entries to approve', { ...pull, body: reviewBody }),
+  entry(11, 'Request #10: Pat Example defended', { ...pull, body: requestBody }),
+];
+const draftFiles = {
+  12: [
+    added(PAPER, sample(PAPER)),
+    // An entry its page could not draw: it has no title.
+    added('publications/untitled-paper.yaml', 'venue: Example Conference\nyear: 2027\n'),
+  ],
+  11: [{ filename: PERSON, status: 'modified', sha: 'c'.repeat(40), patch: personPatch }],
+};
+const draftBlobs = { ['c'.repeat(40)]: personAfter };
+
+const draft = (page: Page, number: number) => page.locator(`[data-admin-draft="${number}"]`);
+const panel = (page: Page, number: number) => draft(page, number).locator('[data-admin-panel]');
+
+test('Preview shows what a draft would add, with the reason and the source of each entry', async ({
+  page,
+}) => {
+  const asked = await github(page, { open: drafts, files: draftFiles, blobs: draftBlobs });
+  await page.goto(at('/admin/'));
+  const repo = await repository(page);
+  const review = draft(page, 12);
+  const button = review.getByRole('button', { name: 'Preview' });
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
+  await expect(panel(page, 12)).toBeHidden();
+  // Nothing about a draft's files is asked until its preview is.
+  expect(asked.filter((question) => question.includes('/pulls/'))).toEqual([]);
+
+  await button.click();
+  await expect(review.getByRole('button', { name: 'Hide preview' })).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  );
+  const shown = panel(page, 12);
+  await expect(shown.locator('.group-name')).toHaveText([
+    '2 new papers for the Publications page.',
+  ]);
+  const entries = shown.locator('.entry');
+  await expect(entries).toHaveCount(2);
+
+  const paper = entries.nth(0);
+  // What the review wrote about it: where it was found, and why.
+  await expect(paper.locator('.entry-why')).toHaveText(
+    "The AI model's reason: One of its authors is J. J. Corso, and the site does not list it (yet).",
+  );
+  const source = paper.locator('.entry-links a').first();
+  await expect(source).toHaveText('arxiv.org');
+  await expect(source).toHaveAttribute('href', 'https://arxiv.org/abs/2601.00001');
+  // And its own place on the draft's "Files changed" page on GitHub.
+  await expect(
+    paper.getByRole('link', { name: 'Read or correct this entry on GitHub' }),
+  ).toHaveAttribute(
+    'href',
+    new RegExp(`^https://github\\.com/${repo}/pull/12/files#diff-[0-9a-f]{64}$`),
+  );
+
+  // An entry its page could not draw is said field by field, under the name of its file.
+  const untitled = entries.nth(1);
+  await expect(untitled.locator('.entry-title')).toHaveText('untitled-paper');
+  await expect(untitled.locator('entry-drawing')).toHaveCount(0);
+  await expect(untitled.locator('.fields tbody tr')).toHaveText([
+    /^\s*Venue\s*Example Conference\s*$/,
+    /^\s*Year\s*2027\s*$/,
+  ]);
+  await expect(untitled.locator('.entry-note')).toHaveText(
+    'No source was given for this entry. Check it with extra care.',
+  );
+
+  // Folded and opened again, it is not asked for twice.
+  await review.getByRole('button', { name: 'Hide preview' }).click();
+  await expect(shown).toBeHidden();
+  await review.getByRole('button', { name: 'Preview' }).click();
+  await expect(entries).toHaveCount(2);
+  expect(asked.filter((question) => question.includes('/pulls/'))).toEqual([
+    `/repos/${repo}/pulls/12/files?per_page=100`,
+  ]);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    ),
+  ).toBe(0);
+});
+
+test('Preview shows a change field by field: what an entry holds now, and after approval', async ({
+  page,
+}) => {
+  await github(page, { open: drafts, files: draftFiles, blobs: draftBlobs });
+  await page.goto(at('/admin/'));
+  await draft(page, 11).getByRole('button', { name: 'Preview' }).click();
+  const shown = panel(page, 11);
+
+  await expect(shown.locator('.group-name')).toHaveText([
+    'A change to a person on the People page.',
+  ]);
+  await expect(shown.locator('.entry-title')).toHaveText('Pat Example');
+  // Only what changes, worked out from the entry after the change and the change itself.
+  await expect(shown.locator('.fields thead th')).toHaveText(['Field', 'Now', 'After approval']);
+  const cells = await shown
+    .locator('.fields tbody tr')
+    .evaluateAll((rows) =>
+      rows.map((row) => [...row.children].map((cell) => cell.textContent!.trim())),
+    );
+  expect(cells).toEqual([
+    ['Status', 'current', 'alumni'],
+    ['Year', '2027', '2026'],
+    ['Note', 'A note', 'Removed'],
+    ['Thesis', 'Not given', 'On Things'],
+    ['First position', 'Not given', 'Example Labs'],
+  ]);
+  // Markup in what the model wrote is shown as the letters it is.
+  await expect(shown.locator('.entry-why')).toHaveText(
+    "The AI model's reason: The request says Pat defended in May 2026 <b>and left</b>.",
+  );
+  await expect(shown.locator('.entry-why b')).toHaveCount(0);
+});
+
+test('a preview says what it could not read, and never takes a draft at its word', async ({
+  page,
+}) => {
+  const record: Answers = {
+    open: [
+      entry(30, 'A draft of odd files', { ...pull, user: manager, author_association: 'OWNER' }),
+    ],
+    files: {
+      30: [
+        added(
+          'people/mallory.yaml',
+          'name: <img src=x onerror="document.title=\'pwned\'">\nrole: phd\nstatus: current\n',
+        ),
+        added('publications/broken.yaml', 'title: [unclosed\n  - nonsense: {\n'),
+        removed('courses/old-course.yaml', 'order: 1\ncode: EX 101\ntitle: An Example\n'),
+        // Changed, but with no patch to read (GitHub leaves it out of a large change).
+        { filename: 'areas/video.yaml', status: 'modified', sha: 'd'.repeat(40) },
+        added('README.md', '# A guide\n'),
+        added('scripts/run.sh', 'echo hello\n'),
+      ],
+    },
+  };
+  await github(page, record);
+  await page.goto(at('/admin/'));
+  await draft(page, 30).getByRole('button', { name: 'Preview' }).click();
+  const shown = panel(page, 30);
+
+  await expect(shown.locator('.group-name')).toHaveText([
+    'A new paper for the Publications page.',
+    'A new person for the People page.',
+    'A change to a research area on the Research page.',
+    'Takes a course off the Teaching page.',
+  ]);
+  // Markup in an entry is text, wherever it is shown.
+  await expect(shown).toContainText('<img src=x onerror="document.title=\'pwned\'">');
+  await expect(page.locator('main img, main script')).toHaveCount(0);
+  await expect(page).toHaveTitle('Website updates - Corso Group');
+  // What could not be read is said, not guessed.
+  await expect(shown.locator('.entry', { hasText: 'broken' }).locator('.entry-note')).toHaveText(
+    'This entry could not be read here. Read it on GitHub before approving.',
+  );
+  await expect(shown.locator('.entry', { hasText: 'video' }).locator('.entry-note')).toHaveText(
+    'This entry could not be read here. Read it on GitHub before approving.',
+  );
+  await expect(shown.locator('.entry', { hasText: 'EX 101: An Example' })).toHaveCount(1);
+  // Files that are not entries are named, and left to GitHub.
+  const others = shown.locator('.panel-others');
+  await expect(others).toContainText(
+    'It also changes 2 files that are not entries: README.md and scripts/run.sh.',
+  );
+  const repo = await repository(page);
+  await expect(others.locator('a')).toHaveAttribute(
+    'href',
+    `https://github.com/${repo}/pull/30/files`,
+  );
+  // Every link a preview makes leads to GitHub, to this repository.
+  for (const link of await shown.locator('.entry-links a, .panel-others a').all()) {
+    expect(await link.getAttribute('href')).toContain(`https://github.com/${repo}/pull/30/files`);
+  }
+
+  // When GitHub does not answer, the preview says so, and asks again the next time.
+  record.status = 403;
+  await page.reload();
+  const button = draft(page, 30).getByRole('button', { name: 'Preview' });
+  await expect(button).toHaveCount(0); // the list itself could not be read
+  record.status = undefined;
+  record.files = {};
+  await page.reload();
+  await draft(page, 30).getByRole('button', { name: 'Preview' }).click();
+  await expect(panel(page, 30)).toContainText('GitHub did not answer.');
+  await expect(panel(page, 30).locator('a')).toHaveAttribute(
+    'href',
+    `https://github.com/${repo}/pull/30/files`,
+  );
+  record.files = { 30: [added('README.md', '# A guide\n')] };
+  await draft(page, 30).getByRole('button', { name: 'Hide preview' }).click();
+  await draft(page, 30).getByRole('button', { name: 'Preview' }).click();
+  await expect(panel(page, 30)).toContainText('This draft changes no entry of the website.');
+});
+
+test('Approve and Decline open the draft on GitHub, and the page says what became of it', async ({
+  page,
+}) => {
+  const record: Answers = { open: drafts, files: draftFiles, blobs: draftBlobs, pulls: {} };
+  const asked = await github(page, record);
+  // GitHub itself is never reached: the tab it would open in gets an empty page.
+  await page
+    .context()
+    .route('https://github.com/**', (route) =>
+      route.fulfill({ contentType: 'text/html', body: '<title>GitHub</title>' }),
+    );
+  await page.goto(at('/admin/'));
+  const repo = await repository(page);
+  const comeBack = () => page.evaluate(() => window.dispatchEvent(new Event('focus')));
+
+  // Each opens its own draft in a new tab, at the foot of its page, where GitHub's buttons are.
+  for (const [number, name] of [
+    [12, 'Approve'],
+    [12, 'Decline'],
+    [11, 'Approve'],
+    [11, 'Decline'],
+  ] as const) {
+    const link = draft(page, number).getByRole('link', { name: new RegExp(`^${name}: `) });
+    await expect(link).toHaveAttribute(
+      'href',
+      `https://github.com/${repo}/pull/${number}#issuecomment-new`,
+    );
+    await expect(link).toHaveAttribute('target', '_blank');
+    await expect(link).toHaveAttribute('rel', 'noopener');
+  }
+  await expect(draft(page, 12).locator('[data-admin-step]')).toBeHidden();
+
+  // Approve: the page says what to press on GitHub.
+  const [approving] = await Promise.all([
+    page.waitForEvent('popup'),
+    draft(page, 12)
+      .getByRole('link', { name: /^Approve: / })
+      .click(),
+  ]);
+  await expect(draft(page, 12).locator('[data-admin-step]')).toHaveText(
+    'GitHub opened in a new tab. Press Merge pull request there, then Confirm merge. This page shows the result when you come back.',
+  );
+  // Back before anything was pressed there: nothing changes.
+  await approving.close();
+  await comeBack();
+  await expect.poll(() => asked.filter((q) => q === `/repos/${repo}/pulls/12?`).length).toBe(1);
+  await expect(draft(page, 12).getByRole('link', { name: /^Approve: / })).toBeVisible();
+  // Back after it was approved there.
+  record.pulls = { 12: { state: 'closed', merged: true } };
+  await comeBack();
+  await expect(draft(page, 12).locator('[data-admin-step]')).toHaveText(
+    'Approved on GitHub. The website publishes it within about three minutes.',
+  );
+  await expect(draft(page, 12).locator('[data-admin-actions]')).toBeHidden();
+
+  // Decline: the same, with the other button.
+  const [declining] = await Promise.all([
+    page.waitForEvent('popup'),
+    draft(page, 11)
+      .getByRole('link', { name: /^Decline: / })
+      .click(),
+  ]);
+  await expect(draft(page, 11).locator('[data-admin-step]')).toHaveText(
+    'GitHub opened in a new tab. Press Close pull request there. This page shows the result when you come back.',
+  );
+  await declining.close();
+  record.pulls = { 11: { state: 'closed', merged: false } };
+  await comeBack();
+  await expect(draft(page, 11).locator('[data-admin-step]')).toHaveText(
+    'Declined on GitHub. Nothing was published.',
+  );
+  await expect(draft(page, 11).locator('[data-admin-actions]')).toBeHidden();
+  // A draft that was settled is not asked about again.
+  const questions = asked.length;
+  await comeBack();
+  await page.waitForTimeout(200);
+  expect(asked.length).toBe(questions);
 });

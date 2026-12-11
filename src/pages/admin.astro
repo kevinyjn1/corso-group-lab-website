@@ -49,9 +49,9 @@ const links = {
           <div>
             <h2 class="h2">Waiting for approval</h2>
             <p>
-              Drafts from the monthly review and from requests. Open one to read what it would add
-              or change. Merging it there publishes it, about three minutes later. Closing it
-              declines it.
+              Drafts from the monthly review and from requests. Preview shows what a draft would
+              change. Approve and Decline open it on GitHub, where you confirm. An approved draft is
+              on the website about three minutes later.
             </p>
           </div>
         </div>
@@ -261,7 +261,7 @@ const links = {
 
     <EntryDrawings />
 
-    {/* One row of a list, filled in by the script. */}
+    {/* What the script builds with: a row of a list, a draft with its buttons, and the parts of a preview. */}
     <template data-admin-row>
       <li class="admin-row">
         <p class="admin-when">
@@ -274,6 +274,141 @@ const links = {
           <p class="admin-note" data-admin-note></p>
         </div>
       </li>
+    </template>
+
+    <template data-admin-draft-row>
+      <li class="admin-row">
+        <p class="admin-when">
+          <time></time>
+        </p>
+        <div>
+          <h3 class="h3">
+            <a rel="noopener"></a>
+          </h3>
+          <p class="admin-note" data-admin-note></p>
+          <p class="admin-actions" data-admin-actions>
+            <button type="button" class="btn" aria-expanded="false" data-admin-preview>
+              Preview
+            </button>
+            <a class="btn btn--primary" target="_blank" rel="noopener" data-admin-approve>
+              Approve
+            </a>
+            <a class="btn" target="_blank" rel="noopener" data-admin-decline>
+              Decline
+            </a>
+          </p>
+          <p class="admin-step" role="status" data-admin-step hidden></p>
+          <div class="admin-panel" data-admin-panel hidden></div>
+        </div>
+      </li>
+    </template>
+
+    <template data-panel="loading">
+      <p>Asking GitHub what this draft would change.</p>
+    </template>
+    <template data-panel="failed">
+      <p>
+        GitHub did not answer.{' '}
+        <a rel="noopener" target="_blank">
+          Read the draft on GitHub
+        </a>
+        .
+      </p>
+    </template>
+    <template data-panel="panel">
+      <div class="panel">
+        <div data-put="groups"></div>
+        <p class="panel-others" data-put="others">
+          <span data-put="others-text"></span>
+          <a rel="noopener" target="_blank">
+            Read the whole draft on GitHub
+          </a>
+          .
+        </p>
+      </div>
+    </template>
+    <template data-panel="nothing">
+      <p>This draft changes no entry of the website.</p>
+    </template>
+    <template data-panel="group">
+      <section class="group">
+        <p class="group-name" data-put="name"></p>
+        <ul class="entries" data-put="entries"></ul>
+      </section>
+    </template>
+    <template data-panel="entry">
+      <li class="entry">
+        <h4 class="entry-title" data-put="title"></h4>
+        <div data-put="body"></div>
+      </li>
+    </template>
+    <template data-panel="changed-fields">
+      <table class="fields">
+        <thead>
+          <tr>
+            <th scope="col">Field</th>
+            <th scope="col">Now</th>
+            <th scope="col">After approval</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </template>
+    <template data-panel="changed-row">
+      <tr>
+        <th scope="row" data-put="field"></th>
+        <td data-put="now"></td>
+        <td data-put="then"></td>
+      </tr>
+    </template>
+    <template data-panel="fields">
+      <table class="fields">
+        <thead>
+          <tr>
+            <th scope="col">Field</th>
+            <th scope="col">What it holds</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </template>
+    <template data-panel="row">
+      <tr>
+        <th scope="row" data-put="field"></th>
+        <td data-put="value"></td>
+      </tr>
+    </template>
+    <template data-panel="same">
+      <p class="entry-note">The file changes, but no field of the entry does.</p>
+    </template>
+    <template data-panel="unread">
+      <p class="entry-note">
+        This entry could not be read here. Read it on GitHub before approving.
+      </p>
+    </template>
+    <template data-panel="drawing">
+      <div class="drawing">
+        <p class="drawing-name" data-put="name"></p>
+        <div class="drawing-frame" data-put="frame"></div>
+      </div>
+    </template>
+    <template data-panel="unsourced">
+      <p class="entry-note">No source was given for this entry. Check it with extra care.</p>
+    </template>
+    <template data-panel="why">
+      <p class="entry-why">
+        The AI model's reason: <span data-put="why"></span>
+      </p>
+    </template>
+    <template data-panel="links">
+      <p class="entry-links">
+        <span>
+          Source: <a rel="noopener" target="_blank" data-put="source"></a>.
+        </span>
+        <a rel="noopener" target="_blank" data-put="file">
+          Read or correct this entry on GitHub
+        </a>
+      </p>
     </template>
   </div>
 </Base>
@@ -308,7 +443,7 @@ const links = {
     display: grid;
     grid-template-columns: 13rem minmax(0, 1fr);
     gap: 0.4rem 2rem;
-    align-items: start;
+    align-items: baseline;
     padding-block: 1rem;
   }
 
@@ -332,6 +467,144 @@ const links = {
   [data-admin-others] {
     margin-top: 1rem;
     color: var(--text-2);
+  }
+
+  /* A draft's buttons, and what to do on GitHub once one of them has opened it. */
+  .admin-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+  }
+
+  .admin-step {
+    max-width: 44rem;
+    margin-top: 0.75rem;
+    font-size: 0.95rem;
+  }
+
+  /* The preview: what a draft would change, group by group and entry by entry. */
+  .admin-panel {
+    margin-top: 1rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .admin-panel > p {
+    max-width: 44rem;
+    padding-top: 1rem;
+  }
+
+  .group {
+    padding-top: 1rem;
+  }
+
+  .group + .group {
+    margin-top: 1rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .group-name {
+    font-weight: 600;
+  }
+
+  .entries {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .entry {
+    padding-block: 1rem;
+  }
+
+  .entry + .entry {
+    border-top: 1px solid var(--line);
+  }
+
+  .entry:last-child {
+    padding-bottom: 0;
+  }
+
+  .entry-title {
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.4;
+    color: var(--heading);
+    overflow-wrap: anywhere;
+  }
+
+  .entry-title + div > :first-child {
+    margin-top: 0.5rem;
+  }
+
+  .fields {
+    width: 100%;
+    max-width: 52rem;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 0.9rem;
+    line-height: 1.45;
+  }
+
+  .fields th,
+  .fields td {
+    padding: 0.4rem 1rem 0.4rem 0;
+    border-top: 1px solid var(--line);
+    font-weight: 400;
+    text-align: left;
+    vertical-align: top;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+
+  .fields thead th {
+    border-top: 0;
+    color: var(--text-2);
+  }
+
+  .fields th:first-child {
+    width: 24%;
+    font-weight: 600;
+  }
+
+  .fields .none {
+    color: var(--text-2);
+  }
+
+  /* An entry as its page shows it, set apart as a picture of that page. */
+  .drawing {
+    margin-top: 0.75rem;
+  }
+
+  .drawing-name {
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  .drawing-frame {
+    margin-top: 0.4rem;
+    padding: 0 1rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+
+  .entry-why,
+  .entry-links,
+  .entry-note,
+  .panel-others {
+    max-width: 44rem;
+    margin-top: 0.75rem;
+    font-size: 0.9rem;
+    line-height: 1.45;
+  }
+
+  .entry-why {
+    color: var(--text-2);
+  }
+
+  .panel-others {
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
   }
 
   /* The box needs a script to pass its words on. Without one, a plain link stands in for it. */

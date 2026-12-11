@@ -108,10 +108,12 @@ setup guards.
   folder of fingerprinted files, and nothing the live site answers can stop a publish.
 - **The admin page holds nothing.** [`/admin/`](#the-admin-page) shows GitHub's public record of
   the content repository and can change nothing: it has no password, no key and no server.
-  Asking, approving and declining happen on GitHub under the person's own account. It is the one
-  page allowed to contact another site (`connect-src https://api.github.com`, added for that page
-  alone). What it reads is shown as plain text, every link is built from the repository's name
-  and a number, and what a stranger opened there is counted and not shown.
+  Approving and declining happen on GitHub under the person's own account; the page's buttons
+  only open the draft there. It is the one page allowed to contact another site
+  (`connect-src https://api.github.com`, added for that page alone). What it reads, a draft's
+  files included, is parsed as data and shown as plain text, every link is built from the
+  repository's name, a number and a file's name, and what a stranger opened there is counted and
+  not shown.
 - **No key is stored.** The monthly review and the plain-words requests (below) ask an AI model.
   The one job that sends the request signs in through GitHub: GitHub vouches that the run is the
   content repository's `main` branch, and the Claude API, which was told once to trust exactly
@@ -218,8 +220,12 @@ they are changed here, in the code.
 workflows above have drafted. It is not in the menu, no page links to it, and search engines are
 asked not to list it. It shows:
 
-- **Waiting for approval**: the open pull requests of the content repository. Each leads to its
-  page on GitHub, where merging publishes it and closing declines it.
+- **Waiting for approval**: the open pull requests of the content repository, each with three
+  buttons. **Preview** opens, under the draft, what it would change: new entries drawn the way
+  their page will show them, a changed entry field by field (now, and after approval) with both
+  versions drawn, the AI model's reason for each, and a link to the entry's file in the draft.
+  **Approve** and **Decline** open the draft on GitHub at its "Merge pull request" and "Close
+  pull request" buttons; when the person comes back, the page says what became of it.
 - **Ask for a change**: a box for a request in plain words. Its link opens GitHub's own request
   form with the words filled in; the request is sent when the person confirms there.
 - **Requests in progress** and **Notes to read**: the open requests, and the other open issues
@@ -228,7 +234,15 @@ asked not to list it. It shows:
 
 The lists are read in the visitor's browser from GitHub's public record
 ([src/scripts/admin.ts](src/scripts/admin.ts)), so they are current whenever the page is opened
-and nothing about them is built into the site. GitHub answers a visitor who is not signed in 60
+and nothing about them is built into the site. A preview
+([src/scripts/preview.ts](src/scripts/preview.ts)) asks GitHub for the draft's files when it is
+opened, and once more for each entry the draft changes.
+
+A draft is not built yet, so a preview draws its entries in the browser
+([src/scripts/draw/](src/scripts/draw/)), with the markup and under the styles of the page each
+kind is shown on. One test per kind (`tests/drawing-*.spec.ts`) draws every entry of the sample
+content and compares it with what its page shows, so a page whose design changes fails that test
+until its drawing is changed with it. GitHub answers a visitor who is not signed in 60
 times an hour, and the page asks twice each time it is opened; past that, and without scripts,
 it points to the same lists on GitHub.
 

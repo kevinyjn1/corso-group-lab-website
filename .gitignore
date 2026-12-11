@@ -23,6 +23,9 @@ playwright-report/
 # editors
 .idea/
 
+# working copies that coding agents make for themselves
+.claude/worktrees/
+
 # private working material: never publish
 # Prof. Corso's slide decks are not public, and the Obsidian vault quotes them.
 *.ppsx
