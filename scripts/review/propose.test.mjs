@@ -95,6 +95,8 @@ test('sound drafts become a pull request that lists each entry with its source',
         title: 'A new paper',
         source: 'https://openalex.org/W1',
         why: 'Video, from "video segmentation" in the abstract.',
+        venueNote:
+          'Not one the site already names. In full: "Proceedings of the 2026 Workshop on [Video]".',
       },
       {
         file: 'media/a-new-talk.yaml',
@@ -142,6 +144,12 @@ test('sound drafts become a pull request that lists each entry with its source',
   assert.match(body, /Nothing in it is published until a person approves it/);
   assert.match(body, /\*\*New paper:\*\* A new paper \(`publications\/corso2026new\.yaml`\)/);
   assert.match(body, /Source: \[openalex\.org\]\(https:\/\/openalex\.org\/W1\)/);
+  // What the draft says of a venue is one more line under its entry, printed as plain text.
+  assert.match(
+    body,
+    /The model's reason: [^\n]*\n {2}The venue: Not one the site already names\. In full: "Proceedings of the 2026 Workshop on \\\[Video\\\]"\.\n- \*\*New item:\*\* A new talk/,
+  );
+  assert.equal(body.match(/^ {2}The venue: /gm).length, 1);
   assert.match(body, /\*\*New item:\*\* A new talk/);
   assert.match(body, /## For a person to decide \(1\)/);
   assert.match(

@@ -1,6 +1,7 @@
 /**
- * The papers finder of the monthly review: which of the lab's papers the site does not list yet,
- * and which of its preprints have since been published.
+ * The papers finder of the monthly review: which papers with the professor as an author the site
+ * does not list yet, and which of its preprints have since been published. A paper by a member
+ * of the group that does not list him as an author is not looked for.
  *
  * A new paper reaches the public indexes long before anyone remembers to add it to the site, and
  * an entry added as a preprint stays one after the paper has appeared at a conference. This

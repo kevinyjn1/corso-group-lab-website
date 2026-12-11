@@ -18,6 +18,7 @@ import {
   authorAsOnSite,
   buildRequest,
   draft,
+  keptWords,
   mediaId,
   paperId,
   SCHEMA,
@@ -279,6 +280,8 @@ test('an answer becomes entries whose facts come from the source', async () => {
   assert.deepEqual(report.skipped, [
     { about: 'Faculty openings in robotics', reason: 'A job advertisement that only names him.' },
   ]);
+  // A venue the site already names, and the site's name for arXiv, need no word to the reader.
+  assert.ok(report.proposed.every((item) => !('venueNote' in item)));
 });
 
 test('nothing the model adds or rewrites reaches an entry', async () => {
@@ -312,19 +315,24 @@ test('nothing the model adds or rewrites reaches an entry', async () => {
     note: '',
   };
 
-  const { files } = await applyAnswer({ answer, findings, content: SAMPLE });
+  const { files, report } = await applyAnswer({ answer, findings, content: SAMPLE });
   const paper = parse(files['publications/li2026guiding.yaml']);
   assert.equal(paper.title, 'Guiding Novices Through Procedures With Egocentric Video');
   assert.deepEqual(paper.authors, ['Y. Li', 'L. van der Maaten', 'J. J. Corso']);
   assert.equal(paper.year, 2026);
   assert.deepEqual(paper.topics, ['video', 'human', 'health']);
   assert.deepEqual(Object.keys(paper.links), ['arxiv', 'doi']);
-  // No such known venue and none named: the source's own name for it stands.
+  // No such known venue and none named: the source's own name for it stands, and the reader
+  // is told that it is the source's.
   assert.equal(
     paper.venue,
     'Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition 2026',
   );
   assert.ok(!('venueShort' in paper));
+  assert.equal(
+    report.proposed[0].venueNote,
+    "Not one the site already names. It is in the source's own words and may need tidying.",
+  );
 
   const talk = parse(files['media/physical-ai-in-the-clinic-a-talk-by-jason-corso-voxel51.yaml']);
   assert.equal(talk.title, 'Physical AI in the Clinic: A Talk by Jason Corso | Voxel51');
@@ -430,7 +438,183 @@ test('a preprint that has been published keeps everything but its venue and type
     title: before.title,
     source: 'https://openalex.org/W200',
     why: 'A journal.',
+    venueNote:
+      "Not one the site already names. It is in the source's own words and may need tidying.",
   });
+
+  // The same rule as for a new paper: the model may leave words of the source's name out, and
+  // a name of its own is set aside.
+  const venueFor = async (venue, now) => {
+    const moved = structuredClone(changed);
+    Object.assign(moved.papers.changed[0].now, now);
+    const again = structuredClone(answer);
+    again.changed[0].venue = venue;
+    const result = await applyAnswer({ answer: again, findings: moved, content: SAMPLE });
+    const file = result.files[`publications/${id}.yaml`];
+    return { venue: file && parse(file).venue, report: result.report };
+  };
+  assert.equal((await venueFor('Journal of Vision')).venue, 'Journal of Vision');
+  assert.equal((await venueFor('Nature')).venue, 'Some Journal of Vision');
+  // With nothing from the source, there is no venue to write, and no update.
+  const none = await venueFor('Nature', { venue: '' });
+  assert.equal(none.venue, undefined);
+  assert.deepEqual(
+    none.report.undecided.map(({ source, missing }) => [source, missing]),
+    [['https://openalex.org/W200', 'The source names no venue for it.']],
+  );
+});
+
+test('the model may leave words of a venue out, and can do nothing else to its name', () => {
+  const cvpr =
+    'Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition 2026';
+  const book = 'Computer Vision - ECCV 2026: 19th European Conference, Proceedings';
+
+  // Shortened: the words kept are the source's, in the source's order.
+  assert.equal(
+    keptWords('IEEE/CVF Conference on Computer Vision and Pattern Recognition', cvpr),
+    'IEEE/CVF Conference on Computer Vision and Pattern Recognition',
+  );
+  // A word may go from the middle, as a year does.
+  assert.equal(
+    keptWords(
+      'Proceedings of the Workshop on Procedural Video',
+      'Proceedings of the 2026 Workshop on Procedural Video',
+    ),
+    'Proceedings of the Workshop on Procedural Video',
+  );
+  // The whole name is the whole name.
+  assert.equal(keptWords(cvpr, cvpr), cvpr);
+  // What is written is the source's spelling and punctuation, whatever the model typed.
+  assert.equal(
+    keptWords(
+      'ieee international conference on robotics and automation icra',
+      '2026 IEEE International Conference on Robotics and Automation (ICRA)',
+    ),
+    'IEEE International Conference on Robotics and Automation (ICRA)',
+  );
+  assert.equal(keptWords('Computer Vision – ECCV', book), 'Computer Vision - ECCV');
+  assert.equal(keptWords('Computer Vision 最佳 ECCV', book), 'Computer Vision - ECCV');
+  // Punctuation left hanging by a dropped word goes with it.
+  assert.equal(keptWords('Computer Vision - ECCV 2026', book), 'Computer Vision - ECCV 2026');
+  assert.equal(keptWords('Computer Vision -', book), 'Computer Vision');
+  assert.equal(keptWords('European Conference', book), 'European Conference');
+
+  for (const refused of [
+    // Invented.
+    'Nature',
+    // Extended, by words and by characters that are neither letters nor digits.
+    `${cvpr}, Best Paper Award`,
+    'IEEE/CVF Conference on Computer Vision and Pattern Recognition (Oral)',
+    'Conference on Computer Vision 最佳论文',
+    // The source's own words in another order, which would name another meeting.
+    'Conference on Pattern Recognition and Computer Vision',
+    // Nothing, and what is not text.
+    '',
+    '   ',
+    '-',
+    undefined,
+    null,
+    7,
+    ['Conference'],
+  ]) {
+    assert.equal(keptWords(refused, cvpr), '', `"${refused}" is refused`);
+  }
+});
+
+test("a venue the site has not named is written in its source's words, and the proposal says so", async (t) => {
+  const cvpr =
+    'Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition 2026';
+  const asIs =
+    "Not one the site already names. It is in the source's own words and may need tidying.";
+  const shortened = (name) =>
+    `Not one the site already names. It is the source's name for it with words left out. In full: "${name}".`;
+  /** The first paper's entry and its line of the report, for one answer about its venue. */
+  const drafted = async (venue, where = {}) => {
+    const given = structuredClone(findings);
+    Object.assign(given.papers.found[0], where);
+    const answer = answerFor(dataOf((await buildRequest({ findings, content: SAMPLE })).prompt));
+    Object.assign(answer.papers[0], { knownVenue: 0, venue });
+    const { files, report } = await applyAnswer({ answer, findings: given, content: SAMPLE });
+    const file = files['publications/li2026guiding.yaml'];
+    return {
+      venue: file && parse(file).venue,
+      note: report.proposed.find((item) => item.file === 'publications/li2026guiding.yaml')
+        ?.venueNote,
+      report,
+    };
+  };
+
+  // Shortened: accepted, and the reader is given the name in full.
+  assert.deepEqual(
+    await drafted('IEEE/CVF Conference on Computer Vision and Pattern Recognition').then(
+      ({ venue, note }) => ({ venue, note }),
+    ),
+    {
+      venue: 'IEEE/CVF Conference on Computer Vision and Pattern Recognition',
+      note: shortened(cvpr),
+    },
+  );
+  // Invented, extended, and empty: the source's whole name stands.
+  for (const venue of ['Nature', `${cvpr} (Best Paper Award)`, '', undefined, 7]) {
+    const result = await drafted(venue);
+    assert.equal(result.venue, cvpr);
+    assert.equal(result.note, asIs);
+  }
+
+  // A paper in a proceedings volume: the meeting's name, or the book's, and words of one only.
+  const inBook = {
+    venue: 'Computer Vision - ECCV 2026',
+    series: 'Lecture Notes in Computer Science',
+    event: 'European Conference on Computer Vision',
+  };
+  assert.equal((await drafted('', inBook)).venue, 'European Conference on Computer Vision');
+  assert.equal((await drafted('Computer Vision - ECCV', inBook)).venue, 'Computer Vision - ECCV');
+  assert.equal((await drafted('Computer Vision - ECCV', inBook)).note, shortened(inBook.venue));
+  // "European Conference on Computer Science" takes a word from the series, and a series is
+  // not a venue: both are set aside for the meeting's name.
+  for (const venue of ['European Conference on Computer Science', inBook.series]) {
+    const result = await drafted(venue, inBook);
+    assert.equal(result.venue, inBook.event);
+    assert.equal(result.note, asIs);
+  }
+
+  // The source names no venue: the model may not name one, so a person is asked.
+  const none = await drafted('Nature', { venue: '' });
+  assert.equal(none.venue, undefined);
+  assert.deepEqual(none.report.undecided[0], {
+    about: 'Guiding Novices Through Procedures With Egocentric Video',
+    source: 'https://openalex.org/W100',
+    missing: 'The source names no venue for it.',
+  });
+
+  // The whole way: the note reaches the proposal, under the entry it is about.
+  const out = await folder(t);
+  const send = async (request) => {
+    const answer = answerFor(dataOf(request.prompt));
+    Object.assign(answer.papers[0], { knownVenue: 0, venue: 'Nature' });
+    return { answer, model: 'claude-opus-5-5', tokens: { read: 9000, written: 700 } };
+  };
+  const status = await draft({
+    findings,
+    content: SAMPLE,
+    out: join(out, 'drafted'),
+    guide: 'x',
+    connected: true,
+    send,
+  });
+  const { body } = await propose({
+    content: SAMPLE,
+    proposal: join(out, 'drafted/proposal'),
+    findings,
+    out: join(out, 'proposed'),
+    status,
+  });
+  assert.match(
+    body,
+    /\*\*New paper:\*\* Guiding Novices[^\n]*\n {2}Source: [^\n]*\n {2}The model's reason: [^\n]*\n {2}The venue: Not one the site already names\. It is in the source's own words and may need tidying\./,
+  );
+  assert.equal(body.match(/^ {2}The venue: /gm).length, 1);
+  assert.ok(!body.includes('Nature'));
 });
 
 test('names and ids follow the rules of the site', () => {

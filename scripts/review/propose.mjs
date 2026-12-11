@@ -389,6 +389,8 @@ function bodySections({ changes, report, findings, dropped, status, run, rehears
           ? `  Source: ${link(note.source)}`
           : '  Source: not given. Check this entry with extra care.',
         note.why ? `  The model's reason: ${plain(note.why, 400)}` : '',
+        // A venue the site has not named before is in the source's words (draft.mjs says how).
+        note.venueNote ? `  The venue: ${plain(note.venueNote, 400)}` : '',
       ]
         .filter(Boolean)
         .join('  \n');
@@ -521,7 +523,7 @@ function bodySections({ changes, report, findings, dropped, status, run, rehears
       : '';
   made.push(
     {
-      yes: `- Drafting: an AI model (${plain(status?.model ?? 'not named', 60)}) chose the research areas, matched each venue to the site's own name for it, judged which items are about the lab, and wrote the one-sentence summaries. It was given this month's findings and had no tools: it cannot open a web page, read a file, or run anything. Every fact in an entry (title, authors, date, links) was copied from the source by a script, not by the model.${spent}`,
+      yes: `- Drafting: an AI model (${plain(status?.model ?? 'not named', 60)}) chose the research areas, matched each venue to the site's own name for it, judged which items are about the lab, and wrote the one-sentence summaries. It was given this month's findings and had no tools: it cannot open a web page, read a file, or run anything. Every fact in an entry (title, authors, date, links, venue) was copied by a script, not written by the model. A venue the site already names is written as the site writes it. Any other is in its source's own words, of which the model may leave some out and can add none, and a line under the entry says so.${spent}`,
       'none-needed': '- Drafting: nothing new was found, so no AI model was asked this month.',
       'not-connected':
         '- Drafting: the review is not connected to the Claude API (the repository variables `ANTHROPIC_FEDERATION_RULE_ID` and `ANTHROPIC_ORGANIZATION_ID` are not set), so no entries were drafted. The guide in this repository says how to connect it.',

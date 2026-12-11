@@ -3,7 +3,8 @@
  *
  * Runs the four finders one after another and writes what they found into one file:
  *
- * - papers: the lab's papers that public indexes list and the site does not (papers.mjs)
+ * - papers: papers with the professor as an author that public indexes list and the site does
+ *   not (papers.mjs)
  * - media: new talks, articles and essays from a list of feeds (media.mjs)
  * - links: outside addresses in the content that no longer work (links.mjs)
  * - stale: entries that time has overtaken (stale.mjs)

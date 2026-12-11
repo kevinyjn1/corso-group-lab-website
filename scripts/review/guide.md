@@ -44,8 +44,16 @@ For each numbered paper, answer:
   `series` names the book series: match the conference the book belongs to. A book series by
   itself (`venueIsOnlyASeries`) is not a venue: answer 0, and say in `note` that the
   conference has to be named by a person.
-- `venue`: when `knownVenue` is 0, the venue's full name as the data gives it, without the
-  year. Otherwise an empty string.
+- `venue`: when `knownVenue` is 0, the paper's own `venue` or its `event`, repeated with the
+  words that are not part of the name left out: the year, the number of the edition,
+  "Proceedings of the", an abbreviation in brackets. Otherwise an empty string. Leaving words
+  out is all you can do to a venue's name. The script does not write your text. It reads which
+  of the data's words you kept and writes those, in the data's order and spelling. A word is
+  what stands between two spaces, so `IEEE/CVF` is kept or dropped whole. If your text has a
+  word the data does not have in that field, has the words in another order, or mixes words of
+  `venue`, `event` and `series`, all of it is set aside and the data's name is written whole.
+  So do not correct a name, spell out an abbreviation, or name a venue from memory. When the
+  data names no venue, give an empty string: the script leaves the paper for a person.
 - `note`: one sentence naming the words in the title or abstract that decided the areas. For
   `undecided` or `skip`, the reason.
 
@@ -56,7 +64,7 @@ Each is an entry the site lists as a preprint, for which an index now names a ve
 - `decision`: `draft` when `now` is a real place of publication (a conference, a journal, a
   book). `skip` when it is another preprint server or a repository. `undecided` when you cannot
   tell.
-- `knownVenue`, `venue`: as for papers.
+- `knownVenue`, `venue`: as for papers, read from the `venue` and `event` of `now`.
 - `note`: one sentence with the reason.
 
 ## Talks, articles and essays (`media`)

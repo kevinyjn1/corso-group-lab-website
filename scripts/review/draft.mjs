@@ -10,7 +10,10 @@
  * of the site's known venues a venue is, whether an item is really about the lab, and one
  * sentence on what a talk or article is about. Every fact (titles, authors, dates, links, the
  * kind of item, where it appeared) is copied from the finding by this script, never taken from
- * the model.
+ * the model. Where the model returns text for one of them, a shorter title or a shorter name for
+ * a venue, that text only says which of the source's own words to keep: the entry is written
+ * from the source's characters (titleFrom, keptWords). The one sentence of a summary is the only
+ * text of the model's that reaches an entry.
  *
  * Usage:
  *   node scripts/review/draft.mjs --content <content> --findings <findings.json> --out <folder>
@@ -28,7 +31,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stringify } from 'yaml';
 import { ask, canSignIn, explain, MODEL } from './ask.mjs';
-import { readEntries } from './lib.mjs';
+import { normalizeTitle, readEntries } from './lib.mjs';
 
 /** Entries are written the way the site's own are: one line per value, single quotes where quotes are needed. */
 const YAML_STYLE = { lineWidth: 0, singleQuote: true };
@@ -367,6 +370,52 @@ function titleFrom(proposed, original) {
   return /^ [|\u2013\u00b7-] \S/.test(dropped) && dropped.length <= 60 ? kept : whole;
 }
 
+/**
+ * A venue's name as the source gives it, with only the words the model kept. Nothing, if the
+ * model's text is anything but a choice among those words.
+ *
+ * A source's name for a venue often carries more than the name: "2026 IEEE Conference on X
+ * (ICX)", "Proceedings of the 40th Conference on Y". The model may leave words out, and that is
+ * all it may do. Its text is read word by word against the name: each word has to be the name's
+ * next word or a later one, compared as titles are compared (lib.mjs), by lower-case letters and
+ * digits. One word the name does not have, or one out of the name's order, and the whole text is
+ * refused. So words cannot be added, and cannot be moved to spell some other venue.
+ *
+ * What is returned is put together from the name's own words, in the name's spelling and with
+ * its punctuation. Not one character of it is the model's.
+ *
+ * @param {unknown} proposed The model's text.
+ * @param {string} name The source's name for the venue.
+ * @returns {string} The words kept, or '' when the text is refused or keeps nothing.
+ */
+export function keptWords(proposed, name) {
+  if (typeof proposed !== 'string') return '';
+  const words = cut(name, 200).split(' ').filter(Boolean);
+  const kept = [];
+  let from = 0;
+  for (const word of cut(proposed, 200).split(' ').filter(Boolean)) {
+    const key = normalizeTitle(word);
+    const at = words.findIndex((own, i) => i >= from && normalizeTitle(own) === key);
+    if (at === -1) return '';
+    kept.push(words[at]);
+    from = at + 1;
+  }
+  // A dash left at either end by the words dropped beside it goes with them, and so does a comma
+  // or a colon that now ends the name.
+  while (kept.length > 0 && normalizeTitle(kept.at(-1)) === '') kept.pop();
+  while (kept.length > 0 && normalizeTitle(kept[0]) === '') kept.shift();
+  return kept.join(' ').replace(/[,;:]+$/, '');
+}
+
+/** What the proposal says of a venue that is the source's whole name for it. */
+const SOURCE_WORDS =
+  "Not one the site already names. It is in the source's own words and may need tidying.";
+/** What the proposal says of a venue that is the source's name with words left out. */
+const wordsLeftOut = (name) =>
+  `Not one the site already names. It is the source's name for it with words left out. In full: "${name}".`;
+/** What a person is asked to settle when the source names no venue: the model may not name one. */
+const NO_VENUE = 'The source names no venue for it.';
+
 /** One sentence, or nothing. The model's summary is kept only if it has that shape. */
 function sentence(text) {
   const line = cut(text, 300);
@@ -386,6 +435,10 @@ const dropEmpty = (data) =>
 /**
  * Turn the model's answer into entry files and a report. The answer supplies only the judgment
  * calls; every fact is copied from the finding it refers to.
+ *
+ * In the report, each entry of `proposed` has the file, what is done to it, the title, the
+ * source's address, the model's reason (`why`) and, when the venue is not one the site already
+ * names, a line for the reader about it (`venueNote`).
  * @returns {Promise<{ files: Record<string, string>, report: object }>}
  */
 export async function applyAnswer({ answer, findings, content }) {
@@ -403,11 +456,26 @@ export async function applyAnswer({ answer, findings, content }) {
   const takenPapers = new Set(publications.map(({ id }) => id));
   const takenMedia = new Set(media.map(({ id }) => id));
 
-  /** The venue the model chose: one the site already names, copied exactly, or a new name. */
-  const venueOf = (choice, fallback) => {
+  /**
+   * Where a paper appeared, as the entry will say it. The model points at a venue the site
+   * already names, and the site's own wording is copied. Or it points at none, and the venue
+   * is the source's name for it: the meeting's name when the source gives one, otherwise the
+   * venue's. The model may leave words of that name out (keptWords) and can do nothing else to
+   * it: text of its own is set aside and the source's whole name stands. Either way a note
+   * tells the reader that the name is new to the site. With no name from the source there is
+   * no venue, whatever the model wrote.
+   * @returns {{ fields: { venue?: string, venueShort?: string }, note?: string }}
+   */
+  const venueOf = (choice, where) => {
     const known = venues.find(({ n }) => n === choice.knownVenue);
-    if (known) return { venue: known.venue, venueShort: known.venueShort };
-    return { venue: cut(choice.venue || fallback, 200) };
+    if (known) return { fields: { venue: known.venue, venueShort: known.venueShort } };
+    const names = [cut(where?.event, 200), cut(where?.venue, 200)].filter(Boolean);
+    for (const name of names) {
+      const kept = keptWords(choice.venue, name);
+      if (kept)
+        return { fields: { venue: kept }, note: kept === name ? SOURCE_WORDS : wordsLeftOut(name) };
+    }
+    return names.length > 0 ? { fields: { venue: names[0] }, note: SOURCE_WORDS } : { fields: {} };
   };
   /** How the site names a preprint on arXiv. */
   const arxivVenue = (({ venue, venueShort }) => ({ venue, venueShort }))(
@@ -459,15 +527,20 @@ export async function applyAnswer({ answer, findings, content }) {
         missing: 'The source gives no authors, year, or title.',
       });
     }
+    const where =
+      paper.type === 'preprint' && paper.links?.arxiv
+        ? { fields: arxivVenue }
+        : venueOf(choice, paper);
+    if (!where.fields.venue) {
+      return report.undecided.push({ about, source: paper.sourceUrl, missing: NO_VENUE });
+    }
     const data = dropEmpty({
       title: cut(paper.title, 300),
       authors,
       year,
       date: /^\d{4}-\d{2}/.test(String(paper.date)) ? String(paper.date).slice(0, 7) : undefined,
       type: paper.type,
-      ...(paper.type === 'preprint' && paper.links?.arxiv
-        ? arxivVenue
-        : venueOf(choice, paper.event || paper.venue)),
+      ...where.fields,
       topics: [...new Set(choice.topics)].filter((topic) => TOPICS.includes(topic)).slice(0, 3),
       links: dropEmpty({ arxiv: paper.links?.arxiv, doi: paper.links?.doi }),
     });
@@ -480,6 +553,7 @@ export async function applyAnswer({ answer, findings, content }) {
       title: data.title,
       source: paper.sourceUrl,
       why: cut(choice.note, 400),
+      ...(where.note ? { venueNote: where.note } : {}),
     });
   });
 
@@ -503,11 +577,15 @@ export async function applyAnswer({ answer, findings, content }) {
         source: entry.sourceUrl,
         missing: 'What kind of venue it appeared at.',
       });
+    const where = venueOf(choice, entry.now);
+    if (!where.fields.venue) {
+      return report.undecided.push({ about, source: entry.sourceUrl, missing: NO_VENUE });
+    }
     const { venueShort: _old, ...kept } = existing.data;
     const data = dropEmpty({
       ...kept,
       type,
-      ...venueOf(choice, entry.now?.event || entry.now?.venue),
+      ...where.fields,
       links: dropEmpty({ ...existing.data.links, doi: existing.data.links?.doi ?? entry.now?.doi }),
     });
     files[existing.file] = stringify(data, YAML_STYLE);
@@ -517,6 +595,7 @@ export async function applyAnswer({ answer, findings, content }) {
       title: about,
       source: entry.sourceUrl,
       why: cut(choice.note, 400),
+      ...(where.note ? { venueNote: where.note } : {}),
     });
   });
 
