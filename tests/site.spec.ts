@@ -1665,7 +1665,8 @@ test('the home page is a brief introduction: its footage, what the group is for,
   await page.goto(at('/'));
   // The page opens, directly under the menu, with what the group is for, as an ordinary heading
   // and paragraph, beside a film of its work, and then what the words of its aim mean: the
-  // title, the text, the film, the words.
+  // title, the text, the film, the words. (On a laptop the title and the text are the left
+  // side and the film the right. On a phone the film comes first.)
   const opening = await page.evaluate(() => {
     const first = document.querySelector('main > section')!;
     return {
@@ -1799,29 +1800,26 @@ test.describe("the film in the home page's opening", () => {
         // Twice as wide as it is tall.
         shape: (box.width / box.height).toFixed(2),
         // On a phone it runs the full width of the page's one column. On a laptop it is the
-        // right side of the opening, a bit over half the column wide, and ends at its edge.
+        // right side of the opening, six tenths of the column wide, and ends at its edge.
         left: Math.abs(Math.round(box.left - (inner.left + pad))),
         right: Math.abs(Math.round(inner.right - pad - box.right)),
         share: box.width / (inner.width - 2 * pad),
-        // On a phone it is the first thing under the menu. On a laptop the title is over it.
+        // It is the first thing under the menu: on a laptop, beside the title.
         underMenu: Math.round(
           box.top - document.querySelector('.site-header')!.getBoundingClientRect().bottom,
         ),
-        underTitle: Math.round(
-          box.top - document.querySelector('h1')!.getBoundingClientRect().bottom,
-        ),
+        besideTitle: document.querySelector('h1')!.getBoundingClientRect().right <= box.left,
       };
     });
     expect(shape).toMatchObject({ shape: '2.00', right: 0 });
+    expect(shape.underMenu).toBeGreaterThanOrEqual(0);
+    expect(shape.underMenu).toBeLessThanOrEqual(32);
     if (isMobile) {
       expect(shape.left).toBe(0);
-      expect(shape.underMenu).toBeGreaterThanOrEqual(0);
-      expect(shape.underMenu).toBeLessThanOrEqual(32);
+      expect(shape.besideTitle).toBe(false);
     } else {
-      expect(shape.share).toBeGreaterThan(0.5);
-      expect(shape.share).toBeLessThan(0.6);
-      expect(shape.underTitle).toBeGreaterThanOrEqual(0);
-      expect(shape.underTitle).toBeLessThanOrEqual(32);
+      expect(shape.share).toBeCloseTo(0.6, 2);
+      expect(shape.besideTitle).toBe(true);
     }
 
     // The frame holds a still, described for people who cannot see it, with the film over it.
@@ -2139,7 +2137,7 @@ test.describe("the film in the home page's opening", () => {
     await expect.poll(async () => (await film(page)).paused).toBe(true);
   });
 
-  test('on a laptop the first screen shows the whole opening: the title, the aim and its buttons, the film beside them, and what the aim means', async ({
+  test('on a laptop the first screen shows the whole opening: the title and the aim with its buttons, the film beside them, and what the aim means', async ({
     page,
     isMobile,
   }) => {
@@ -2151,6 +2149,7 @@ test.describe("the film in the home page's opening", () => {
       [1536, 730],
       [1366, 650],
       [1366, 610],
+      [1280, 593],
       [1440, 900],
       [1920, 1080],
     ]) {
@@ -2182,6 +2181,9 @@ test.describe("the film in the home page's opening", () => {
             top: box('h1').top,
             bottom: box('h1').bottom,
             left: Math.round(box('h1').left - column.left),
+            right: box('h1').right,
+            // Where the tops of the title's capitals are: a line leaves this much over them.
+            capitals: box('h1').top + 0.24 * parseFloat(getComputedStyle(title).fontSize),
             size: parseFloat(getComputedStyle(title).fontSize),
             lines: Math.round(title.clientHeight / parseFloat(getComputedStyle(title).lineHeight)),
             spill: title.scrollWidth - title.clientWidth,
@@ -2219,32 +2221,38 @@ test.describe("the film in the home page's opening", () => {
         };
       });
       const where = `at ${width}x${height}`;
-      // The menu, then the title across the column, on one calm line: 40px, not a poster.
+      // On the left, under the menu, the title on two calm lines: 40px, not a poster. It keeps
+      // to its side: no part of it is over the film.
       expect(screen.menu.top, where).toBe(0);
       expect(screen.title.top, where).toBeGreaterThanOrEqual(screen.menu.bottom);
       expect(screen.title.left, where).toBe(0);
+      expect(screen.title.right, where).toBeLessThan(screen.frame.left);
       expect(screen.title.size, where).toBeLessThanOrEqual(44);
-      expect(screen.title.lines, where).toBe(1);
+      expect(screen.title.lines, where).toBe(2);
       expect(screen.title.spill, where).toBeLessThanOrEqual(1);
-      // Under it the aim is on the left and the film on the right, starting level.
+      // Under the title the aim, on the same side.
       expect(screen.lead.top, where).toBeGreaterThanOrEqual(screen.title.bottom);
       expect(screen.lead.left, where).toBe(0);
       expect(screen.lead.right, where).toBeLessThan(screen.frame.left);
-      expect(Math.abs(screen.lead.top - screen.frame.top), where).toBeLessThanOrEqual(1);
+      // On the right the film. Its top is level with the tops of the title's capitals, and
+      // the buttons end where its caption does.
+      expect(Math.abs(screen.title.capitals - screen.frame.top), where).toBeLessThanOrEqual(1);
+      expect(
+        Math.abs(Math.max(...screen.buttons) - screen.film.bottom),
+        `the two sides' ends ${where}`,
+      ).toBeLessThanOrEqual(2);
       // The film keeps its shape and ends at the column's right edge. On a screen 720px tall
-      // or more it is a bit over half the column wide, with its caption on two lines. On a
-      // shorter one it is narrower, so that everything under it still fits.
+      // or more it is six tenths of the column wide. On a shorter one it is narrower, so that
+      // everything under it still fits, and on the shortest its caption takes a third line.
       expect(screen.frame.shape, where).toBe('2.00');
       expect(screen.frame.right, where).toBe(0);
       expect(screen.frame.width, where).toBeGreaterThanOrEqual(384);
       if (height >= 720) {
-        expect(screen.frame.share, where).toBeGreaterThan(0.5);
-        expect(screen.frame.share, where).toBeLessThan(0.6);
-        expect(screen.captionLines, where).toBe(2);
+        expect(screen.frame.share, where).toBeCloseTo(0.6, 2);
       } else {
-        expect(screen.frame.share, where).toBeLessThan(0.5);
-        expect(screen.captionLines, where).toBeLessThanOrEqual(3);
+        expect(screen.frame.share, where).toBeLessThan(0.6);
       }
+      expect(screen.captionLines, where).toBe(height >= 610 ? 2 : 3);
       // Under both, in one row as wide as the column, is what each word of the aim means.
       expect(screen.words.top, where).toBeGreaterThanOrEqual(screen.film.bottom);
       expect(screen.words.top, where).toBeGreaterThanOrEqual(Math.max(...screen.buttons));
@@ -2523,12 +2531,18 @@ test('on a laptop, blocks that sit side by side on the home page and in the thes
       const spread = (values: number[]) => Math.round(Math.max(...values) - Math.min(...values));
       const beside = (left: string, right: string) => box(left).right <= box(right).left;
       return {
-        // The opening: the aim and its buttons on the left, the film and its caption on the
-        // right. They start level, the buttons end where the caption does, and no wide hole
-        // opens over the buttons.
-        heroBeside: beside('.hero-text', '[data-home-film]'),
+        // The opening: the title, the aim and its buttons on the left, the film and its caption
+        // on the right. The film starts level with the tops of the title's capitals (a line
+        // leaves 0.24 of its size over them), the buttons end where the caption does, and no
+        // wide hole opens over the buttons.
+        heroBeside:
+          beside('.hero-text', '[data-home-film]') && beside('.hero h1', '[data-home-film]'),
         hero: spread([box('.hero .cta').bottom, box('[data-home-film]').bottom]),
-        heroTops: spread([box('.hero .lead').top, box('[data-home-film-frame]').top]),
+        heroTops: spread([
+          box('.hero h1').top +
+            0.24 * parseFloat(getComputedStyle(document.querySelector('.hero h1')!).fontSize),
+          box('[data-home-film-frame]').top,
+        ]),
         heroHole: Math.round(box('.hero .cta a').top - box('.hero .lead').bottom),
         // Under them the three words stand side by side at one height, and little of it is
         // left empty under what they mean.
@@ -2583,12 +2597,14 @@ test('on a laptop, blocks that sit side by side on the home page and in the thes
     expect(home.wordsBeside, atHome('wordsBeside')).toBe(width >= 1100);
     expect(home.peopleBeside, atHome('peopleBeside')).toBe(width >= 1100);
     if (home.heroBeside) {
-      expect(home.hero, atHome('hero')).toBeLessThanOrEqual(2);
-      expect(home.heroTops, atHome('heroTops')).toBeLessThanOrEqual(2);
+      // Just above 68rem the film is narrower, to leave the title its two lines, and the text
+      // runs a line past the film's caption.
+      expect(home.hero, atHome('hero')).toBeLessThanOrEqual(width >= 1200 ? 2 : 30);
+      expect(home.heroTops, atHome('heroTops')).toBeLessThanOrEqual(1);
       expect(home.words, atHome('words')).toBeLessThanOrEqual(1);
       expect(home.wordsHole, atHome('wordsHole')).toBeLessThanOrEqual(100);
     }
-    expect(home.heroHole, atHome('heroHole')).toBeLessThanOrEqual(100);
+    expect(home.heroHole, atHome('heroHole')).toBeLessThanOrEqual(64);
     if (home.peopleBeside) {
       expect(home.people, atHome('people')).toBeLessThanOrEqual(2);
       expect(home.peopleTops, atHome('peopleTops')).toBeLessThanOrEqual(2);

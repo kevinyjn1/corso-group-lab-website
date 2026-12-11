@@ -358,10 +358,10 @@ is laid out on the Research page:
   three claims, and the arc from the kitchen to the clinic. The talk's slides are not public, so
   the site quotes only its title, its three claims, and its closing idea, and links every result
   to its published paper.
-- **The first screen of the home page** is the heading on one line, the paragraph that defines
+- **The first screen of the home page** is the heading on two lines, the paragraph that defines
   the aim with its two buttons, the film beside them, and a row with what each word of the aim
   means. Everything on it is visible without scrolling on a laptop at 100%: a test holds this
-  at laptop sizes from 1366 by 610 up, and holds the heading to 44 pixels or less.
+  at laptop sizes from 1280 by 593 up, and holds the heading to 44 pixels or less.
 - **Two real results** carry the first two claims: a real example from the AAAI 2023 paper on
   hazy oracles (its Figure 4, cut into three panels), and a clip of the group's own video of
   the CVPR 2026 results on mistake attribution (`src/components/Thesis.astro`). The two claims
@@ -463,11 +463,12 @@ page at `/vigil/`.
   never as a profile. And no running
   totals: a count of things that keep growing ("48 items in all") is left out unless the number
   is the point.
-- **The home page** opens with the heading, and under it the aim on the left and one film of
-  the group's own footage on the right, a bit over half the column wide, playing without sound
+- **The home page** opens with the heading and the aim on the left and one film of
+  the group's own footage on the right, six tenths of the column wide, playing without sound
   and looping (`src/components/HomeFilm.astro`; the page sets its width, in
-  `src/pages/index.astro`). On a short screen the film is narrower, so that the whole opening
-  still fits the first screen. On a tablet or a phone the opening is read down the page, film
+  `src/pages/index.astro`). The film starts level with the capitals of the heading, and the
+  buttons end level with the film's caption. On a short screen the film is narrower, so that
+  the whole opening still fits the first screen. On a tablet or a phone the opening is read down the page, film
   first, as wide as the column. VIGIL comes
   first, then other research: MILLY catching a skipped step, and mistake detection. Nothing is
   written over it. A caption under it names the three parts and links each to the page that
