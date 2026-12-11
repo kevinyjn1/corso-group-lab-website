@@ -1373,6 +1373,104 @@ test('the VIGIL page says who it is for, and gives its numbers in sentences', as
   await expect(progress.locator('dl, .figures')).toHaveCount(0);
 });
 
+test('the VIGIL page names the care delivery platform: a row of the award, and the paragraph on the program', async ({
+  page,
+}) => {
+  await page.goto(at('/vigil/'));
+  // The facts beside the summary, in this order: what the program builds comes after the program.
+  await expect(page.locator('.plate dt')).toHaveText([
+    'Funder',
+    'Program',
+    'Platform',
+    'Award',
+    'Principal investigator',
+    'Led from',
+  ]);
+  const value = (name: string) =>
+    page
+      .locator('.plate > div')
+      .filter({ has: page.getByText(name, { exact: true }) })
+      .locator('dd');
+  // The platform by the name ARPA-H gives it, with the team's short name, and VIGIL's part: the
+  // guidance, not the vehicle.
+  await expect(value('Platform')).toHaveText(
+    "Care delivery platform (CDP), the vehicle VIGIL's guidance is built for",
+  );
+  // "Technical Area 5" is never broken before its number.
+  expect(await value('Program').evaluate((dd) => dd.textContent)).toContain('Technical Area 5,');
+  // The platform's row is the group's own line, so the note names what ARPA-H lists: the award.
+  await expect(page.locator('.plate-note')).toHaveText('The award, as listed by ARPA-H');
+
+  // Why it matters: the program builds the platform, and VIGIL builds the guidance that runs in it.
+  const program = page.locator('.why-side > p');
+  await expect(program).toContainText(
+    'a care delivery platform (CDP), a vehicle that carries hospital-level care to where people live',
+  );
+  await expect(program.locator('strong')).toHaveText(
+    'VIGIL is one of two teams building the fifth: intelligent task guidance,',
+  );
+  await expect(program).toContainText('the software that runs in the platform');
+  // The platform is named with its short name in those two places, and nowhere else.
+  const text = await page.locator('main').innerText();
+  expect(text.match(/care delivery platform \(CDP\)/gi)).toHaveLength(2);
+  // The vehicle is the program's. Nowhere does the page say the group builds it.
+  expect(text).not.toMatch(
+    /(VIGIL|the group|the team|we) (builds?|is building|are building|built) (the|a) (vehicle|platform|mobile clinic|care delivery platform)/i,
+  );
+});
+
+test('on a laptop, the VIGIL page leaves no word alone on a line beside the award, and "Why it matters" ends as one block', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'On a phone every block is one column.');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const width of [1000, 1100, 1280, 1372, 1440]) {
+    await page.setViewportSize({ width, height: 872 });
+    await page.goto(at('/vigil/'));
+    await page.evaluate(() => document.fonts.ready);
+    const seen = await page.evaluate(() => {
+      // The words of a block, line by line as they are drawn.
+      const lines = (el: Element) => {
+        const found: { top: number; words: string[] }[] = [];
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          for (const word of (node as Text).data.matchAll(/[^ \t\n\r]+/g)) {
+            const range = document.createRange();
+            range.setStart(node, word.index);
+            range.setEnd(node, word.index + word[0].length);
+            const top = range.getBoundingClientRect().top;
+            let line = found.find((l) => Math.abs(l.top - top) < 6);
+            if (!line) found.push((line = { top, words: [] }));
+            line.words.push(word[0]);
+          }
+        }
+        return found.map((l) => l.words.join(' '));
+      };
+      const blocks = [
+        ...document.querySelectorAll('.plate dd, .page-head .lead, .why .prose > p, .why-side > p'),
+      ].map(lines);
+      return {
+        alone: blocks
+          .filter((block) => block.length > 1 && !block.at(-1)!.includes(' '))
+          .map((block) => block.join(' / ')),
+        area: blocks.flat().filter((line) => /Technical Area$/.test(line)),
+        ends: Math.abs(
+          document.querySelector('.why .prose')!.lastElementChild!.getBoundingClientRect().bottom -
+            document.querySelector('.why .quote')!.getBoundingClientRect().bottom,
+        ),
+        wide: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      };
+    });
+    // No value of the award, and no paragraph beside one, ends on a line of one word.
+    expect(seen.alone, `a word alone on a line at ${width}`).toEqual([]);
+    expect(seen.area, `"Technical Area" parted from its number at ${width}`).toEqual([]);
+    // Whichever column of "Why it matters" is shorter, its block takes the height that is left.
+    expect(seen.ends, `"Why it matters" at ${width}: ${seen.ends}px`).toBeLessThanOrEqual(1);
+    expect(seen.wide, `the page scrolls sideways at ${width}`).toBeLessThanOrEqual(0);
+  }
+});
+
 test('the VIGIL page has the talk, the coverage, and the papers', async ({ page }) => {
   const requested: string[] = [];
   await page.route(/youtube/, (route) => {

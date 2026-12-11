@@ -170,6 +170,7 @@ const teamWallFull = await getImage({ src: teamWall, width: teamWall.width, qual
 const plate = [
   { name: 'Funder', value: `${award.funderName} (${award.funder})` },
   { name: 'Program', value: `${award.program}, ${award.area}` },
+  { name: 'Platform', value: award.platform },
   { name: 'Award', value: `${award.amount}, begun ${award.started}` },
   { name: 'Principal investigator', value: award.pi },
   { name: 'Led from', value: award.prime },
@@ -219,7 +220,7 @@ const inSentence = (label: string) => label.charAt(0).toLowerCase() + label.slic
             ))}
           </dl>
           <p class="plate-note">
-            As listed by{' '}
+            The award, as listed by{' '}
             <a class="link" href={LINKS.award} rel="noopener">
               ARPA-H
             </a>
@@ -431,15 +432,15 @@ const inSentence = (label: string) => label.charAt(0).toLowerCase() + label.slic
 
         <div class="why-side">
           <p>
-            {award.funder}'s {award.program} program is building a different model: a vehicle that
-            carries hospital-level care to where people live. The program has five parts, from a
-            miniaturized, ruggedized CT scanner to the software that brings a clinic's medical
-            devices into one system.{' '}
+            {award.funder}'s {award.program} program is building a different model: a care delivery
+            platform (CDP), a vehicle that carries hospital-level care to where people live. The
+            program has five parts, from a miniaturized, ruggedized CT scanner to the software that
+            brings a clinic's medical devices into one system.{' '}
             <strong>
               VIGIL is one of two teams building the fifth: intelligent task guidance,
             </strong>{' '}
-            the part that lets the clinician on board do work that would otherwise wait for a
-            specialist.
+            the software that runs in the platform and lets the clinician on board do work that
+            would otherwise wait for a specialist.
           </p>
           <figure class="quote">
             <blockquote>
@@ -792,10 +793,12 @@ const inSentence = (label: string) => label.charAt(0).toLowerCase() + label.slic
     margin-top: 0.25rem;
   }
 
-  /* What the project is on the left, and the award on the right, starting on one line. */
+  /* What the project is on the left, and the award on the right, starting on one line. The
+     award has the wider column: its longest values then stand on one line on a wide screen,
+     and the two columns end within a line of each other from 1000px up. */
   .head-foot {
     display: grid;
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.33fr);
     gap: 2rem clamp(2rem, 5vw, 4.5rem);
     align-items: start;
     margin-top: 1.75rem;
@@ -837,8 +840,10 @@ const inSentence = (label: string) => label.charAt(0).toLowerCase() + label.slic
     color: var(--text-2);
   }
 
+  /* A value that takes two lines is split evenly, so no word is left alone on the second. */
   .plate dd {
     margin: 0;
+    text-wrap: balance;
   }
 
   .plate-note {
@@ -995,7 +1000,8 @@ const inSentence = (label: string) => label.charAt(0).toLowerCase() + label.slic
   /* --- Why it matters ------------------------------------------------------- */
 
   /* Two columns of text that each end on a block: the counts under the paragraph they come
-     from, and the quotation, whose box takes whatever height is left, so the columns end
+     from, and the quotation. Whichever column is the shorter, its block takes the height that
+     is left (the rows of the counts, or the box of the quotation), so the columns end
      together. */
   .why {
     display: grid;
@@ -1004,13 +1010,21 @@ const inSentence = (label: string) => label.charAt(0).toLowerCase() + label.slic
     align-items: stretch;
   }
 
+  .why .prose,
   .why-side {
     display: flex;
     flex-direction: column;
   }
 
+  /* The paragraph beside the counts never ends on a line of one word. */
+  .why-side > p {
+    text-wrap: pretty;
+  }
+
   /* The two counts from the text, as a table of two rows. */
   .figures {
+    display: grid;
+    flex: 1 0 auto;
     margin-top: 1.5rem;
     border-top: 1px solid var(--line);
   }
@@ -1019,6 +1033,7 @@ const inSentence = (label: string) => label.charAt(0).toLowerCase() + label.slic
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 1.5rem;
+    align-content: center;
     align-items: baseline;
     padding-block: 0.6rem;
     border-bottom: 1px solid var(--line);
@@ -1063,6 +1078,11 @@ const inSentence = (label: string) => label.charAt(0).toLowerCase() + label.slic
     margin-top: 0.75rem;
     font-size: 0.9rem;
     color: var(--text-2);
+  }
+
+  /* The name of the source stays whole: on a phone it goes to the next line as one. */
+  .quote figcaption a {
+    white-space: nowrap;
   }
 
   /* --- Who it is for -------------------------------------------------------- */

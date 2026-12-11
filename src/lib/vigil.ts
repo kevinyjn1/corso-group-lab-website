@@ -99,7 +99,15 @@ export const vigil = {
     funderName: 'Advanced Research Projects Agency for Health',
     program: 'PARADIGM',
     programName: 'Platform Accelerating Rural Access to Distributed and Integrated Medical Care',
-    area: 'Technical Area 5, intelligent task guidance',
+    /** The number stays on the line of the words it numbers (a no-break space before it). */
+    area: 'Technical Area\u00a05, intelligent task guidance',
+    /**
+     * What the program builds, by the name ARPA-H gives it on its page for the program, read
+     * on December 11, 2026. The short name "CDP" is the team's: ARPA-H's pages do not use it,
+     * and its listing of the award does not name the platform, so this line is the group's own.
+     * "Built for", not "runs in": the guidance has not yet been tested inside the vehicle.
+     */
+    platform: "Care delivery platform (CDP), the vehicle VIGIL's guidance is built for",
     amount: 'Up to $24.6M',
     started: 'February 12, 2025',
     pi: 'Jason J. Corso',
