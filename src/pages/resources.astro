@@ -1,28 +1,26 @@
 ---
 import Base from '../layouts/Base.astro';
 import PageHead from '../components/PageHead.astro';
-import { getAreas, getResources, type Resource } from '../lib/content';
+import ResourceGrid from '../components/ResourceGrid.astro';
+import { getResources } from '../lib/content';
+import { RESOURCE_KINDS } from '../lib/labels';
 import { href, nav, site } from '../lib/site';
 
 const resources = await getResources();
 /** The page is named as the menu names it. */
 const name = nav.find((item) => item.path === '/resources/')!.label;
-/** The name of each research area, as the publications list shows it. */
-const areaNames = new Map((await getAreas()).map((area) => [area.id, area.data.short]));
-const groups: { id: Resource['data']['kind']; title: string; blurb: string }[] = [
-  {
-    id: 'dataset',
-    title: 'Datasets & benchmarks',
-    blurb:
-      'Annotated video and benchmarks built to open up new problems and to compare methods fairly.',
-  },
-  {
-    id: 'software',
-    title: 'Software',
-    blurb:
-      'Platforms, libraries, and reference implementations from the group, most of them released with its papers.',
-  },
-];
+/** What is said under the heading of each kind of release. */
+const blurbs: Record<keyof typeof RESOURCE_KINDS, string> = {
+  dataset:
+    'Annotated video and benchmarks built to open up new problems and to compare methods fairly.',
+  software:
+    'Platforms, libraries, and reference implementations from the group, most of them released with its papers.',
+};
+const groups = (Object.keys(RESOURCE_KINDS) as (keyof typeof RESOURCE_KINDS)[]).map((id) => ({
+  id,
+  title: RESOURCE_KINDS[id],
+  blurb: blurbs[id],
+}));
 ---
 
 <Base
@@ -49,111 +47,9 @@ const groups: { id: Resource['data']['kind']; title: string; blurb: string }[] =
               <p>{group.blurb}</p>
             </div>
           </div>
-          <ul class="grid fill-rows">
-            {items.map((item) => (
-              <li class="card" id={item.id}>
-                <h3 class="h3">{item.data.name}</h3>
-                <ul class="facts">
-                  <li>{item.data.year}</li>
-                  {item.data.topics.map((t) => (
-                    <li data-topic={t}>
-                      <span class="dot" />
-                      {areaNames.get(t) ?? t}
-                    </li>
-                  ))}
-                </ul>
-                <p class="summary">{item.data.summary}</p>
-                {item.data.awards.length > 0 && (
-                  <ul class="awards">
-                    {item.data.awards.map((award) => (
-                      <li>{award}</li>
-                    ))}
-                  </ul>
-                )}
-                <ul class="card-links">
-                  {item.data.links.map((link) => (
-                    <li>
-                      <a
-                        class="link"
-                        href={link.href}
-                        rel="noopener"
-                        aria-label={`${link.label}: ${item.data.name}`}
-                      >
-                        {link.label}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </li>
-            ))}
-          </ul>
+          <ResourceGrid items={items} />
         </div>
       </section>
     );
   })}
 </Base>
-
-<style>
-  /* Three cards to a row, with a last row that is always full (.fill-rows). Each cell draws its
-     own right and bottom line, and the grid the top and left ones. */
-  .grid {
-    border-top: 1px solid var(--line);
-    border-left: 1px solid var(--line);
-  }
-
-  .card {
-    display: flex;
-    flex-direction: column;
-    padding: clamp(1.25rem, 2vw, 1.75rem);
-    border-right: 1px solid var(--line);
-    border-bottom: 1px solid var(--line);
-  }
-
-  /* A card reached by a link from another page is marked. */
-  .card:target {
-    background: var(--bg-2);
-  }
-
-  .facts,
-  .summary,
-  .awards,
-  .card-links {
-    font-size: 0.95rem;
-    line-height: 1.5;
-  }
-
-  /* The year, then each research area as its dot and its name. */
-  .facts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 1.25rem;
-    margin-top: 0.35rem;
-    color: var(--text-2);
-  }
-
-  .facts li {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    white-space: nowrap;
-  }
-
-  .summary {
-    margin-top: 0.75rem;
-    text-wrap: pretty;
-  }
-
-  .awards {
-    margin-top: 0.75rem;
-    font-weight: 600;
-  }
-
-  /* The links stand at the foot of the card, so they line up along a row of cards. */
-  .card-links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 1.25rem;
-    margin-top: auto;
-    padding-top: 1.25rem;
-  }
-</style>

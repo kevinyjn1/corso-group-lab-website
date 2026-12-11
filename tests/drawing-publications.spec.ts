@@ -285,7 +285,7 @@ test('a paper whose row cannot be drawn is left out, and nothing is thrown', asy
   expect(problems).toEqual([]);
 });
 
-test('no drawing of a paper runs off the side of a phone, or of a column 320 pixels wide', async ({
+test('no drawing of a paper runs off the side of a phone, or of a column 300 pixels wide', async ({
   page,
   isMobile,
 }) => {
@@ -297,14 +297,14 @@ test('no drawing of a paper runs off the side of a phone, or of a column 320 pix
   expect(drawings.every(({ drawn }) => drawn)).toBe(true);
   expect(await overflows(page)).toEqual([]);
 
-  // The narrowest column a preview may have, on a phone and on a laptop.
+  // The narrowest column the preview has, on a phone and on a laptop.
   for (const screen of [390, 1280]) {
     await page.setViewportSize({ width: screen, height: 844 });
     await setWidths(
       page,
-      all.map(({ id }) => ({ id, width: 320 })),
+      all.map(({ id }) => ({ id, width: 300 })),
     );
-    expect(await overflows(page), `in a column 320px wide on a screen ${screen}px wide`).toEqual(
+    expect(await overflows(page), `in a column 300px wide on a screen ${screen}px wide`).toEqual(
       [],
     );
   }

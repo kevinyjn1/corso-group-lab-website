@@ -34,6 +34,12 @@ export const MEDIA_KINDS = {
   essay: { one: 'Essay', many: 'Essays and op-eds' },
 } as const;
 
+/** The kinds of release the Code & Data page lists, each under its heading. */
+export const RESOURCE_KINDS = {
+  dataset: 'Datasets & benchmarks',
+  software: 'Software',
+} as const;
+
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** "2026-08-26" as "Aug 2026"; a bare year stays a year, and so does a month there is none of. */

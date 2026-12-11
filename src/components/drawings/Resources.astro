@@ -1,0 +1,30 @@
+---
+/**
+ * What the drawing of a dataset or a software release (src/scripts/draw/kinds/resources.ts)
+ * needs from the build: a card of the Code & Data page, drawn once so that its styles are on
+ * the admin page, and the names of the research areas, which only the build knows.
+ */
+import ResourceGrid from '../ResourceGrid.astro';
+import { getAreaNames, getResources } from '../../lib/content';
+
+const [sample] = await getResources();
+const known = {
+  /** The name of each research area, by its key. */
+  areas: Object.fromEntries(await getAreaNames()),
+};
+---
+
+<template data-drawing="resources">
+  <div class="drawing" data-known={JSON.stringify(known)}>
+    {sample && <ResourceGrid items={[sample]} />}
+  </div>
+</template>
+
+<style>
+  /* A card drawn alone is as wide as the column it stands in, but no wider than the widest
+     card of the page's grid on a laptop, where two share a row: half of what is left of the
+     page's width beside the grid's line on the left, and that line. */
+  .drawing {
+    max-width: calc((var(--container) + 1px) / 2);
+  }
+</style>
