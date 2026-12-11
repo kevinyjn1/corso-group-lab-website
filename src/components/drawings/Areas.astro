@@ -1,0 +1,19 @@
+---
+/**
+ * What the drawing of a research area (src/scripts/draw/kinds/areas.ts) needs from the build.
+ *
+ * The words of an area as the Research page sets them, drawn once without pictures: their
+ * styles come to the admin page with them, and the drawer copies their mark. And every release
+ * of the site (id, first area, name, address on the Code & Data page), newest first, since an
+ * area's entry names its releases by id only and the build alone knows the rest.
+ */
+import AreaGrid from '../AreaGrid.astro';
+import { getReleaseLinks } from '../../lib/area-releases';
+
+const releases = await getReleaseLinks();
+---
+
+<template data-drawing="areas">
+  <AreaGrid title="An area" summary="" body={[]} threads={[]} releases={[]} />
+  <div data-releases={JSON.stringify(releases)}></div>
+</template>

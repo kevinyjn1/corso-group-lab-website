@@ -1,0 +1,119 @@
+---
+import FoldButton from './FoldButton.astro';
+
+/**
+ * A research area on the Research page: its name and its sentence, then its text, the threads
+ * of its work, and the releases it names. Its pictures are what is given between the tags, and
+ * stand beside the text.
+ *
+ * The admin page draws the words of this by hand for an area in a draft
+ * (src/scripts/draw/kinds/areas.ts): a change to the markup here is made there too, and
+ * tests/drawing-areas.spec.ts fails until it is.
+ */
+interface Props {
+  title: string;
+  summary: string;
+  /** One string to a paragraph. */
+  body: string[];
+  threads: string[];
+  /** The area's releases, each a link to it on the Code & Data page. */
+  releases: { name: string; href: string }[];
+  /** The area is a section that opens folded: its text waits for the button under its name. */
+  fold?: boolean;
+}
+
+const { title, summary, body, threads, releases, fold = false } = Astro.props;
+const pictures = Astro.slots.has('default');
+---
+
+<div class:list={['area-grid', { 'area-grid--pictures': pictures }]}>
+  <header class="area-head">
+    <h2 class="h2">{title}</h2>
+    <p class="lead">{summary}</p>
+    {fold && <FoldButton about={title} />}
+  </header>
+
+  <slot />
+
+  <div class:list={['area-body', { 'fold-part': fold }]}>
+    <div class="prose">
+      {body.map((paragraph) => (
+        <p>{paragraph}</p>
+      ))}
+    </div>
+    <ul class="threads">
+      {threads.map((thread) => (
+        <li>{thread}</li>
+      ))}
+    </ul>
+    {releases.length > 0 && (
+      <p class="releases">
+        Code and data:{' '}
+        {releases.map((release, n) => (
+          <Fragment>
+            {n > 0 && ', '}
+            <a href={release.href}>{release.name}</a>
+          </Fragment>
+        ))}
+      </p>
+    )}
+  </div>
+</div>
+
+<style>
+  /* The area's name, and its text under it. */
+  .area-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    gap: 1.5rem clamp(2rem, 5vw, 5rem);
+  }
+
+  /* With pictures, one grid in two even columns: the name and the text in the left one, and the
+     pictures in the right one. Even columns keep the lines of text a readable length and the
+     two sides near one height. */
+  .area-grid--pictures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .area-head {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .area-head .lead {
+    margin-top: 0.75rem;
+  }
+
+  .area-body {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .threads {
+    margin: 1.25rem 0 0;
+    padding-left: 1.25rem;
+    list-style: disc;
+  }
+
+  .threads li + li {
+    margin-top: 0.2rem;
+  }
+
+  .releases {
+    margin-top: 1.25rem;
+  }
+
+  @media (max-width: 64rem) {
+    .area-grid--pictures {
+      grid-template-columns: minmax(0, 1fr);
+      /* In one column: the area's name, its pictures, then its text. */
+      grid-template-rows: none;
+    }
+
+    .area-grid--pictures > .area-head,
+    .area-grid--pictures > .area-body {
+      grid-row: auto;
+    }
+  }
+</style>

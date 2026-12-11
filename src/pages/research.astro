@@ -2,19 +2,21 @@
 import Base from '../layouts/Base.astro';
 import PageHead from '../components/PageHead.astro';
 import PubItem from '../components/PubItem.astro';
+import AreaGrid from '../components/AreaGrid.astro';
 import AreaLead from '../components/AreaLead.astro';
-import FoldButton from '../components/FoldButton.astro';
 import OperatingRoom from '../components/OperatingRoom.astro';
 import PaperFigure from '../components/PaperFigure.astro';
 import Thesis from '../components/Thesis.astro';
 import VigilBand from '../components/VigilBand.astro';
 import { AREA_VISUALS, type AreaId } from '../lib/area-visuals';
-import { getAreas, getPublications, getResources } from '../lib/content';
+import { getReleaseLinks } from '../lib/area-releases';
+import { releasesOf } from '../lib/areas';
+import { getAreas, getPublications } from '../lib/content';
 import { href, sponsors } from '../lib/site';
 
 const areas = await getAreas();
 const publications = await getPublications();
-const resources = await getResources();
+const allReleases = await getReleaseLinks();
 
 const sections = areas.map((area) => {
   const inArea = publications.filter((p) => (p.data.topics as string[]).includes(area.id));
@@ -30,9 +32,7 @@ const sections = areas.map((area) => {
     area,
     visual: AREA_VISUALS[area.id as AreaId],
     picks,
-    releases: area.data.releases
-      ? area.data.releases.flatMap((id) => resources.filter((r) => r.id === id))
-      : resources.filter((r) => (r.data.topics as string[])[0] === area.id).slice(0, 5),
+    releases: releasesOf({ id: area.id, releases: area.data.releases }, allReleases),
   };
 });
 ---
@@ -73,13 +73,15 @@ const sections = areas.map((area) => {
   {sections.map(({ area, visual, picks, releases }) => (
     <section class="section area" id={area.id} data-topic={area.id} data-fold>
       <div class="container">
-        <div class="area-grid">
-          <header class="area-head">
-            <h2 class="h2">{area.data.title}</h2>
-            <p class="lead">{area.data.summary}</p>
-            <FoldButton about={area.data.title} />
-          </header>
-
+        {/* The area's words are set by AreaGrid, which the admin page draws as well. */}
+        <AreaGrid
+          title={area.data.title}
+          summary={area.data.summary}
+          body={area.data.body}
+          threads={area.data.threads}
+          releases={releases}
+          fold
+        >
           <div class="area-figures">
             <div class="area-lead">
               <AreaLead area={area.id as AreaId} />
@@ -88,31 +90,7 @@ const sections = areas.map((area) => {
               <PaperFigure name={visual.second} />
             </div>
           </div>
-
-          <div class="area-body fold-part">
-            <div class="prose">
-              {area.data.body.map((paragraph) => (
-                <p>{paragraph}</p>
-              ))}
-            </div>
-            <ul class="threads">
-              {area.data.threads.map((thread) => (
-                <li>{thread}</li>
-              ))}
-            </ul>
-            {releases.length > 0 && (
-              <p class="releases">
-                Code and data:{' '}
-                {releases.map((release, n) => (
-                  <Fragment>
-                    {n > 0 && ', '}
-                    <a href={href(`/resources/#${release.id}`)}>{release.data.name}</a>
-                  </Fragment>
-                ))}
-              </p>
-            )}
-          </div>
-        </div>
+        </AreaGrid>
 
         <div class="papers fold-part">
           <h3 class="h3">Selected papers</h3>
@@ -162,31 +140,9 @@ const sections = areas.map((area) => {
     list-style: none;
   }
 
-  /* One grid for every area, in two even columns: its name and its text in the left one, and its
+  /* Every area is set on one grid (AreaGrid): its name and its text in the left column, and its
      two pictures in the right one, both the full width of that column with their captions under
-     them. Even columns keep the lines of text a readable length and the two sides near one
-     height. */
-  .area-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: auto 1fr;
-    gap: 1.5rem clamp(2rem, 5vw, 5rem);
-  }
-
-  .area-head {
-    grid-column: 1;
-    grid-row: 1;
-  }
-
-  .area-head .lead {
-    margin-top: 0.75rem;
-  }
-
-  .area-body {
-    grid-column: 1;
-    grid-row: 2;
-  }
-
+     them. */
   .area-figures {
     /* No figure stands taller than this, so a pair of them stays near the height of the text. */
     --figure-max-h: 30rem;
@@ -231,20 +187,6 @@ const sections = areas.map((area) => {
     }
   }
 
-  .threads {
-    margin: 1.25rem 0 0;
-    padding-left: 1.25rem;
-    list-style: disc;
-  }
-
-  .threads li + li {
-    margin-top: 0.2rem;
-  }
-
-  .releases {
-    margin-top: 1.25rem;
-  }
-
   .papers {
     margin-top: clamp(2rem, 4vw, 3rem);
   }
@@ -279,16 +221,9 @@ const sections = areas.map((area) => {
     margin-top: 0.2rem;
   }
 
+  /* In one column the pictures follow the area's name, and the text follows them. */
   @media (max-width: 64rem) {
-    .area-grid {
-      grid-template-columns: minmax(0, 1fr);
-      /* In one column: the area's name, its pictures, then its text. */
-      grid-template-rows: none;
-    }
-
-    .area-head,
-    .area-figures,
-    .area-body {
+    .area-figures {
       grid-column: 1;
       grid-row: auto;
     }
