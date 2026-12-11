@@ -532,6 +532,8 @@ test('Preview shows what a draft would add, with the reason and the source of ea
   const review = draft(page, 12);
   const button = review.getByRole('button', { name: 'Preview' });
   await expect(button).toHaveAttribute('aria-expanded', 'false');
+  await expect(button).toHaveAttribute('aria-controls', 'preview-of-12');
+  await expect(panel(page, 12)).toHaveId('preview-of-12');
   await expect(panel(page, 12)).toBeHidden();
   // Nothing about a draft's files is asked until its preview is.
   expect(asked.filter((question) => question.includes('/pulls/'))).toEqual([]);
@@ -641,10 +643,20 @@ test('a preview says what it could not read, and never takes a draft at its word
         removed('courses/old-course.yaml', 'order: 1\ncode: EX 101\ntitle: An Example\n'),
         // Changed, but with no patch to read (GitHub leaves it out of a large change).
         { filename: 'areas/video.yaml', status: 'modified', sha: 'd'.repeat(40) },
+        // A field with a name every object answers to is a field like any other.
+        {
+          filename: 'people/odd-fields.yaml',
+          status: 'modified',
+          sha: 'e'.repeat(40),
+          patch: '@@ -1,2 +1,2 @@\n name: Odd Fields\n-constructor: before\n+constructor: after',
+        },
         added('README.md', '# A guide\n'),
         added('scripts/run.sh', 'echo hello\n'),
+        // So is a folder with such a name: it is not one of the six kinds.
+        added('constructor/prototype.yaml', 'title: Not an entry\n'),
       ],
     },
+    blobs: { ['e'.repeat(40)]: 'name: Odd Fields\nconstructor: after\n' },
   };
   await github(page, record);
   await page.goto(at('/admin/'));
@@ -654,9 +666,13 @@ test('a preview says what it could not read, and never takes a draft at its word
   await expect(shown.locator('.group-name')).toHaveText([
     'A new paper for the Publications page.',
     'A new person for the People page.',
+    'A change to a person on the People page.',
     'A change to a research area on the Research page.',
     'Takes a course off the Teaching page.',
   ]);
+  await expect(
+    shown.locator('.entry', { hasText: 'Odd Fields' }).locator('.fields tbody tr'),
+  ).toHaveText([/^\s*Constructor\s*before\s*after\s*$/]);
   // Markup in an entry is text, wherever it is shown.
   await expect(shown).toContainText('<img src=x onerror="document.title=\'pwned\'">');
   await expect(page.locator('main img, main script')).toHaveCount(0);
@@ -672,7 +688,7 @@ test('a preview says what it could not read, and never takes a draft at its word
   // Files that are not entries are named, and left to GitHub.
   const others = shown.locator('.panel-others');
   await expect(others).toContainText(
-    'It also changes 2 files that are not entries: README.md and scripts/run.sh.',
+    'It also changes 3 files that are not entries: README.md, scripts/run.sh, and constructor/prototype.yaml.',
   );
   const repo = await repository(page);
   await expect(others.locator('a')).toHaveAttribute(

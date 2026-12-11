@@ -185,7 +185,7 @@ async function read(repo: string, number: number) {
   for (const file of files) {
     const [, kind, id] = ENTRY.exec(file.filename) ?? [];
     const patch = typeof file.patch === 'string' ? file.patch : undefined;
-    if (!kind || !(kind in KINDS)) {
+    if (!kind || !Object.hasOwn(KINDS, kind)) {
       others.push(file.filename);
       continue;
     }
@@ -227,7 +227,7 @@ async function read(repo: string, number: number) {
 /** Undoes what those scripts do to keep GitHub from reading a title or a reason as markup. */
 const unguarded = (words: string) =>
   words
-    .replace(/[​-‏⁠﻿]/g, '')
+    .replace(/[\u200B-\u200F\u2060\uFEFF]/g, '')
     .replace(/\\([\\`*_{}[\]()<>#+|!~])/g, '$1')
     .trim();
 
@@ -298,11 +298,11 @@ const LINK_NAMES: Record<string, string> = { pdf: 'PDF', doi: 'DOI', arxiv: 'arX
 
 /** A field's name as words: "firstPosition" is "First position", "links.code" is "Code link". */
 function fieldName(path: string) {
-  if (FIELD_NAMES[path]) return FIELD_NAMES[path];
+  if (Object.hasOwn(FIELD_NAMES, path)) return FIELD_NAMES[path];
   const capital = (words: string) => words.replace(/^./, (letter) => letter.toUpperCase());
   const [group, kind, ...rest] = path.split('.');
   if (group === 'links' && kind && rest.length === 0) {
-    return `${LINK_NAMES[kind] ?? capital(kind)} link`;
+    return `${Object.hasOwn(LINK_NAMES, kind) ? LINK_NAMES[kind] : capital(kind)} link`;
   }
   return capital(
     path

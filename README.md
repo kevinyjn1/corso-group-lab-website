@@ -111,9 +111,10 @@ setup guards.
   Approving and declining happen on GitHub under the person's own account; the page's buttons
   only open the draft there. It is the one page allowed to contact another site
   (`connect-src https://api.github.com`, added for that page alone). What it reads, a draft's
-  files included, is parsed as data and shown as plain text, every link is built from the
-  repository's name, a number and a file's name, and what a stranger opened there is counted and
-  not shown.
+  files included, is parsed as data and shown as plain text. Its links to GitHub are built from
+  the repository's name, a number and a file's name; the one other link it makes, to the source
+  the automation gives for an entry, is made only for an `http` or `https` address and is shown
+  under that address's host. What a stranger opened there is counted and not shown.
 - **No key is stored.** The monthly review and the plain-words requests (below) ask an AI model.
   The one job that sends the request signs in through GitHub: GitHub vouches that the run is the
   content repository's `main` branch, and the Claude API, which was told once to trust exactly

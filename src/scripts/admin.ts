@@ -118,6 +118,8 @@ function draft(root: HTMLElement, row: HTMLElement, entry: Entry, repo: string) 
   const panel = row.querySelector<HTMLElement>('[data-admin-panel]')!;
   const named = (words: string) => `${words}: ${entry.title}`;
   button.setAttribute('aria-label', named('Preview'));
+  panel.id = `preview-of-${entry.number}`;
+  button.setAttribute('aria-controls', panel.id);
   let filled = false;
   button.addEventListener('click', async () => {
     const open = button.getAttribute('aria-expanded') !== 'true';
