@@ -1,8 +1,16 @@
 ---
 import Base from '../layouts/Base.astro';
+import CourseLatest from '../components/CourseLatest.astro';
+import CourseRow from '../components/CourseRow.astro';
 import PageHead from '../components/PageHead.astro';
 import { getCourses } from '../lib/content';
+import { latestOf, rowOf } from '../lib/courses';
 
+/*
+ * What the page says about a course is in src/lib/courses.ts. A course is set by a component
+ * (CourseLatest for the one being taught now, CourseRow in its school's list), which the admin
+ * page draws as well, for a course in a draft.
+ */
 const courses = await getCourses();
 const teachingNow = courses.filter((course) => course.data.current);
 const schools = [
@@ -66,33 +74,7 @@ const outreach: Event[] = [
     <section class="section now">
       <div class="container">
         {teachingNow.map((course) => (
-          <article class="now-card">
-            <div class="now-text">
-              <h2 class="h2">{course.data.title}</h2>
-              <p class="now-facts">
-                {`Latest course, ${course.data.terms[0]}. ${course.data.code}${
-                  course.data.with ? `, taught with ${course.data.with}` : ''
-                }.`}
-              </p>
-              {course.data.summary && <p>{course.data.summary}</p>}
-            </div>
-            <ul class="now-links">
-              {course.data.url && (
-                <li>
-                  <a class="btn btn--primary" href={course.data.url} rel="noopener">
-                    Course materials
-                  </a>
-                </li>
-              )}
-              {course.data.links.map((link) => (
-                <li>
-                  <a class="link" href={link.href} rel="noopener">
-                    {link.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </article>
+          <CourseLatest {...latestOf(course.data)} />
         ))}
       </div>
     </section>
@@ -111,41 +93,7 @@ const outreach: Event[] = [
           {courses
             .filter((course) => course.data.institution === school.id)
             .map((course) => (
-              <li class="course">
-                <p class="code">{course.data.code}</p>
-                <div>
-                  <h3 class="course-title">
-                    {course.data.url && !course.data.urlTerm ? (
-                      <a class="link" href={course.data.url} rel="noopener">
-                        {course.data.title}
-                      </a>
-                    ) : (
-                      course.data.title
-                    )}
-                  </h3>
-                  {/* A current course is described in full at the top of the page. */}
-                  {course.data.summary && !course.data.current && (
-                    <p class="course-summary">{course.data.summary}</p>
-                  )}
-                </div>
-                {/* The one term whose own page is on the web is a link. */}
-                <ul class="terms" aria-label="Terms taught">
-                  {course.data.terms.map((term, i) => (
-                    <li>
-                      {[
-                        term === course.data.urlTerm ? (
-                          <a class="link" href={course.data.url} rel="noopener">
-                            {term}
-                          </a>
-                        ) : (
-                          term
-                        ),
-                        i < course.data.terms.length - 1 ? ',' : '',
-                      ]}
-                    </li>
-                  ))}
-                </ul>
-              </li>
+              <CourseRow {...rowOf(course.data)} />
             ))}
         </ul>
       </div>
@@ -188,88 +136,21 @@ const outreach: Event[] = [
 </Base>
 
 <style>
-  /* Small type for the second line of an entry: a code, a date, a place. */
-  .now-facts,
-  .code,
-  .course-summary,
-  .terms,
-  .when,
-  .extras-where {
-    font-size: 0.95rem;
-    line-height: 1.5;
-  }
-
-  .now-facts,
-  .course-summary,
-  .terms,
-  .when,
-  .extras-where {
-    color: var(--text-2);
-  }
-
-  /* --- The latest course ---------------------------------------------------- */
-
+  /* The latest course (CourseLatest) sits close above the first list of courses. A course's own
+     row is set by its component, CourseRow. */
   .now {
     padding-bottom: 0;
   }
 
-  /* The course on the left and its links on the right, at the foot of the text beside them. */
-  .now-card {
-    display: grid;
-    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-    gap: 1.5rem clamp(2rem, 6vw, 6rem);
-    padding: clamp(1.5rem, 4vw, 2.5rem);
-    background-color: var(--bg-2);
-  }
-
-  .now-text {
-    display: grid;
-    gap: 0.75rem;
-    text-wrap: pretty;
-  }
-
-  .now-links {
-    display: grid;
-    justify-items: start;
-    align-self: end;
-    gap: 0.75rem;
-  }
-
-  /* --- Courses -------------------------------------------------------------- */
-
-  /* The code, the course, and the terms it was taught: three columns on one baseline. */
-  .course {
-    display: grid;
-    grid-template-columns: 8.5rem minmax(0, 1.2fr) minmax(0, 1fr);
-    gap: 0.5rem 2rem;
-    align-items: baseline;
-    padding-block: 1.25rem;
-  }
-
-  .code {
-    font-weight: 600;
-  }
-
-  .course-title {
-    font-size: 1.125rem;
-    font-weight: 700;
-    line-height: 1.35;
-    color: var(--heading);
-  }
-
-  .course-summary {
-    max-width: 38rem;
-    margin-top: 0.3rem;
-    text-wrap: pretty;
-  }
-
-  .terms {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 0.4rem;
-  }
-
   /* --- Tutorials and outreach ----------------------------------------------- */
+
+  /* Small type for the second line of an entry: a date, a place. */
+  .when,
+  .extras-where {
+    font-size: 0.95rem;
+    line-height: 1.5;
+    color: var(--text-2);
+  }
 
   .extras {
     display: grid;
@@ -286,31 +167,8 @@ const outreach: Event[] = [
   }
 
   @media (max-width: 56rem) {
-    .course {
-      grid-template-columns: 7rem minmax(0, 1fr);
-    }
-
-    .terms {
-      grid-column: 2;
-    }
-
     .extras {
       grid-template-columns: minmax(0, 1fr);
-    }
-
-    /* One column: the course, then its links. */
-    .now-card {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
-
-  @media (max-width: 34rem) {
-    .course {
-      grid-template-columns: minmax(0, 1fr);
-    }
-
-    .terms {
-      grid-column: 1;
     }
   }
 </style>

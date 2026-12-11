@@ -34,21 +34,28 @@ export interface Shown {
  */
 export const describer = (page: Page) =>
   page.evaluateHandle(() => (root: Element): Shown => {
-    const spell = (node: Node, depth: number): string[] => {
-      const indent = '  '.repeat(depth);
-      if (node.nodeType === Node.TEXT_NODE) {
-        const text = (node.textContent ?? '').replace(/\s+/g, ' ').trim();
-        return text ? [`${indent}${JSON.stringify(text)}`] : [];
-      }
-      if (!(node instanceof Element)) return [];
-      const attributes = [...node.attributes]
+    const spell = (element: Element, depth: number): string[] => {
+      const attributes = [...element.attributes]
         .map((attribute) => ` ${attribute.name}=${JSON.stringify(attribute.value)}`)
         .sort()
         .join('');
-      return [
-        `${indent}<${node.tagName.toLowerCase()}${attributes}>`,
-        ...[...node.childNodes].flatMap((child) => spell(child, depth + 1)),
-      ];
+      const lines = [`${'  '.repeat(depth)}<${element.tagName.toLowerCase()}${attributes}>`];
+      // Text that runs on from one node to the next is one piece of text: markup cannot tell
+      // "Fall 2026" followed by "," from "Fall 2026," and neither can a reader.
+      let text = '';
+      const endText = () => {
+        const words = text.replace(/\s+/g, ' ').trim();
+        if (words) lines.push(`${'  '.repeat(depth + 1)}${JSON.stringify(words)}`);
+        text = '';
+      };
+      for (const child of element.childNodes) {
+        if (child.nodeType === Node.TEXT_NODE) text += child.textContent ?? '';
+        if (!(child instanceof Element)) continue;
+        endText();
+        lines.push(...spell(child, depth + 1));
+      }
+      endText();
+      return lines;
     };
     const corner = root.getBoundingClientRect();
     return {
