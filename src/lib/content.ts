@@ -1,4 +1,8 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
+import { TYPE_LABELS as typeLabels } from './labels';
+
+// The words for values of the content are kept where a browser can use them too.
+export { LINK_LABELS, MEDIA_KINDS, formatDate } from './labels';
 
 export type Publication = CollectionEntry<'publications'>;
 export type Person = CollectionEntry<'people'>;
@@ -24,6 +28,11 @@ export async function getAreas(): Promise<Area[]> {
   return (await getCollection('areas')).sort((a, b) => a.data.order - b.data.order);
 }
 
+/** The name of each research area, by its key, as the legend and the filters show it. */
+export async function getAreaNames(): Promise<Map<string, string>> {
+  return new Map((await getAreas()).map((area) => [area.id, area.data.short]));
+}
+
 export async function getResources(): Promise<Resource[]> {
   return (await getCollection('resources')).sort(
     (a, b) => b.data.year - a.data.year || a.data.name.localeCompare(b.data.name),
@@ -45,22 +54,6 @@ export async function getMedia(): Promise<MediaItem[]> {
   );
 }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-/** "2026-08-26" as "Aug 2026"; a bare year stays a year. */
-export function formatDate(date: string | undefined): string {
-  if (!date) return '';
-  const [year, month] = date.split('-');
-  return month ? `${MONTHS[Number(month) - 1]} ${year}` : year;
-}
-
-export const MEDIA_KINDS = {
-  video: { one: 'Video', many: 'Talks and video' },
-  podcast: { one: 'Podcast', many: 'Podcasts and interviews' },
-  press: { one: 'Press', many: 'In the press' },
-  essay: { one: 'Essay', many: 'Essays and op-eds' },
-} as const;
-
 export async function getPeople(): Promise<Person[]> {
   return (await getCollection('people')).sort(
     (a, b) => (b.data.year ?? 0) - (a.data.year ?? 0) || a.data.name.localeCompare(b.data.name),
@@ -72,27 +65,8 @@ export function isPeerReviewed(pub: Publication): boolean {
   return ['conference', 'journal', 'chapter'].includes(pub.data.type);
 }
 
-export const TYPE_LABELS: Record<Publication['data']['type'], string> = {
-  conference: 'Conference',
-  journal: 'Journal',
-  preprint: 'Preprint',
-  report: 'Report',
-  chapter: 'Book chapter',
-  thesis: 'Thesis',
-};
-
-export const LINK_LABELS: Record<string, string> = {
-  pdf: 'PDF',
-  arxiv: 'arXiv',
-  doi: 'DOI',
-  link: 'Link',
-  code: 'Code',
-  data: 'Data',
-  project: 'Project',
-  poster: 'Poster',
-  slides: 'Slides',
-  video: 'Video',
-};
+/** Every kind of paper the content rules allow has its word. */
+export const TYPE_LABELS: Record<Publication['data']['type'], string> = typeLabels;
 
 /** Round down to a friendly "200+" style figure. */
 export function approx(count: number, step = 10): string {

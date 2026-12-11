@@ -1,0 +1,34 @@
+---
+/**
+ * What the drawing of a paper (src/scripts/draw/kinds/publications.ts) needs from the build:
+ * the row of the Publications page, drawn once so that its styles are on the admin page, and
+ * the names that only the build knows.
+ */
+import PubItem from '../PubItem.astro';
+import { getAreaNames, getPublications } from '../../lib/content';
+import { asAuthor } from '../../lib/pub-row';
+import { pi } from '../../lib/site';
+
+const [sample] = await getPublications();
+const known = {
+  /** The name of each research area, by its key. */
+  areas: Object.fromEntries(await getAreaNames()),
+  /** The group's lead, as the lists of authors write the name. */
+  pi: asAuthor(pi.name),
+};
+---
+
+<template data-drawing="publications">
+  <div class="drawing" data-known={JSON.stringify(known)}>
+    <ul class="rows">{sample && <PubItem pub={sample} />}</ul>
+  </div>
+</template>
+
+<style>
+  /* A drawing stands in a column of the preview, which can be narrow on a wide screen. Its row
+     is measured against this box and takes the form the page gives a row of that width
+     (the "drawing" rules in PubItem). */
+  .drawing {
+    container: drawing / inline-size;
+  }
+</style>

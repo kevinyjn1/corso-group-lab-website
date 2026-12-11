@@ -1,5 +1,6 @@
 ---
-import { getAreas, LINK_LABELS, TYPE_LABELS, type Publication } from '../lib/content';
+import { getAreaNames, type Publication } from '../lib/content';
+import { asAuthor, pubRow } from '../lib/pub-row';
 import { pi } from '../lib/site';
 
 interface Props {
@@ -10,21 +11,12 @@ interface Props {
 
 const { pub, level: Title = 'h3' } = Astro.props;
 const { data } = pub;
-const badge = data.venueShort ?? TYPE_LABELS[data.type];
-const piName = pi.name.replace(/^(\w)\w+ (\w)\. /, '$1. $2. ');
-const links = Object.entries(data.links) as [string, string][];
+const piName = asAuthor(pi.name);
+/** What the row says. The admin page draws the same row for a draft: see src/lib/pub-row.ts. */
+const row = pubRow(data, piName);
 /** The name of each research area, as the legend and the filters show it. */
-const areaNames = new Map((await getAreas()).map((area) => [area.id, area.data.short]));
-/**
- * A paper by a large consortium names its first three authors and counts the rest, so one row
- * does not run to ten lines. The search still covers every author.
- */
-const MANY_AUTHORS = 12;
-const named = data.authors.length > MANY_AUTHORS ? data.authors.slice(0, 3) : data.authors;
-const others = data.authors.length - named.length;
-const piAmongOthers = others > 0 && !named.includes(piName) && data.authors.includes(piName);
-/** A preprint's venue name and its link already say where it is, so its venue line is left out. */
-const showVenue = data.type !== 'preprint' || Boolean(data.note);
+const areaNames = await getAreaNames();
+/** The search covers every author, also of a paper that names three and counts the rest. */
 const search = [
   data.title,
   data.authors.join(' '),
@@ -48,22 +40,22 @@ const search = [
   data-search={search}
 >
   <div class="meta">
-    <span class="venue">{badge}</span>
+    <span class="venue">{row.badge}</span>
     <span class="year">{data.year}</span>
   </div>
   <div class="body">
     <Title class="title">{data.title}</Title>
-    <p class="authors" title={others > 0 ? data.authors.join(', ') : undefined}>
+    <p class="authors" title={row.everyAuthor}>
       {[
-        ...named.flatMap((author, i) => [
+        ...row.named.flatMap((author, i) => [
           i > 0 ? ', ' : '',
           <span class:list={['author', { pi: author === piName }]}>{author}</span>,
         ]),
-        others > 0 ? `, and ${others} others` : '',
-        ...(piAmongOthers ? [', including ', <span class="author pi">{piName}</span>] : []),
+        row.others > 0 ? `, and ${row.others} others` : '',
+        ...(row.piAmongOthers ? [', including ', <span class="author pi">{piName}</span>] : []),
       ]}
     </p>
-    {showVenue && (
+    {row.showVenue && (
       <p class="where">
         {[data.venue, ...(data.note ? [', ', <span class="note">{data.note}</span>] : [])]}
       </p>
@@ -78,12 +70,12 @@ const search = [
         </li>
       ))}
     </ul>
-    {links.length > 0 && (
+    {row.links.length > 0 && (
       <ul class="links">
-        {links.map(([kind, url]) => (
+        {row.links.map(({ label, href }) => (
           <li>
-            <a class="link" href={url} rel="noopener">
-              {LINK_LABELS[kind]}
+            <a class="link" href={href} rel="noopener">
+              {label}
             </a>
           </li>
         ))}
@@ -172,7 +164,36 @@ const search = [
     gap: 0 1rem;
   }
 
+  /* On a narrow screen the three stand under each other. */
   @media (max-width: 52rem) {
+    .pub {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.35rem;
+    }
+
+    .meta {
+      flex-direction: row;
+      gap: 0.5rem;
+    }
+
+    .side {
+      gap: 0.2rem;
+      margin-top: 0.25rem;
+    }
+
+    .topics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 1.25rem;
+    }
+  }
+
+  /* The same form where the row is drawn in a narrow box on a wide screen: the admin page's
+     preview of a draft (src/components/drawings/), which measures a row against its own column
+     and not against the window. 48rem is how wide a row is on the page when the screen is
+     52rem wide. Keep the two blocks the same: tests/drawing-publications.spec.ts holds one to
+     the other. */
+  @container drawing (max-width: 48rem) {
     .pub {
       grid-template-columns: minmax(0, 1fr);
       gap: 0.35rem;
