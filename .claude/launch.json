@@ -6,6 +6,12 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev", "--", "--port", "4331"],
       "port": 4331
+    },
+    {
+      "name": "built",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["tests/serve.mjs", "4398", ""],
+      "port": 4398
     }
   ]
 }
