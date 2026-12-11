@@ -370,7 +370,10 @@ for (const path of [...pages, wrongAddress]) {
     for (const weight of [...weights(look.h3), ...weights(look.h4)]) {
       expect(weight).toBeGreaterThanOrEqual(600);
     }
-    for (const size of sizes(look.lead)) expect(size, 'the lead paragraph').toBe(20);
+    // A page's opening paragraph is 20px. The home page's, on a laptop, is beside the film, and
+    // is set at the size of the page's ordinary text.
+    const leadSize = path === '/' && !isMobile ? 18 : 20;
+    for (const size of sizes(look.lead)) expect(size, 'the lead paragraph').toBe(leadSize);
     if (!isMobile) {
       // On a desktop: 40px for the title, 28px for a section, 21px at most below that.
       expect(look.title.size).toBe(40);
