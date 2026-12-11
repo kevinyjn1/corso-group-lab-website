@@ -103,6 +103,9 @@ setup guards.
 - **Publishing happens in one place.** The content repository's workflow builds with the code at
   this repository's `release` branch, which CI moves only to a commit that has passed every
   check, and it publishes only from that repository's `main` branch.
+- **The live site is read, not trusted.** A publish fetches the earlier files it keeps online
+  (see [Publishing](#publishing)) from the live site. It takes only files with plain names in the
+  folder of fingerprinted files, and nothing the live site answers can stop a publish.
 - **No key is stored.** The monthly review and the plain-words requests (below) ask an AI model.
   The one job that sends the request signs in through GitHub: GitHub vouches that the run is the
   content repository's `main` branch, and the Claude API, which was told once to trust exactly
@@ -216,11 +219,13 @@ src/
   styles/global.css   Design tokens and shared styles
 sample-content/       A frozen copy of the content, for building and testing the code
 scripts/              The content gate, and the tests of the gate and of the rules
+  keep-files.mjs      Keeps the files of earlier publishes online, run by every publish
   review/             The monthly review and the requests in plain words
   film/cut.mjs        Cuts the home page's film from the clips in src/assets/clips
 tests/
   publish.spec.ts     The checks every publish must pass, whatever the content says
   site.spec.ts        The tests of the design, written against the sample content
+  kept-files.spec.ts  A page a browser kept from before a publish is still drawn with its styles
 ```
 
 ## The home page, and the thesis
@@ -421,6 +426,14 @@ the site like this:
 2. If all pass, CI moves the `release` branch to that commit. If any fail, `release` stays where
    it was and the site goes on being published with the last good code.
 3. The site is rebuilt with the new code on the next publish. `npm run publish` starts one now.
+
+A page names its style sheets, pictures and clips by a fingerprint of their contents, so a
+changed file has a new name, and a publish replaces the whole site. A browser may still show a
+page it kept from before the publish (GitHub Pages lets it keep one for ten minutes), and that
+page asks for its files by their old names. So after the build, every publish runs
+[`scripts/keep-files.mjs`](scripts/keep-files.mjs): it fetches from the live site the files the
+new build no longer has and puts them in the build, and it writes `kept-files.json`, the record
+the next publish reads. A file stays online for 30 days after a publish replaces it.
 
 That deployment is a preview. It is built with `SITE_NOINDEX=true`, which adds a
 `<meta name="robots" content="noindex">` tag so search engines do not list it. Delete that setting
