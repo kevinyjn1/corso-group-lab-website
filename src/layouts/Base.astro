@@ -9,13 +9,15 @@ interface Props {
   /** Page title. Omit on the home page to use the site title alone. */
   title?: string;
   description?: string;
+  /** A page for the people who run the site: search engines are asked never to list it. */
+  unlisted?: boolean;
 }
 
-const { title, description = site.description } = Astro.props;
+const { title, description = site.description, unlisted = false } = Astro.props;
 const fullTitle = title ? `${title} - ${site.name}` : site.title;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 /** Preview deployments set SITE_NOINDEX=true so search engines do not list them. */
-const noindex = process.env.SITE_NOINDEX === 'true';
+const noindex = unlisted || process.env.SITE_NOINDEX === 'true';
 ---
 
 <!doctype html>

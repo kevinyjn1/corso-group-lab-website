@@ -106,6 +106,12 @@ setup guards.
 - **The live site is read, not trusted.** A publish fetches the earlier files it keeps online
   (see [Publishing](#publishing)) from the live site. It takes only files with plain names in the
   folder of fingerprinted files, and nothing the live site answers can stop a publish.
+- **The admin page holds nothing.** [`/admin/`](#the-admin-page) shows GitHub's public record of
+  the content repository and can change nothing: it has no password, no key and no server.
+  Asking, approving and declining happen on GitHub under the person's own account. It is the one
+  page allowed to contact another site (`connect-src https://api.github.com`, added for that page
+  alone). What it reads is shown as plain text, every link is built from the repository's name
+  and a number, and what a stranger opened there is counted and not shown.
 - **No key is stored.** The monthly review and the plain-words requests (below) ask an AI model.
   The one job that sends the request signs in through GitHub: GitHub vouches that the run is the
   content repository's `main` branch, and the Claude API, which was told once to trust exactly
@@ -206,6 +212,33 @@ A request is drafted only when the person asking has write access to the content
 a stranger's issue cannot make the model work. Design, page text and pictures are not content:
 they are changed here, in the code.
 
+## The admin page
+
+`/admin/` ([src/pages/admin.astro](src/pages/admin.astro)) is the one place to see what the two
+workflows above have drafted. It is not in the menu, no page links to it, and search engines are
+asked not to list it. It shows:
+
+- **Waiting for approval**: the open pull requests of the content repository. Each leads to its
+  page on GitHub, where merging publishes it and closing declines it.
+- **Ask for a change**: a box for a request in plain words. Its link opens GitHub's own request
+  form with the words filled in; the request is sent when the person confirms there.
+- **Requests in progress** and **Notes to read**: the open requests, and the other open issues
+  (a review with nothing to add, a note that a publish failed).
+- **The monthly review**: when it runs next, and the last one.
+
+The lists are read in the visitor's browser from GitHub's public record
+([src/scripts/admin.ts](src/scripts/admin.ts)), so they are current whenever the page is opened
+and nothing about them is built into the site. GitHub answers a visitor who is not signed in 60
+times an hour, and the page asks twice each time it is opened; past that, and without scripts,
+it points to the same lists on GitHub.
+
+The page is not locked, and does not need to be: everything on it is already public on GitHub,
+and only an account that was added to the content repository can ask, approve or decline. A page
+with its own sign-in would need a server; this site has none.
+
+The repository it reads is named once, in [src/lib/site.ts](src/lib/site.ts). A build can name
+another with `CONTENT_REPOSITORY=owner/name`.
+
 ## Structure
 
 ```
@@ -215,7 +248,7 @@ src/
   layouts/Base.astro  Page shell: head, fonts, header, footer
   components/         Header, footer, publication row, figures, clips, charts
   pages/              One file per page
-  scripts/            Browser code: clips, the home page's film, folded sections, the publication filter
+  scripts/            Browser code: clips, the home page's film, folded sections, the publication filter, the admin page
   styles/global.css   Design tokens and shared styles
 sample-content/       A frozen copy of the content, for building and testing the code
 scripts/              The content gate, and the tests of the gate and of the rules
@@ -226,6 +259,7 @@ tests/
   publish.spec.ts     The checks every publish must pass, whatever the content says
   site.spec.ts        The tests of the design, written against the sample content
   kept-files.spec.ts  A page a browser kept from before a publish is still drawn with its styles
+  admin.spec.ts       The admin page, with GitHub's answers given by the tests
 ```
 
 ## The home page, and the thesis

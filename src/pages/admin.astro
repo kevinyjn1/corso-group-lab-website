@@ -1,0 +1,391 @@
+---
+/**
+ * The admin page: what the website's automation has drafted and is waiting for a person to
+ * approve, and a box to ask for a change in plain words.
+ *
+ * The website is plain files, with no server and no sign-in of its own, so this page holds no
+ * secret and can change nothing. It reads the content repository's public record on GitHub and
+ * shows it (src/scripts/admin.ts). Asking, approving and declining happen on GitHub, under the
+ * admin's own account, and only for accounts that were added to that repository.
+ *
+ * It is not in the menu, no page links to it, and search engines are asked not to list it.
+ */
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import { contentRepository } from '../lib/site';
+
+// This page alone may ask GitHub for the content repository's public record. (There is nothing
+// to add to when a build is made without a content security policy.)
+Astro.csp?.insertDirective('connect-src https://api.github.com');
+
+const repo = `https://github.com/${contentRepository}`;
+const links = {
+  proposals: `${repo}/pulls`,
+  requests: `${repo}/issues?q=is%3Aissue+is%3Aopen+label%3Arequest`,
+  notes: `${repo}/issues`,
+  ask: `${repo}/issues/new?template=request.md`,
+  review: `${repo}/actions/workflows/monthly-review.yml`,
+  guide: `${repo}#readme`,
+};
+---
+
+<Base
+  title="Website updates"
+  description="For the people who look after this website: what is waiting for a person to approve, and a box to ask for a change."
+  unlisted
+>
+  <PageHead label="Website updates">
+    <p class="lead">
+      For the people who look after this website: what is waiting for a person to approve, and a box
+      to ask for a change.
+    </p>
+  </PageHead>
+
+  <div data-admin data-repo={contentRepository}>
+    <section class="section" id="waiting">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2 class="h2">Waiting for approval</h2>
+            <p>
+              Drafts from the monthly review and from requests. Open one to read what it would add
+              or change. Merging it there publishes it, about three minutes later. Closing it
+              declines it.
+            </p>
+          </div>
+        </div>
+        <div class="admin-list" data-admin-list="proposals">
+          <p data-when="failed" hidden>
+            GitHub did not answer.
+          </p>
+          <p data-when="plain failed">
+            The drafts waiting for approval are{' '}
+            <a href={links.proposals} rel="noopener">
+              listed on GitHub
+            </a>
+            .
+          </p>
+          <p data-when="loading" hidden>
+            Asking GitHub for the list.
+          </p>
+          <p data-when="empty" hidden>
+            Nothing is waiting for approval.
+          </p>
+          <ul class="rows" data-when="list" hidden></ul>
+          <p data-admin-others hidden>
+            <span data-admin-count></span> opened by people outside the group and{' '}
+            <a href={links.proposals} rel="noopener">
+              can be read on GitHub
+            </a>
+            .
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="ask">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2 class="h2">Ask for a change</h2>
+            <p>
+              Write what should change, the way you would in an email. A draft comes back in a few
+              minutes, under Waiting for approval.
+            </p>
+          </div>
+        </div>
+        <div class="ask">
+          <label for="ask-text">What should change</label>
+          <textarea
+            id="ask-text"
+            rows="5"
+            maxlength="2000"
+            placeholder="Add this paper: https://arxiv.org/abs/2611.19559"
+            data-admin-text
+          ></textarea>
+          <p>
+            <a class="btn" href={links.ask} target="_blank" rel="noopener" data-admin-send>
+              Continue on GitHub
+            </a>
+          </p>
+        </div>
+        <p class="ask-plain">
+          <a href={links.ask} rel="noopener">
+            Ask for a change on GitHub
+          </a>
+          .
+        </p>
+        <p class="ask-note">
+          GitHub opens in a new tab with your words filled in, and sends them when you confirm
+          there. A request is public, like everything on this page, so leave out anything private.
+        </p>
+        <p class="ask-note">
+          A request can add, change, or remove entries: papers, people, talks and press, code and
+          data, courses, and the text of the research areas. The design, the text of the pages, and
+          pictures are for the website's manager.
+        </p>
+      </div>
+    </section>
+
+    <section class="section" id="requests">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2 class="h2">Requests in progress</h2>
+            <p>
+              Requests that are not settled yet. If a draft is not right, or a question came back,
+              answer in a comment there and it is drafted again.
+            </p>
+          </div>
+        </div>
+        <div class="admin-list" data-admin-list="requests">
+          <p data-when="failed" hidden>
+            GitHub did not answer.
+          </p>
+          <p data-when="plain failed">
+            The open requests are{' '}
+            <a href={links.requests} rel="noopener">
+              listed on GitHub
+            </a>
+            .
+          </p>
+          <p data-when="loading" hidden>
+            Asking GitHub for the list.
+          </p>
+          <p data-when="empty" hidden>
+            No request is in progress.
+          </p>
+          <ul class="rows" data-when="list" hidden></ul>
+          <p data-admin-others hidden>
+            <span data-admin-count></span> opened by people outside the group and{' '}
+            <a href={links.requests} rel="noopener">
+              can be read on GitHub
+            </a>
+            . Only a request from someone who was added to the repository is drafted.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="notes">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2 class="h2">Notes to read</h2>
+            <p>
+              A review that found things to look at but nothing to add, and a note when a change
+              could not be published. Close a note on GitHub once it is dealt with.
+            </p>
+          </div>
+        </div>
+        <div class="admin-list" data-admin-list="notes">
+          <p data-when="failed" hidden>
+            GitHub did not answer.
+          </p>
+          <p data-when="plain failed">
+            The open notes are{' '}
+            <a href={links.notes} rel="noopener">
+              listed on GitHub
+            </a>
+            .
+          </p>
+          <p data-when="loading" hidden>
+            Asking GitHub for the list.
+          </p>
+          <p data-when="empty" hidden>
+            There is no note to read.
+          </p>
+          <ul class="rows" data-when="list" hidden></ul>
+          <p data-admin-others hidden>
+            <span data-admin-count></span> opened by people outside the group and{' '}
+            <a href={links.notes} rel="noopener">
+              can be read on GitHub
+            </a>
+            .
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="review">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2 class="h2">The monthly review</h2>
+            <p>
+              On the first of each month the website checks itself: papers by the group that it does
+              not list yet, new talks and articles, links that stopped working, and entries that
+              look out of date. What it finds arrives above as a draft to approve.
+            </p>
+          </div>
+        </div>
+        <div class="review">
+          <p data-admin-next hidden>
+            The next review runs on <time></time>.
+          </p>
+          <p data-admin-last hidden>
+            The last one, on <time></time>: <a rel="noopener"></a>
+          </p>
+          <p>
+            To run it sooner, open{' '}
+            <a href={links.review} rel="noopener">
+              the review on GitHub
+            </a>{' '}
+            and press Run workflow.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="access">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2 class="h2">Who can use this page</h2>
+            <p>
+              Anyone can read it: everything listed here is already public on GitHub. Asking,
+              approving, and declining need a GitHub account that was added to the website's content
+              repository, and GitHub asks for the sign-in. This page holds no password and no key,
+              and cannot change the website.
+            </p>
+          </div>
+        </div>
+        <p class="guide">
+          <a href={links.guide} rel="noopener">
+            The guide to looking after the website
+          </a>
+        </p>
+      </div>
+    </section>
+
+    {/* One row of a list, filled in by the script. */}
+    <template data-admin-row>
+      <li class="admin-row">
+        <p class="admin-when">
+          <time></time>
+        </p>
+        <div>
+          <h3 class="h3">
+            <a rel="noopener"></a>
+          </h3>
+          <p class="admin-note" data-admin-note></p>
+        </div>
+      </li>
+    </template>
+  </div>
+</Base>
+
+<script>
+  import '../scripts/admin';
+</script>
+
+<style>
+  .section + .section {
+    padding-top: 0;
+  }
+
+  .admin-list > p,
+  .review > p,
+  .guide {
+    max-width: 44rem;
+  }
+
+  .review > p + p {
+    margin-top: 0.5rem;
+  }
+
+  /* One row to a draft: when it was opened on the left, what it is on the right. */
+  .rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .admin-row {
+    display: grid;
+    grid-template-columns: 13rem minmax(0, 1fr);
+    gap: 0.4rem 2rem;
+    align-items: start;
+    padding-block: 1rem;
+  }
+
+  .admin-row .h3 {
+    font-size: 1.125rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+
+  .admin-when,
+  .admin-note {
+    font-size: 0.9rem;
+    line-height: 1.45;
+  }
+
+  .admin-note {
+    margin-top: 0.3rem;
+    color: var(--text-2);
+  }
+
+  [data-admin-others] {
+    margin-top: 1rem;
+    color: var(--text-2);
+  }
+
+  /* The box needs a script to pass its words on. Without one, a plain link stands in for it. */
+  .ask {
+    display: none;
+  }
+
+  @media (scripting: enabled) {
+    .ask {
+      display: grid;
+      gap: 0.5rem;
+      max-width: 44rem;
+    }
+
+    .ask-plain {
+      display: none;
+    }
+  }
+
+  .ask label {
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+
+  .ask textarea {
+    width: 100%;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius);
+    background-color: var(--bg);
+    font: inherit;
+    font-size: 1rem;
+    line-height: 1.5;
+    color: inherit;
+    resize: vertical;
+  }
+
+  .ask textarea::placeholder {
+    color: var(--text-2);
+    opacity: 1;
+  }
+
+  .ask-note {
+    max-width: 44rem;
+    margin-top: 1rem;
+    font-size: 0.95rem;
+    color: var(--text-2);
+  }
+
+  .ask-note + .ask-note {
+    margin-top: 0.5rem;
+  }
+
+  @media (max-width: 38rem) {
+    .admin-row {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.2rem;
+    }
+  }
+</style>

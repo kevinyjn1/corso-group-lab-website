@@ -29,6 +29,17 @@ export const site = {
   roster: { asOf: 'November 2026' },
 } as const;
 
+/**
+ * The repository on GitHub that holds the site's content, as "owner/name". The admin page
+ * (src/pages/admin.astro) reads its public record of drafts and sends requests to it. A build
+ * can name another one (CONTENT_REPOSITORY), so the page follows the repository if it moves.
+ */
+export const contentRepository =
+  process.env.CONTENT_REPOSITORY ?? 'kevinyjn1/corso-group-lab-website-content';
+if (!/^[A-Za-z0-9][A-Za-z0-9-]*\/[A-Za-z0-9._-]+$/.test(contentRepository)) {
+  throw new Error(`CONTENT_REPOSITORY must be "owner/name", not "${contentRepository}".`);
+}
+
 export const nav = [
   { label: 'Research', path: '/research/' },
   { label: 'VIGIL', path: '/vigil/' },
