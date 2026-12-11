@@ -373,6 +373,29 @@ async function placeOf(file: string) {
   return `#diff-${hex.join('')}`;
 }
 
+/** Where a web address may be broken at the end of a line: before these, as in print. */
+const BREAKS_BEFORE = new Set('/._~,?#%=&-');
+
+/**
+ * Sets a cell's text. A web address in it may break where addresses are broken in print, so a
+ * narrow column does not cut one in the middle of a word. Only places to break are added: the
+ * text, copied from the page, is the text of the entry.
+ */
+function put(cell: HTMLElement, words: string) {
+  cell.replaceChildren(
+    ...words.split(/(https?:\/\/\S+)/).flatMap((piece, index): (string | Node)[] => {
+      if (index % 2 === 0) return [piece];
+      const start = piece.indexOf('://') + 3;
+      const parts = [piece.slice(0, start)];
+      for (const letter of piece.slice(start)) {
+        if (BREAKS_BEFORE.has(letter)) parts.push(letter);
+        else parts[parts.length - 1] += letter;
+      }
+      return parts.flatMap((part, at) => (at > 0 ? [document.createElement('wbr'), part] : [part]));
+    }),
+  );
+}
+
 /** The table of an entry's fields: only what changes, or for a new entry all that it holds. */
 function table(root: ParentNode, change: Change) {
   const now = fields(change.before);
@@ -392,7 +415,7 @@ function table(root: ParentNode, change: Change) {
     let [before, after] = [now.get(name), then.get(name)];
     let field = fieldName(name);
     if (!changed) {
-      slot(row, 'value').textContent = shown(after ?? before);
+      put(slot(row, 'value'), shown(after ?? before));
     } else {
       // Of a list of paragraphs, only the ones that change are shown.
       if (Array.isArray(before) && Array.isArray(after)) {
@@ -409,7 +432,7 @@ function table(root: ParentNode, change: Change) {
       ] as const;
       for (const [side, value, none] of cells) {
         const words = Array.isArray(value) && value.length === 0 ? '' : shown(value);
-        slot(row, side).textContent = words || none;
+        put(slot(row, side), words || none);
         slot(row, side).classList.toggle('none', !words);
       }
     }
@@ -419,10 +442,24 @@ function table(root: ParentNode, change: Change) {
   return made;
 }
 
-/** An entry drawn the way its page shows it, or undefined when its kind has no drawing. */
-function drawing(root: ParentNode, change: Change, entry: Entry | undefined, name?: string) {
+/** The level of a draft's own heading on the page, and of an entry's own heading under it. */
+const DRAFT = 3;
+const UNDER_ENTRY = DRAFT + 1;
+
+/**
+ * An entry drawn the way its page shows it, or undefined when its kind has no drawing.
+ * `under` is the level of the heading the drawing stands under: its own headings follow from it.
+ */
+function drawing(
+  root: ParentNode,
+  change: Change,
+  entry: Entry | undefined,
+  under: number,
+  name?: string,
+) {
   if (!entry) return undefined;
   const drawn = document.createElement('entry-drawing') as EntryDrawing;
+  drawn.setAttribute('under', String(under));
   if (typeof drawn.show !== 'function' || !drawn.show(change.kind, change.id, entry)) {
     return undefined;
   }
@@ -444,8 +481,8 @@ async function entryPart(root: ParentNode, change: Change, note: Note | undefine
     if (change.before && change.after) {
       body.append(table(root, change));
       const drawings = [
-        drawing(root, change, change.before, 'Now on the site'),
-        drawing(root, change, change.after, 'After approval'),
+        drawing(root, change, change.before, UNDER_ENTRY, 'Now on the site'),
+        drawing(root, change, change.after, UNDER_ENTRY, 'After approval'),
       ];
       body.append(...drawings.filter((drawn) => drawn !== undefined));
     } else {
@@ -456,8 +493,10 @@ async function entryPart(root: ParentNode, change: Change, note: Note | undefine
   } else {
     // A new entry is said by its drawing, which holds its title; field by field only when its
     // kind has no drawing.
-    const drawn = drawing(root, change, entry);
-    if (drawn && change.action === 'add') title.remove();
+    // A new entry's drawing takes the place of its heading; a removed one keeps its heading.
+    const stands = change.action === 'add';
+    const drawn = drawing(root, change, entry, stands ? DRAFT : UNDER_ENTRY);
+    if (drawn && stands) title.remove();
     body.append(drawn ?? table(root, change));
   }
 

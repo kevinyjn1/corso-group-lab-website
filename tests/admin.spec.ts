@@ -798,3 +798,131 @@ test('Approve and Decline open the draft on GitHub, and the page says what becam
   await page.waitForTimeout(200);
   expect(asked.length).toBe(questions);
 });
+
+/*
+ * Entries drawn the way their pages show them (src/scripts/draw/). That a drawing is true to its
+ * page is held by tests/drawing-*.spec.ts; these hold what the preview does with one.
+ */
+
+/**
+ * The levels of the headings with a name, as the browser tells them to a screen reader. (The
+ * test tool's own reading of a level goes by the element alone.)
+ */
+async function levels(page: Page, name: string) {
+  const session = await page.context().newCDPSession(page);
+  const { nodes } = await session.send('Accessibility.getFullAXTree');
+  await session.detach();
+  return nodes
+    .filter((node) => node.role?.value === 'heading' && node.name?.value === name)
+    .map((node) => node.properties?.find((property) => property.name === 'level')?.value.value);
+}
+
+/** A paper of the sample content, and a draft that takes its code link away. */
+const KUMAR = 'publications/kumar2014learning.yaml';
+const CODE = 'https://bitbucket.org/surenkum/bimodal_sparse';
+const kumarNow = sample(KUMAR);
+const kumarAfter = kumarNow.replace(`  code: ${CODE}\n`, '');
+const kumarPatch = `@@ -12,5 +12,4 @@ topics:
+   - learning
+ links:
+   pdf: https://web.eecs.umich.edu/~jjcorso/pubs/aaai2014_kumar_final.pdf
+   doi: https://doi.org/10.1609/aaai.v28i1.8753
+-  code: ${CODE}`;
+
+test('Preview draws a new paper the way the Publications page will show it', async ({ page }) => {
+  await github(page, { open: drafts, files: draftFiles, blobs: draftBlobs });
+  await page.goto(at('/admin/'));
+  await draft(page, 12).getByRole('button', { name: 'Preview' }).click();
+  const paper = panel(page, 12).locator('.entry').first();
+  const drawn = paper.locator('entry-drawing');
+
+  // The row of the Publications page: where it appeared, its title, its authors, its links.
+  await expect(drawn.locator('.title')).toHaveText(
+    'ResWAM: Learning What Changes, Not What Stays, for World-Action Models',
+  );
+  await expect(drawn.locator('.authors')).toHaveText(
+    'C. Fan, G. Liu, R. R. Kompella, J. J. Corso, S. Liu',
+  );
+  await expect(drawn.locator('.authors .pi')).toHaveText('J. J. Corso');
+  await expect(drawn.getByRole('link', { name: 'arXiv' })).toHaveAttribute(
+    'href',
+    'https://arxiv.org/abs/2611.19559',
+  );
+  // The drawing says the paper, so it is not named a second time or listed field by field.
+  await expect(paper.locator('.entry-title')).toHaveCount(0);
+  await expect(paper.locator('.fields')).toHaveCount(0);
+  // Its title is a heading under the draft's own, which is the third level of the page.
+  expect(await levels(page, 'Monthly review, January 2027: 2 entries to approve')).toEqual([3]);
+  expect(
+    await levels(page, 'ResWAM: Learning What Changes, Not What Stays, for World-Action Models'),
+  ).toEqual([4]);
+  // It has the width of the preview, and the page does not scroll sideways for it.
+  const [frame, row] = await Promise.all([
+    paper.locator('.picture-frame').boundingBox(),
+    drawn.locator('.pub').boundingBox(),
+  ]);
+  expect(row!.width).toBeGreaterThan(200);
+  expect(row!.x).toBeGreaterThan(frame!.x);
+  expect(row!.x + row!.width).toBeLessThan(frame!.x + frame!.width);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    ),
+  ).toBe(0);
+});
+
+test('Preview draws a changed paper twice: as it is now on the site, and as it would be', async ({
+  page,
+}) => {
+  const body = `## Changes to approve (1)
+
+- **Changed entry:** \`${KUMAR}\` - Learning Compositional Sparse Models of Bimodal Percepts  
+  Changed: \`links\`.  
+  The model's reason: The request says the code link is dead and asks to remove it.
+
+Closes #13
+`;
+  await github(page, {
+    open: [entry(14, 'Request #13: Remove the dead code link', { ...pull, body })],
+    files: {
+      14: [{ filename: KUMAR, status: 'modified', sha: 'f'.repeat(40), patch: kumarPatch }],
+    },
+    blobs: { ['f'.repeat(40)]: kumarAfter },
+  });
+  await page.goto(at('/admin/'));
+  await draft(page, 14).getByRole('button', { name: 'Preview' }).click();
+  const shown = panel(page, 14);
+
+  await expect(shown.locator('.group-name')).toHaveText([
+    'A change to a paper on the Publications page.',
+  ]);
+  await expect(shown.locator('.entry-title')).toHaveText(
+    'Learning Compositional Sparse Models of Bimodal Percepts',
+  );
+  // What changes, in words. The address is the entry's own, letter for letter, and a narrow
+  // column may break it only where an address is broken in print.
+  const cells = shown.locator('.fields tbody tr').first().locator('th, td');
+  await expect(cells).toHaveText(['Code link', CODE, 'Removed']);
+  expect(await cells.nth(1).evaluate((cell) => cell.textContent)).toBe(CODE);
+  expect(
+    await cells
+      .nth(1)
+      .evaluate((cell) => [...cell.childNodes].map((node) => node.textContent).filter(Boolean)),
+  ).toEqual(['https://bitbucket', '.org', '/surenkum', '/bimodal', '_sparse']);
+
+  // And as the page shows it: with the link now, without it after approval.
+  await expect(shown.locator('.picture-name')).toHaveText(['Now on the site', 'After approval']);
+  const [now, then] = await shown.locator('entry-drawing').all();
+  for (const drawn of [now, then]) {
+    await expect(drawn.locator('.title')).toHaveText(
+      'Learning Compositional Sparse Models of Bimodal Percepts',
+    );
+    await expect(drawn.getByRole('link', { name: 'PDF' })).toHaveCount(1);
+  }
+  await expect(now.getByRole('link', { name: 'Code' })).toHaveAttribute('href', CODE);
+  await expect(then.getByRole('link', { name: 'Code' })).toHaveCount(0);
+  // The paper's name is a heading of the preview, and the two drawings come under it.
+  expect(await levels(page, 'Learning Compositional Sparse Models of Bimodal Percepts')).toEqual([
+    4, 5, 5,
+  ]);
+});

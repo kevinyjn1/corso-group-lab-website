@@ -17,3 +17,10 @@ const parts = Object.entries(
 {parts.map((Part) => (
   <Part />
 ))}
+
+<style is:global>
+  /* A drawing fills the width it is given, as an entry does in a list of its page. */
+  entry-drawing {
+    display: block;
+  }
+</style>

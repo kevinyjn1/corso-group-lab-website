@@ -387,9 +387,9 @@ const links = {
       </p>
     </template>
     <template data-panel="drawing">
-      <div class="drawing">
-        <p class="drawing-name" data-put="name"></p>
-        <div class="drawing-frame" data-put="frame"></div>
+      <div class="picture">
+        <p class="picture-name" data-put="name"></p>
+        <div class="picture-frame" data-put="frame"></div>
       </div>
     </template>
     <template data-panel="unsourced">
@@ -571,21 +571,25 @@ const links = {
     color: var(--text-2);
   }
 
-  /* An entry as its page shows it, set apart as a picture of that page. */
-  .drawing {
+  /* An entry as its page shows it: a piece of that page, laid on a quiet ground. */
+  .picture {
     margin-top: 0.75rem;
   }
 
-  .drawing-name {
+  .picture-name {
+    margin-bottom: 0.4rem;
     font-size: 0.9rem;
     font-weight: 600;
   }
 
-  .drawing-frame {
-    margin-top: 0.4rem;
+  .picture-frame {
+    padding: 0.75rem;
+    background: var(--bg-2);
+  }
+
+  .picture-frame :global(entry-drawing) {
     padding: 0 1rem;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
+    background: var(--bg);
   }
 
   .entry-why,
@@ -662,6 +666,14 @@ const links = {
     .admin-row {
       grid-template-columns: minmax(0, 1fr);
       gap: 0.2rem;
+    }
+
+    .picture-frame {
+      padding: 0.5rem;
+    }
+
+    .picture-frame :global(entry-drawing) {
+      padding: 0 0.75rem;
     }
   }
 </style>

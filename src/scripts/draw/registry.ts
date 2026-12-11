@@ -95,3 +95,16 @@ export function h(
  */
 export const pattern = (kind: string): DocumentFragment | undefined =>
   document.querySelector<HTMLTemplateElement>(`template[data-drawing="${kind}"]`)?.content;
+
+/**
+ * The mark Astro puts on a component's elements so that the component's styles reach them, read
+ * from an element the build drew (one inside a kind's <template>, see `pattern`). A drawer passes
+ * it to `h` for every element it makes in that component's place.
+ */
+export const markOf = (element: Element): Record<string, string> =>
+  Object.fromEntries(
+    element
+      .getAttributeNames()
+      .filter((name) => name.startsWith('data-astro-cid-'))
+      .map((name) => [name, '']),
+  );
